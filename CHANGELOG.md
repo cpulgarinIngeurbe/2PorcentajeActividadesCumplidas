@@ -371,3 +371,15 @@ marcada con el tag `produccion-2026-11-13_1521` (commit `a7f0b96`).
   verificado y acceso activo en `accesos` (antes bastaba con tener cuenta);
   los roles no admin solo escriben datos operativos de proyectos de sus
   entornos. Requiere publicar las reglas en Firebase.
+
+## 2026-12-01 (hora Colombia)
+
+- **Reporte de avances:** columnas Programado y Ejecutado. Al marcar "No
+  Cumplió" la cantidad ejecutada queda vacía (= 0) para escribir lo que de
+  verdad se hizo; cada calificación guarda también lo programado. Lo
+  ejecutado parcialmente en incumplidas suma a las cantidades PAC.
+- **Acta (PDF):** en "Actividades Calificadas — Semana Anterior" se ven lo
+  programado y lo ejecutado; el histórico de la actividad muestra
+  "ejecutado X de Y".
+- **Login:** se quita el lema "Control de gestión constructivo en obra".
+- **Datos:** se cargaron 21 contratistas del proyecto Treze.

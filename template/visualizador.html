@@ -1482,7 +1482,6 @@
     <div class="ae-centro" id="ae-centro"><img src="assets/logoPAC.png" alt=""></div>
     <div class="ae-orbita" id="ae-orbita"></div>
     <div class="ae-marca"><img class="ae-ingeurbe" src="assets/LogoIngeurbe.png" alt=""></div>
-    <div class="ae-texto"><b>Control de gestión constructivo en obra</b></div>
   </section>
   <!-- Derecha: formulario -->
   <section id="auth-lado"><div id="auth-box"></div></section>
@@ -5719,13 +5718,15 @@
           </select>
         </div>`;
         html += `<div><table class="acta-rating-table"><thead><tr>
-          <th>Actividad</th><th>Tarea</th><th>Contratista</th><th>Cantidad</th><th>Unidad</th><th>Cumplimiento</th>
+          <th>Actividad</th><th>Tarea</th><th>Contratista</th><th>Programado</th><th>Ejecutado</th><th>Unidad</th><th>Cumplimiento</th>
         </tr></thead><tbody>`;
         filasOrdenadas().forEach(({ row, idx }, pos) => {
           const key = 'rating-' + idx;
           const draftVal = draftRatings[idx] ? draftRatings[idx].cumplio : null;
           const draftReason = draftRatings[idx] ? (draftRatings[idx].reason || '') : '';
-          const draftQty = (draftRatings[idx] && draftRatings[idx].qty !== undefined && draftRatings[idx].qty !== null) ? draftRatings[idx].qty : row.qty;
+          // Ejecutado: lo guardado en el preregistro; si no hay, lo programado
+          // (o vacio = 0 si ya esta marcada como No Cumplio)
+          const draftQty = (draftRatings[idx] && draftRatings[idx].qty !== undefined && draftRatings[idx].qty !== null) ? draftRatings[idx].qty : (draftVal === false ? '' : row.qty);
           const draftObservacion = draftRatings[idx] ? (draftRatings[idx].observacion || '') : '';
           const reasonChips = reasonOptionsBase.map(r =>
             `<button type="button" class="reason-chip${r === draftReason ? ' active' : ''}" data-reason-key="${key}" data-reason-value="${escapeHtml(r)}">${escapeHtml(r)}</button>`
@@ -5734,7 +5735,8 @@
             <td>${escapeHtml(row.activity || '—')}</td>
             <td>${escapeHtml(row.text || '—')}</td>
             <td>${escapeHtml(row.contractor || '—')}</td>
-            <td style="text-align:center;"><input type="text" inputmode="decimal" class="rating-qty-input" data-qty-key="${key}" value="${escapeHtml(draftQty != null ? String(draftQty) : '')}"></td>
+            <td style="text-align:center; color:#5a5a4a;">${escapeHtml(row.qty != null && row.qty !== '' ? String(row.qty) : '—')}</td>
+            <td style="text-align:center;"><input type="text" inputmode="decimal" class="rating-qty-input" data-qty-key="${key}" placeholder="0" title="Cantidad realmente ejecutada (vacío = 0)" value="${escapeHtml(draftQty != null ? String(draftQty) : '')}"></td>
             <td>${escapeHtml(row.unit || '—')}</td>
             <td>
               <div class="rating-buttons">
@@ -5845,7 +5847,9 @@
           const cumplio = activeBtn ? activeBtn.getAttribute('data-value') === 'true' : null;
           const reasonChip = ratingContent.querySelector(`.reason-chip[data-reason-key="rating-${idx}"].active`);
           const qtyInput = ratingContent.querySelector(`.rating-qty-input[data-qty-key="rating-${idx}"]`);
-          const qty = qtyInput ? qtyInput.value : row.qty;
+          let qty = qtyInput ? qtyInput.value : row.qty;
+          // Incumplida: la cantidad es lo realmente ejecutado; vacio = 0
+          if (cumplio === false && String(qty == null ? '' : qty).trim() === '') qty = '0';
           const obsInput = ratingContent.querySelector(`.reason-observacion-input[data-obs-key="rating-${idx}"]`);
           return {
             contractor: row.contractor,
@@ -5853,6 +5857,7 @@
             wbs: row.wbs || null,
             text: row.text,
             qty: qty,
+            qtyProgramada: row.qty != null ? row.qty : null,
             unit: row.unit,
             aptos: row.aptos || [],
             elementosBIM: row.elementosBIM || [],
@@ -5875,6 +5880,13 @@
 
       function setRating(rowEl, value){
         const key = rowEl.getAttribute('data-key');
+        // Ejecutado: al marcar No Cumplio, si sigue con lo programado se
+        // vacia (= 0) para que se escriba lo que de verdad se hizo; al volver
+        // a Cumplio, si esta vacio se repone lo programado.
+        const filaQty = tablaWrap.querySelector(`.rating-qty-input[data-qty-key="${key}"]`);
+        const programado = String((rows[parseInt(key.replace('rating-', ''), 10)] || {}).qty ?? '');
+        if (filaQty && value === false && filaQty.value.trim() === programado) filaQty.value = '';
+        if (filaQty && value === true && filaQty.value.trim() === '') filaQty.value = programado;
         tablaWrap.querySelectorAll(`.rating-btn[data-key="${key}"]`).forEach(b => b.classList.toggle('active', b.getAttribute('data-value') === String(value)));
         const reasonChips = tablaWrap.querySelector(`.reason-chips[data-reason-group="${key}"]`);
         if (reasonChips) {
@@ -6156,7 +6168,8 @@
           // atomico (antes era una lectura + una escritura por actividad, en
           // serie: con ~180 tareas tardaba mucho)
           const [, atributos] = await Promise.all([eliminarPreregistroEnGitHub(slug), cargarCantidadesPac(slug)]);
-          await registrarEjecucionesEnLote(slug, ratings.filter(r => r.cumplio === true), atributos || {});
+          // Tambien suma lo ejecutado parcialmente en las incumplidas
+          await registrarEjecucionesEnLote(slug, ratings.filter(r => r.cumplio === true || (r.cumplio === false && parseFloat(r.qty) > 0)), atributos || {});
 
           const boxItems = ratings
             .filter(r => r.aptos && r.aptos.length)
@@ -8932,6 +8945,7 @@
               contractor: r.contractor,
               text: r.text,
               qty: r.qty,
+              qtyProgramada: r.qtyProgramada,
               unit: r.unit,
               cumplio: r.cumplio,
               reason: r.reason,
@@ -8954,7 +8968,9 @@
       const status = e.cumplio === true
         ? '<span class="hist-ok">✓ Cumplió</span>'
         : (e.cumplio === false ? '<span class="hist-no">✗ No Cumplió</span>' : 'Sin calificar');
-      const meta = [e.qty, e.unit].filter(Boolean).join(' ');
+      const meta = (e.cumplio === false && e.qtyProgramada != null)
+        ? 'ejecutado ' + (e.qty || 0) + ' de ' + e.qtyProgramada + (e.unit ? ' ' + e.unit : '')
+        : [e.qty, e.unit].filter(Boolean).join(' ');
       const reasonLine = (e.cumplio === false && e.reason) ? '<div class="history-reason">Motivo: '+escapeHtml(e.reason)+'</div>' : '';
       const observacionLine = (e.cumplio === false && e.observacion) ? '<div class="history-reason">Observación: '+escapeHtml(e.observacion)+'</div>' : '';
       const valid = (e.cumplio === true && e.validacion && Array.isArray(e.validacion.criterios)) ? (() => {
@@ -10241,10 +10257,12 @@
           <table class="task-table">
             <thead>
               <tr>
-                <th style="width: 30%;">Actividad</th>
-                <th style="width: 30%;">Tarea</th>
-                <th style="width: 15%; text-align: center;">Cumplimiento</th>
-                <th style="width: 25%;">Motivo</th>
+                <th style="width: 24%;">Actividad</th>
+                <th style="width: 24%;">Tarea</th>
+                <th style="width: 10%; text-align: center;">Programado</th>
+                <th style="width: 10%; text-align: center;">Ejecutado</th>
+                <th style="width: 12%; text-align: center;">Cumplimiento</th>
+                <th style="width: 20%;">Motivo</th>
               </tr>
             </thead>
             <tbody>
@@ -10252,6 +10270,8 @@
                 <tr>
                   <td>${escapeHtml(r.activity || '—')}</td>
                   <td>${escapeHtml(r.text || '—')}</td>
+                  <td style="text-align: center;">${escapeHtml([r.qtyProgramada != null ? r.qtyProgramada : (r.cumplio ? r.qty : '—'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
+                  <td style="text-align: center; font-weight: 600;${r.cumplio ? '' : ' color: #c0392b;'}">${escapeHtml([r.qty != null && r.qty !== '' ? r.qty : (r.cumplio ? '—' : '0'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
                   <td class="${r.cumplio ? 'status-ok' : 'status-no'}" style="text-align: center;">${r.cumplio ? 'Cumplió' : 'No Cumplió'}</td>
                   <td class="reason-cell">${escapeHtml((!r.cumplio && r.reason) ? r.reason : '—')}</td>
                 </tr>
