@@ -7987,10 +7987,10 @@
     if (tab === 'completadas') return (r.pct || 0) >= 100;
     if ((r.pct || 0) >= 100) return false; // ya ejecutada: no esta "por ejecutar"
     if (tab === 'pendientes') {
-      // Atrasadas: tanto el fin de linea base como el fin proyectado ya
-      // pasaron (los que esten definidos) y el avance no llega al 100%
-      const fines = [r.baseline_finish, r.finish].map(parseDate).filter(Boolean);
-      return fines.length > 0 && fines.every(d => d < TODAY);
+      // Atrasadas segun el switch: el fin de linea base (o el proyectado)
+      // ya paso y el avance no llega al 100%
+      const f = parseDate(r[fin]);
+      return !!f && f < TODAY;
     }
     if (tab === 'semana') {
       const hasta = new Date(TODAY.getTime() + 8 * DAY_MS);
@@ -8045,7 +8045,7 @@
     const opPeriodo = document.querySelector('[data-vs-periodo="' + vsPeriodo + '"]');
     document.getElementById('vs-periodo-txt').textContent = opPeriodo ? opPeriodo.textContent : '';
     document.getElementById('vs-periodo-wrap').style.display = vsTab === 'ventana' ? '' : 'none';
-    document.getElementById('vs-fecha-wrap').style.display = (vsTab === 'completadas' || vsTab === 'pendientes' || vsTab === 'programadas' || vsTab === 'terminadas') ? 'none' : '';
+    document.getElementById('vs-fecha-wrap').style.display = (vsTab === 'completadas' || vsTab === 'programadas' || vsTab === 'terminadas') ? 'none' : '';
     document.getElementById('vs-prog-wrap').style.display = (vsTab === 'programadas' && !onlyProgrammed) ? '' : 'none';
     const aviso = document.getElementById('vs-solo-prog-aviso');
     if (aviso) aviso.style.display = onlyProgrammed ? '' : 'none';
@@ -8128,8 +8128,8 @@
           // En el orden del cronograma
           rows = rows.slice().sort((a, b) => (taskOrderIndex.get(a.id) || 0) - (taskOrderIndex.get(b.id) || 0));
         } else if (vsTab !== 'completadas') {
-          // Pendientes: las mas atrasadas primero (fin de linea base mas antiguo)
-          const campo = vsTab === 'pendientes' ? 'baseline_finish' : vsCampos()[0];
+          // Pendientes: las mas atrasadas primero (fin mas antiguo segun el switch)
+          const campo = vsTab === 'pendientes' ? vsCampos()[1] : vsCampos()[0];
           rows = rows.slice().sort((a, b) => String(a[campo] || '').localeCompare(String(b[campo] || '')));
         }
       } else {

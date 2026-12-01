@@ -383,3 +383,6 @@ marcada con el tag `produccion-2026-11-13_1521` (commit `a7f0b96`).
   "ejecutado X de Y".
 - **Login:** se quita el lema "Control de gestión constructivo en obra".
 - **Datos:** se cargaron 21 contratistas del proyecto Treze.
+- **Actividades pendientes:** switch Línea base / Proyección para ver lo
+  atrasado según el plan original o según el cronograma actualizado (antes
+  exigía que ambos fines hubieran pasado).
