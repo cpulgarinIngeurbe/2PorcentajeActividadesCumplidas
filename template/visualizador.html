@@ -89,6 +89,10 @@
   .ssta-tabla th{background:#33352c; color:#fff; font-size:11px; padding:7px 6px; text-align:left;}
   .ssta-tabla td{border-bottom:1px solid #eceee2; padding:6px; vertical-align:middle;}
   .ssta-tabla tr.ssta-grupo td{background:#eef4dc; font-weight:700; color:#33352c;}
+  .ssta-fila{outline:none; scroll-margin:60px;}
+  .ssta-fila.foco td{background:#eaf3cf;} .ssta-fila.foco td:first-child{box-shadow:inset 3px 0 0 #a2c617;}
+  .rating-ssta{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; border-radius:8px; padding:8px 12px; margin:0 0 10px; background:#fbf0d6; color:#7a5a0c;}
+  .rating-ssta.ok{background:#eef4dc; color:#4f5f16;}
   .ssta-n{text-align:center; font-variant-numeric:tabular-nums; width:40px;}
   .ssta-op{text-align:center; width:70px;}
   .ssta-op button{width:30px; height:26px; border:1px solid #cfd4bf; border-radius:6px; background:#fff; cursor:pointer; font-weight:800;}
@@ -2165,16 +2169,19 @@
   }
 
   // Funciones que se habilitan o deshabilitan por proyecto (Gestionar
-  // entornos). Se guardan en proyectos/{slug}.funciones; lo que no este
+  // entornos). Se guardan en proyectos/{slug}.funciones. SSTA solo cuenta si
+  // se activo expresamente (exige calificar antes del avance semanal y
+  // bloquearia obras que nunca la pidieron); en las demas, lo que no este
   // definido cuenta como activo, asi los proyectos existentes no cambian.
   const FUNCIONES_DEF = [
-    { id: 'ssta', txt: '🦺 Calificación SSTA', desc: 'Perfil Residente SSTA y formato FT-SSTA-103' },
+    { id: 'ssta', txt: '🦺 Calificación SSTA', desc: 'Formato FT-SSTA-103; obligatorio para dar el avance semanal' },
     { id: 'calidad', txt: '✅ Plan de calidad', desc: 'Validación de ejecución al marcar "Cumplió"' },
     { id: 'lecciones', txt: '📘 Lecciones aprendidas', desc: 'Pestaña en el detalle y vista consolidada' },
     { id: 'control', txt: '🧱 Control de actividades 4D', desc: 'Tablero Gantt + modelo BIM y simulación 4D' },
   ];
   let FUNCIONES_PROYECTO = {};
-  function funcionActiva(slug, id){ return ((FUNCIONES_PROYECTO[slug] || {})[id]) !== false; }
+  function funcionHabilitada(funciones, id){ const v = (funciones || {})[id]; return id === 'ssta' ? v === true : v !== false; }
+  function funcionActiva(slug, id){ return funcionHabilitada(FUNCIONES_PROYECTO[slug], id); }
 
   async function calcularProyectosPermitidos(){
     const permitidos = new Set();
@@ -3365,6 +3372,30 @@
     return { cls: 'critico', txt: '✕ ' + v.toFixed(2) };
   }
 
+  // Contratistas de un acta que se califican en SSTA (sin los responsables
+  // administrativos ni las tareas sin contratista)
+  function contratistasSSTA(acta){
+    return ((acta && acta.contractors) || []).filter(c => c.name && c.name !== 'Sin contratista' && !esResponsableAdministrativo(c.name) && (c.tasks || []).length);
+  }
+  // Calificacion SSTA de la semana de un acta: total (0 a 5) por contratista
+  // y los que faltan. Lanza error si no se puede leer.
+  async function leerSSTADeActa(slug, acta){
+    const snap = await dbFb.collection('evaluacionesSSTA/' + slug + '/historial').where('actaTimestamp', '==', acta.timestamp || null).get();
+    const evals = snap.docs.map(d => d.data()).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+    const res = { calificados: [], pendientes: [] };
+    contratistasSSTA(acta).forEach(c => {
+      const e = evals.find(x => x.contratista === c.name);
+      if (e) res.calificados.push({ contratista: c.name, total: e.total }); else res.pendientes.push(c.name);
+    });
+    return res;
+  }
+  // Promedio general SSTA de un resumen PAC (null si ninguno tiene nota)
+  function promedioSSTA(resumen){
+    const v = resumen.map(c => c.ssta).filter(x => typeof x === 'number');
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+  function textoSSTA(v){ return typeof v === 'number' ? (v / 5 * 100).toFixed(0) + '% (' + v.toFixed(2) + '/5)' : '—'; }
+
   async function mostrarPantallaSSTA(){
     document.getElementById('mpp-root').style.display = 'none';
     let root = document.getElementById('ssta-root');
@@ -3404,8 +3435,7 @@
       ]);
     } catch (e) { cuerpo.innerHTML = '<p class="dash-vacio">No se pudo cargar: ' + escapeHtml(e.message) + '</p>'; return; }
     if (!acta) { cuerpo.innerHTML = '<p class="dash-vacio">Este proyecto no tiene programación semanal (acta) todavía.</p>'; return; }
-    const esAdm = n => typeof esResponsableAdministrativo === 'function' && esResponsableAdministrativo(n);
-    const contratistas = (acta.contractors || []).filter(c => c.name && !esAdm(c.name) && (c.tasks || []).length);
+    const contratistas = contratistasSSTA(acta);
     document.getElementById('ssta-info').textContent = 'Programación del ' + (acta.actaDate || '') + ' · ' + contratistas.length + ' contratista(s)';
     const deEstaSemana = n => evals.find(e => e.contratista === n && e.actaTimestamp === acta.timestamp);
     const anterior = n => evals.find(e => e.contratista === n && e.actaTimestamp !== acta.timestamp);
@@ -3436,7 +3466,8 @@
     items.forEach((x, i) => { x.n = i + 1; });
     let director = existente ? existente.director : '';
     try { if (!director) director = localStorage.getItem('pac_ssta_director_' + p.slug) || ''; } catch (e) {}
-    const procesos = Array.from(new Set((c.tasks || []).map(t => t.activity).filter(Boolean))).join(', ');
+    let proceso = existente ? existente.proceso : Array.from(new Set((c.tasks || []).map(t => t.activity).filter(Boolean))).join(', ');
+    let foco = 0, guardando = false, enterTs = 0;
     const inp = 'font-size:12.5px; padding:7px 9px; border:1px solid #dfe3d2; border-radius:8px; width:100%; box-sizing:border-box; font-family:inherit;';
     const enc = (lbl, html) => '<div><label class="ssta-lbl">' + lbl + '</label>' + html + '</div>';
     const pintar = () => {
@@ -3453,10 +3484,10 @@
             enc('Director de obra', '<input id="ssta-director" style="' + inp + '" value="' + escapeHtml(director) + '"' + (soloLectura ? ' disabled' : '') + '>') +
             enc('Responsable SSTA', '<input disabled style="' + inp + '" value="' + escapeHtml(existente ? existente.responsable : SESION.nombre) + '">') +
             enc('Fecha de evaluación', '<input disabled style="' + inp + '" value="' + escapeHtml(existente ? existente.fecha : new Date().toISOString().slice(0, 10)) + '">') +
-            enc('Proceso constructivo', '<input id="ssta-proceso" style="' + inp + '" value="' + escapeHtml(existente ? existente.proceso : procesos) + '"' + (soloLectura ? ' disabled' : '') + '>') +
+            enc('Proceso constructivo', '<input id="ssta-proceso" style="' + inp + '" value="' + escapeHtml(proceso) + '"' + (soloLectura ? ' disabled' : '') + '>') +
           '</div>' +
           (soloLectura ? '<p class="ssta-ayuda">Este contratista ya fue calificado para la programación de esta semana (solo lectura).</p>'
-                       : '<p class="ssta-ayuda">Marca cada criterio: Cumple (5), No cumple (0) o No aplica (5). La observación es opcional.</p>') +
+                       : '<p class="ssta-ayuda">Cumple (5), No cumple (0) o No aplica (5). Con el teclado: <b>↓</b> marca "Cumple" y baja · <b>↑</b> retrocede · <b>→</b> o <b>←</b> marca "No cumple" y entra a la observación (Esc vuelve a la fila) · <b>C</b> cumple · <b>N</b> no aplica · <b>Enter dos veces</b> guarda.</p>') +
           '<table class="ssta-tabla"><thead><tr><th>Ítem</th><th>Criterio</th><th>Cumple</th><th>No cumple</th><th>No aplica</th><th>Calif.</th><th>Observaciones</th></tr></thead><tbody>' +
           FT_SSTA_103.map((g, gi) => {
             const prom = cal.grupos[gi].promedio;
@@ -3464,7 +3495,7 @@
               items.filter(x => x.categoria === g.categoria).map(x => {
                 const idx = x.n - 1;
                 const op = v => '<td class="ssta-op"><button type="button" data-ssta-x="' + idx + '" data-ssta-v="' + v + '" class="' + (x.resultado === v ? 'activo ssta-' + v : '') + '"' + (soloLectura ? ' disabled' : '') + '>' + (x.resultado === v ? 'X' : '') + '</button></td>';
-                return '<tr><td class="ssta-n">' + x.n + '</td><td>' + escapeHtml(x.criterio) + '</td>' + op('cumple') + op('no') + op('na') +
+                return '<tr class="ssta-fila" data-ssta-fila="' + idx + '"' + (soloLectura ? '' : ' tabindex="-1"') + '><td class="ssta-n">' + x.n + '</td><td>' + escapeHtml(x.criterio) + '</td>' + op('cumple') + op('no') + op('na') +
                   '<td class="ssta-n">' + (x.resultado ? PUNTAJE_SSTA[x.resultado] : '') + '</td>' +
                   '<td><input class="ssta-obs" data-ssta-obs="' + idx + '" value="' + escapeHtml(x.observacion || '') + '"' + (soloLectura ? ' disabled' : '') + '></td></tr>';
               }).join('');
@@ -3480,19 +3511,59 @@
       if (soloLectura) return;
       const leer = () => {
         const d = cuerpo.querySelector('#ssta-director'); if (d) director = d.value;
+        proceso = cuerpo.querySelector('#ssta-proceso').value;
         cuerpo.querySelectorAll('[data-ssta-obs]').forEach(i => { items[parseInt(i.getAttribute('data-ssta-obs'), 10)].observacion = i.value; });
       };
+      // Deja el foco en la fila i (o en su observacion)
+      const enfocar = (i, enDetalle) => {
+        foco = Math.max(0, Math.min(items.length - 1, i));
+        cuerpo.querySelectorAll('.ssta-fila.foco').forEach(f => f.classList.remove('foco'));
+        const fila = cuerpo.querySelector('[data-ssta-fila="' + foco + '"]');
+        fila.classList.add('foco');
+        (enDetalle ? fila.querySelector('.ssta-obs') : fila).focus({ preventScroll: true });
+        fila.scrollIntoView({ block: 'nearest' });
+      };
+      const repintar = (i, enDetalle) => { const y = window.scrollY; pintar(); window.scrollTo(0, y); enfocar(i, enDetalle); };
+      const marcar = (i, v, siguiente, enDetalle) => { leer(); items[i].resultado = v; repintar(siguiente, enDetalle); };
       cuerpo.querySelectorAll('[data-ssta-x]').forEach(b => b.addEventListener('click', () => {
-        leer();
-        const x = items[parseInt(b.getAttribute('data-ssta-x'), 10)];
-        const v = b.getAttribute('data-ssta-v');
-        x.resultado = x.resultado === v ? null : v;
-        const y = window.scrollY; pintar(); window.scrollTo(0, y);
+        if (guardando) return;
+        const i = parseInt(b.getAttribute('data-ssta-x'), 10), v = b.getAttribute('data-ssta-v');
+        marcar(i, items[i].resultado === v ? null : v, i, false);
       }));
-      cuerpo.querySelector('#ssta-todo').addEventListener('click', () => { leer(); items.forEach(x => { if (!x.resultado) x.resultado = 'cumple'; }); const y = window.scrollY; pintar(); window.scrollTo(0, y); });
+      cuerpo.querySelectorAll('.ssta-fila').forEach(f => f.addEventListener('click', ev => {
+        if (!ev.target.closest('button, input')) enfocar(parseInt(f.getAttribute('data-ssta-fila'), 10));
+      }));
+      cuerpo.querySelector('.ssta-tabla').addEventListener('keydown', ev => {
+        const fila = ev.target.closest('.ssta-fila');
+        if (!fila || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        const i = parseInt(fila.getAttribute('data-ssta-fila'), 10), enObs = ev.target.classList.contains('ssta-obs');
+        const k = ev.key, letra = k.toLowerCase();
+        if (guardando) { if (k !== 'Tab') ev.preventDefault(); return; }
+        if (k === 'Enter') {
+          ev.preventDefault();
+          if (ev.repeat) return; // Enter sostenido no cuenta como doble
+          const doble = ev.timeStamp - enterTs < 500;
+          enterTs = doble ? 0 : ev.timeStamp;
+          if (!doble) return;
+          const falta = items.findIndex(x => !x.resultado);
+          if (falta < 0) { cuerpo.querySelector('#ssta-guardar').click(); return; }
+          mostrarToast('Faltan ' + items.filter(x => !x.resultado).length + ' criterio(s) por marcar.', 'error');
+          enfocar(falta);
+        } else if (k === 'ArrowDown') {
+          ev.preventDefault();
+          // Bajar marca "Cumple"; lo ya marcado no se pisa
+          if (items[i].resultado) enfocar(i + 1); else marcar(i, 'cumple', i + 1);
+        } else if (k === 'ArrowUp') { ev.preventDefault(); enfocar(i - 1); }
+        else if (enObs) { if (k === 'Escape') { ev.preventDefault(); enfocar(i); } } // el resto se escribe normal
+        else if (k === 'ArrowRight' || k === 'ArrowLeft') { ev.preventDefault(); marcar(i, 'no', i, true); }
+        else if (letra === 'c') { ev.preventDefault(); marcar(i, 'cumple', i); }
+        else if (letra === 'n') { ev.preventDefault(); marcar(i, 'na', i); }
+      });
+      cuerpo.querySelector('#ssta-todo').addEventListener('click', () => { if (guardando) return; leer(); items.forEach(x => { if (!x.resultado) x.resultado = 'cumple'; }); repintar(foco); });
       cuerpo.querySelector('#ssta-guardar').addEventListener('click', async () => {
+        if (guardando) return;
+        guardando = true;
         leer();
-        const proceso = cuerpo.querySelector('#ssta-proceso').value.trim();
         const btn = cuerpo.querySelector('#ssta-guardar');
         btn.disabled = true; cuerpo.querySelector('#ssta-msg').textContent = 'Guardando…';
         const calf = calificarSSTA(items);
@@ -3501,7 +3572,7 @@
           await dbFb.collection('evaluacionesSSTA/' + p.slug + '/historial').add({
             timestamp: new Date().toISOString(), fecha: new Date().toISOString().slice(0, 10),
             proyecto: p.label, slug: p.slug, contratista: c.name, director: director.trim(), responsable: SESION.nombre,
-            proceso, actaTimestamp: acta.timestamp || null, actaDate: acta.actaDate || '', formato: 'FT-SSTA-103',
+            proceso: proceso.trim(), actaTimestamp: acta.timestamp || null, actaDate: acta.actaDate || '', formato: 'FT-SSTA-103',
             items: items.map(x => ({ n: x.n, categoria: x.categoria, criterio: x.criterio, resultado: x.resultado, puntaje: PUNTAJE_SSTA[x.resultado], observacion: (x.observacion || '').trim() })),
             promedios: Object.fromEntries(calf.grupos.map(g => [g.categoria, g.promedio])), total: calf.total,
             creadoPor: SESION.correo,
@@ -3510,12 +3581,14 @@
           mostrarToast('Calificación SSTA de ' + c.name + ' guardada (' + calf.total.toFixed(2) + ').');
           sstaCargarProyecto(p);
         } catch (e) {
+          guardando = false;
           btn.disabled = false;
           cuerpo.querySelector('#ssta-msg').textContent = 'No se pudo guardar: ' + traducirErrorAuth(e);
         }
       });
     };
     pintar();
+    if (!soloLectura) { const f = cuerpo.querySelector('[data-ssta-fila="0"]'); f.classList.add('foco'); f.focus({ preventScroll: true }); }
   }
 
   // --- Perfiles: el administrador gestiona todo; los demas (p. ej.
@@ -3805,7 +3878,7 @@
           const fn = (proyectosDocs.get(p.slug) || {}).funciones || {};
           return '<tr><td>' + escapeHtml(p.nombre) + '</td>' +
             FUNCIONES_DEF.map(f => '<td align="center"><label class="fn-switch" title="' + escapeHtml(f.txt + ' — ' + f.desc) + '">' +
-              '<input type="checkbox" data-fn-proy="' + escapeHtml(p.slug) + '" data-fn-id="' + f.id + '"' + (fn[f.id] !== false ? ' checked' : '') + '><span></span></label></td>').join('') +
+              '<input type="checkbox" data-fn-proy="' + escapeHtml(p.slug) + '" data-fn-id="' + f.id + '"' + (funcionHabilitada(fn, f.id) ? ' checked' : '') + '><span></span></label></td>').join('') +
             '<td><button class="ghost-link-btn" data-bim="' + escapeHtml(p.slug) + '" data-bim-nombre="' + escapeHtml(p.nombre) + '" style="padding:5px 10px; white-space:nowrap;">Modelos BIM…</button></td></tr>';
         }).join('') + '</table>' +
         (ent ? (
@@ -5758,7 +5831,8 @@
 
       const cabecera = `<p style="color:#8e8d85; font-size:11px; margin:0 0 14px;">Proyecto: <strong>${escapeHtml(acta.project)}</strong> — Acta del ${escapeHtml(acta.actaDate || '')} (${rows.length} tareas)${draft ? ' · <span style="color:#758b29; font-weight:600;">preregistro en curso</span>' : ''}</p>
         <p id="rating-kbd-hint">Clic en una fila y usa el teclado: ↓ marca "Cumplió" y pasa a la siguiente (↑ solo retrocede) · ← marca "Cumplió" · → marca "No Cumplió" y muestra todas las causas · con "No Cumplió", escribe letras para filtrar la causa o usa Shift+↓ / Shift+↑ para recorrerlas · escribe un número para fijar la cantidad ejecutada · Enter guarda el preregistro, Enter dos veces seguidas da el avance semanal.</p>`;
-      ratingContent.innerHTML = cabecera + '<div class="rating-split"><div id="rating-tabla-wrap"></div><aside id="rating-validacion" class="rv-panel" style="display:none;"></aside></div>';
+      const exigeSSTA = funcionActiva(slug, 'ssta');
+      ratingContent.innerHTML = cabecera + (exigeSSTA ? '<div class="rating-ssta" id="rating-ssta">🦺 Revisando la calificación SSTA…</div>' : '') + '<div class="rating-split"><div id="rating-tabla-wrap"></div><aside id="rating-validacion" class="rv-panel" style="display:none;"></aside></div>';
       const tablaWrap = document.getElementById('rating-tabla-wrap');
       // ---- Validacion de ejecucion (panel derecho al marcar "Cumplio") ----
       const rvPanel = document.getElementById('rating-validacion');
@@ -6123,6 +6197,34 @@
         }
       });
 
+      // Con la funcion SSTA activa no se da el avance semanal hasta que todos
+      // los contratistas del acta tengan su formulario. Se consulta de nuevo
+      // al finalizar: el residente SSTA puede calificar en paralelo. Devuelve
+      // los calificados, o null si falta alguno o no se pudo leer.
+      async function revisarSSTA(){
+        let ssta = null, error = null;
+        try { ssta = await leerSSTADeActa(slug, acta); } catch (e) { error = e; }
+        const caja = document.getElementById('rating-ssta');
+        const listo = !!ssta && !ssta.pendientes.length;
+        if (caja) {
+          caja.classList.toggle('ok', listo);
+          caja.innerHTML = '<span>🦺 ' + (error ? 'No se pudo leer la calificación SSTA: ' + escapeHtml(error.message)
+            : listo ? 'Calificación SSTA completa (' + ssta.calificados.length + ' contratista(s)).'
+            : '<b>Falta la calificación SSTA</b> de ' + ssta.pendientes.length + ' contratista(s), obligatoria para el avance semanal: ' + escapeHtml(ssta.pendientes.join(', '))) + '</span>' +
+            (listo ? '' : '<button type="button" class="ghost-link-btn" data-ssta-act="revisar" style="padding:4px 10px;">Actualizar</button>' +
+              (esAdministrador() && !error ? '<button type="button" class="ghost-link-btn" data-ssta-act="ir" style="padding:4px 10px;">Guardar preregistro e ir a calificar SSTA</button>' : ''));
+          caja.querySelectorAll('[data-ssta-act]').forEach(b => b.addEventListener('click', async () => {
+            b.disabled = true;
+            if (b.getAttribute('data-ssta-act') === 'revisar') { revisarSSTA(); return; }
+            if (!await guardarPreregistroEnGitHub(slug, datosPreregistro())) { b.disabled = false; return; }
+            try { localStorage.setItem('pac_ssta_proyecto', slug); } catch (e) {}
+            irAVista('ssta');
+          }));
+        }
+        return listo ? ssta.calificados : null;
+      }
+      if (exigeSSTA) revisarSSTA();
+
       function finish(proceed, ratings){
         ratingOverlay.classList.remove('active');
         preregBtn.removeEventListener('click', onPrereg);
@@ -6130,9 +6232,8 @@
         resolve({ proceed: proceed, ratings: ratings || null });
       }
 
-      async function onPrereg(){
-        preregBtn.disabled = true;
-        const ok = await guardarPreregistroEnGitHub(slug, {
+      function datosPreregistro(){
+        return {
           timestamp: new Date().toISOString(),
           project: acta.project,
           slug: slug,
@@ -6140,12 +6241,27 @@
           actaDate: acta.actaDate,
           totalTasks: rows.length,
           ratings: collectRatings()
-        });
+        };
+      }
+
+      async function onPrereg(){
+        preregBtn.disabled = true;
+        const ok = await guardarPreregistroEnGitHub(slug, datosPreregistro());
         preregBtn.disabled = false;
         if (ok) finish(false);
       }
 
+      let cerrando = false;
       async function onFinal(){
+        if (cerrando) return;
+        let ssta = null;
+        if (exigeSSTA) {
+          cerrando = true; finalBtn.disabled = true;
+          ssta = await revisarSSTA();
+          cerrando = false;
+          updateFinalBtnState();
+          if (!ssta) { mostrarToast('Antes del avance semanal hay que completar la calificación SSTA de todos los contratistas.', 'error'); return; }
+        }
         const ratings = collectRatings();
         if (ratings.some(r => r.cumplio === null)) {
           updateFinalBtnState();
@@ -6160,7 +6276,8 @@
           actaTimestamp: acta.timestamp,
           actaDate: acta.actaDate,
           totalTasks: rows.length,
-          ratings: ratings
+          ratings: ratings,
+          ...(ssta ? { ssta: ssta } : {})
         });
 
         if (ok) {
@@ -6196,7 +6313,7 @@
             }));
           }
 
-          const pacSummary = computePacSummary(ratings);
+          const pacSummary = computePacSummary(ratings, ssta);
           await guardarPacEnGitHub({
             timestamp: new Date().toISOString(),
             project: acta.project,
@@ -7200,7 +7317,9 @@
     return false;
   }
 
-  function computePacSummary(ratings){
+  // ssta: [{contratista, total}] de la calificacion, solo en proyectos con esa
+  // funcion; agrega a cada contratista su nota (null si no aplica)
+  function computePacSummary(ratings, ssta){
     const byContractor = new Map();
     ratings.forEach(r => {
       const name = r.contractor || 'Sin contratista';
@@ -7216,7 +7335,8 @@
           cumplidas: c.cumplidas,
           noCumplidas: c.noCumplidas,
           total: total,
-          pac: total > 0 ? c.cumplidas / total : 0
+          pac: total > 0 ? c.cumplidas / total : 0,
+          ...(Array.isArray(ssta) ? { ssta: (ssta.find(x => x.contratista === contractor) || { total: null }).total } : {})
         };
       })
       .sort((a, b) => a.contractor.localeCompare(b.contractor));
@@ -7247,8 +7367,10 @@
       const totalAll = totalCumplidas + totalNoCumplidas;
       const overallPac = totalAll > 0 ? totalCumplidas / totalAll : 0;
 
+      const conSSTA = summary.some(c => 'ssta' in c);
+      const celdaSSTA = v => conSSTA ? '<td><span class="pac-value ' + (typeof v !== 'number' ? '' : v >= 4.5 ? 'pac-high' : v >= 3.5 ? 'pac-mid' : 'pac-low') + '">' + textoSSTA(v) + '</span></td>' : '';
       let html = '<table class="acta-rating-table pac-table"><thead><tr>' +
-        '<th>Contratista</th><th>Cumplidas</th><th>No Cumplidas</th><th>Total</th><th>PAC</th>' +
+        '<th>Contratista</th><th>Cumplidas</th><th>No Cumplidas</th><th>Total</th><th>PAC</th>' + (conSSTA ? '<th>Cumplimiento SSTA</th>' : '') +
         '</tr></thead><tbody>';
 
       summary.forEach(c => {
@@ -7257,7 +7379,7 @@
           '<td>'+c.cumplidas+'</td>' +
           '<td>'+c.noCumplidas+'</td>' +
           '<td>'+c.total+'</td>' +
-          '<td><span class="pac-value '+pacClass(c.pac)+'">'+(c.pac * 100).toFixed(0)+'%</span></td>' +
+          '<td><span class="pac-value '+pacClass(c.pac)+'">'+(c.pac * 100).toFixed(0)+'%</span></td>' + celdaSSTA(c.ssta) +
         '</tr>';
       });
 
@@ -7266,7 +7388,7 @@
         '<td>'+totalCumplidas+'</td>' +
         '<td>'+totalNoCumplidas+'</td>' +
         '<td>'+totalAll+'</td>' +
-        '<td><span class="pac-value '+pacClass(overallPac)+'">'+(overallPac * 100).toFixed(0)+'%</span></td>' +
+        '<td><span class="pac-value '+pacClass(overallPac)+'">'+(overallPac * 100).toFixed(0)+'%</span></td>' + celdaSSTA(promedioSSTA(summary)) +
       '</tr>';
 
       html += '</tbody></table>';
@@ -9887,7 +10009,7 @@
     const previas = (califs || []).filter(c => String(c.timestamp || '') <= String(acta.timestamp || '')).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
     const priorCalificacion = previas[0] || null;
     const priorRatings = (priorCalificacion && Array.isArray(priorCalificacion.ratings)) ? priorCalificacion.ratings : [];
-    const priorPacSummary = priorRatings.length ? computePacSummary(priorRatings) : [];
+    const priorPacSummary = priorRatings.length ? computePacSummary(priorRatings, priorCalificacion.ssta) : [];
     const priorGrouped = new Map();
     priorRatings.forEach(r => { const c = r.contractor || 'Sin contratista'; if (!priorGrouped.has(c)) priorGrouped.set(c, []); priorGrouped.get(c).push(r); });
     const grouped = new Map();
@@ -10211,10 +10333,11 @@
       const totalNoCumplidas = priorPacSummary.reduce((s, c) => s + c.noCumplidas, 0);
       const totalAll = totalCumplidas + totalNoCumplidas;
       const overallPac = totalAll > 0 ? totalCumplidas / totalAll : 0;
+      const conSSTA = priorPacSummary.some(c => 'ssta' in c);
 
       html += `
         <div class="pac-summary-section">
-          <div class="section-title"><h2>Resumen PAC — Semana Anterior (${escapeHtml(priorCalificacion.actaDate || '')})</h2></div>
+          <div class="section-title"><h2>Resumen PAC${conSSTA ? ' y SSTA' : ''} — Semana Anterior (${escapeHtml(priorCalificacion.actaDate || '')})</h2></div>
           <table class="task-table">
             <thead>
               <tr>
@@ -10222,7 +10345,7 @@
                 <th>Cumplidas</th>
                 <th>No Cumplidas</th>
                 <th>Total</th>
-                <th>PAC</th>
+                <th>PAC</th>${conSSTA ? '<th>Cumplimiento SSTA</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -10232,7 +10355,7 @@
                   <td>${c.cumplidas}</td>
                   <td>${c.noCumplidas}</td>
                   <td>${c.total}</td>
-                  <td><strong>${(c.pac * 100).toFixed(0)}%</strong></td>
+                  <td><strong>${(c.pac * 100).toFixed(0)}%</strong></td>${conSSTA ? '<td><strong>' + textoSSTA(c.ssta) + '</strong></td>' : ''}
                 </tr>
               `).join('')}
               <tr class="pac-total-row">
@@ -10240,7 +10363,7 @@
                 <td>${totalCumplidas}</td>
                 <td>${totalNoCumplidas}</td>
                 <td>${totalAll}</td>
-                <td>${(overallPac * 100).toFixed(0)}%</td>
+                <td>${(overallPac * 100).toFixed(0)}%</td>${conSSTA ? '<td>' + textoSSTA(promedioSSTA(priorPacSummary)) + '</td>' : ''}
               </tr>
             </tbody>
           </table>
@@ -10366,7 +10489,7 @@
     // las actividades ya calificadas antes de las que se estan programando.
     const priorCalificacion = await fetchLatestCalificacionForSlug(currentSlug);
     const priorRatings = (priorCalificacion && Array.isArray(priorCalificacion.ratings)) ? priorCalificacion.ratings : [];
-    const priorPacSummary = priorRatings.length ? computePacSummary(priorRatings) : [];
+    const priorPacSummary = priorRatings.length ? computePacSummary(priorRatings, priorCalificacion.ssta) : [];
 
     const priorGrouped = new Map();
     priorRatings.forEach(r => {

@@ -386,3 +386,16 @@ marcada con el tag `produccion-2026-11-13_1521` (commit `a7f0b96`).
 - **Actividades pendientes:** switch Línea base / Proyección para ver lo
   atrasado según el plan original o según el cronograma actualizado (antes
   exigía que ambos fines hubieran pasado).
+
+## 2026-12-02 (hora Colombia)
+
+- **Tag** `produccion-2026-12-02_0920`: versión estable anterior a estos cambios.
+- **Formulario SSTA con teclado:** ↓ marca "Cumple" y baja, → o ← marca "No
+  cumple" y entra a la observación, C cumple, N no aplica, Enter dos veces
+  guarda. Ya no se pierde lo escrito en "Proceso constructivo".
+- **Avance semanal:** con la función SSTA activa no se finaliza hasta que
+  todos los contratistas del acta tengan su calificación SSTA.
+- **Reporte:** el resumen final y el acta (PDF y correo) muestran el
+  cumplimiento SSTA junto al PAC, solo en proyectos con la función.
+- **Función SSTA:** ahora solo cuenta si se activa expresamente en Gestionar
+  entornos (antes estaba activa por defecto).
