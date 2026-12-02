@@ -3487,7 +3487,7 @@
             enc('Proceso constructivo', '<input id="ssta-proceso" style="' + inp + '" value="' + escapeHtml(proceso) + '"' + (soloLectura ? ' disabled' : '') + '>') +
           '</div>' +
           (soloLectura ? '<p class="ssta-ayuda">Este contratista ya fue calificado para la programación de esta semana (solo lectura).</p>'
-                       : '<p class="ssta-ayuda">Cumple (5), No cumple (0) o No aplica (5). Con el teclado: <b>↓</b> marca "Cumple" y baja · <b>↑</b> retrocede · <b>→</b> o <b>←</b> marca "No cumple" y entra a la observación (Esc vuelve a la fila) · <b>C</b> cumple · <b>N</b> no aplica · <b>Enter dos veces</b> guarda.</p>') +
+                       : '<p class="ssta-ayuda">Cumple (5), No cumple (0) o No aplica (5). Con el teclado: <b>↓</b> marca "Cumple" y baja · <b>↑</b> retrocede · <b>→</b> y <b>←</b> recorren las columnas Cumple, No cumple y No aplica · escribe para llenar la observación (Esc vuelve a la fila) · <b>Enter dos veces</b> guarda.</p>') +
           '<table class="ssta-tabla"><thead><tr><th>Ítem</th><th>Criterio</th><th>Cumple</th><th>No cumple</th><th>No aplica</th><th>Calif.</th><th>Observaciones</th></tr></thead><tbody>' +
           FT_SSTA_103.map((g, gi) => {
             const prom = cal.grupos[gi].promedio;
@@ -3514,21 +3514,20 @@
         proceso = cuerpo.querySelector('#ssta-proceso').value;
         cuerpo.querySelectorAll('[data-ssta-obs]').forEach(i => { items[parseInt(i.getAttribute('data-ssta-obs'), 10)].observacion = i.value; });
       };
-      // Deja el foco en la fila i (o en su observacion)
-      const enfocar = (i, enDetalle) => {
+      const enfocar = (i) => {
         foco = Math.max(0, Math.min(items.length - 1, i));
         cuerpo.querySelectorAll('.ssta-fila.foco').forEach(f => f.classList.remove('foco'));
         const fila = cuerpo.querySelector('[data-ssta-fila="' + foco + '"]');
         fila.classList.add('foco');
-        (enDetalle ? fila.querySelector('.ssta-obs') : fila).focus({ preventScroll: true });
+        fila.focus({ preventScroll: true });
         fila.scrollIntoView({ block: 'nearest' });
       };
-      const repintar = (i, enDetalle) => { const y = window.scrollY; pintar(); window.scrollTo(0, y); enfocar(i, enDetalle); };
-      const marcar = (i, v, siguiente, enDetalle) => { leer(); items[i].resultado = v; repintar(siguiente, enDetalle); };
+      const repintar = (i) => { const y = window.scrollY; pintar(); window.scrollTo(0, y); enfocar(i); };
+      const marcar = (i, v, siguiente) => { leer(); items[i].resultado = v; repintar(siguiente); };
       cuerpo.querySelectorAll('[data-ssta-x]').forEach(b => b.addEventListener('click', () => {
         if (guardando) return;
         const i = parseInt(b.getAttribute('data-ssta-x'), 10), v = b.getAttribute('data-ssta-v');
-        marcar(i, items[i].resultado === v ? null : v, i, false);
+        marcar(i, items[i].resultado === v ? null : v, i);
       }));
       cuerpo.querySelectorAll('.ssta-fila').forEach(f => f.addEventListener('click', ev => {
         if (!ev.target.closest('button, input')) enfocar(parseInt(f.getAttribute('data-ssta-fila'), 10));
@@ -3536,8 +3535,7 @@
       cuerpo.querySelector('.ssta-tabla').addEventListener('keydown', ev => {
         const fila = ev.target.closest('.ssta-fila');
         if (!fila || ev.ctrlKey || ev.altKey || ev.metaKey) return;
-        const i = parseInt(fila.getAttribute('data-ssta-fila'), 10), enObs = ev.target.classList.contains('ssta-obs');
-        const k = ev.key, letra = k.toLowerCase();
+        const i = parseInt(fila.getAttribute('data-ssta-fila'), 10), enObs = ev.target.classList.contains('ssta-obs'), k = ev.key;
         if (guardando) { if (k !== 'Tab') ev.preventDefault(); return; }
         if (k === 'Enter') {
           ev.preventDefault();
@@ -3555,9 +3553,17 @@
           if (items[i].resultado) enfocar(i + 1); else marcar(i, 'cumple', i + 1);
         } else if (k === 'ArrowUp') { ev.preventDefault(); enfocar(i - 1); }
         else if (enObs) { if (k === 'Escape') { ev.preventDefault(); enfocar(i); } } // el resto se escribe normal
-        else if (k === 'ArrowRight' || k === 'ArrowLeft') { ev.preventDefault(); marcar(i, 'no', i, true); }
-        else if (letra === 'c') { ev.preventDefault(); marcar(i, 'cumple', i); }
-        else if (letra === 'n') { ev.preventDefault(); marcar(i, 'na', i); }
+        else if (k === 'ArrowRight' || k === 'ArrowLeft') {
+          // Recorren las columnas como se ven; sin marcar cuenta como la primera
+          ev.preventDefault();
+          const cols = ['cumple', 'no', 'na'];
+          const col = Math.max(0, cols.indexOf(items[i].resultado)) + (k === 'ArrowRight' ? 1 : -1);
+          marcar(i, cols[Math.max(0, Math.min(2, col))], i);
+        } else if (k.length === 1 && k !== ' ') {
+          // Escribir sobre la fila llena su observacion (la tecla cae en el campo)
+          const obs = fila.querySelector('.ssta-obs');
+          obs.focus({ preventScroll: true }); obs.setSelectionRange(obs.value.length, obs.value.length);
+        }
       });
       cuerpo.querySelector('#ssta-todo').addEventListener('click', () => { if (guardando) return; leer(); items.forEach(x => { if (!x.resultado) x.resultado = 'cumple'; }); repintar(foco); });
       cuerpo.querySelector('#ssta-guardar').addEventListener('click', async () => {
