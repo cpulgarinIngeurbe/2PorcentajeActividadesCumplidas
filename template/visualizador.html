@@ -4088,7 +4088,11 @@
     if (!snap.empty) {
       const mapa = new Map();
       snap.forEach(d => { const v = d.data(); (v.globalIds || []).forEach(g => mapa.set(g, v.wbs)); });
-      elementos.forEach(el => { el.wbsVinculado = mapa.get(el.globalId) || null; });
+      // Vinculos guardados antes de la marca por modelo (GlobalId solo): valen
+      // si ese GlobalId esta en un unico modelo; si no, no se sabe de cual es
+      const veces = new Map();
+      elementos.forEach(el => veces.set(el.globalIdIFC, (veces.get(el.globalIdIFC) || 0) + 1));
+      elementos.forEach(el => { el.wbsVinculado = mapa.get(el.globalId) || (veces.get(el.globalIdIFC) === 1 && mapa.get(el.globalIdIFC)) || null; });
       return;
     }
     const embebidos = wbsVinculadosDe(elementos);
@@ -4857,6 +4861,18 @@
   // con "modelo" (nombre) para filtrar. Los IFC se alinean con su origen de
   // coordenadas (ver convertirIFCaJSON); los que no lo traen (subidos antes
   // o JSON de Bitacora BIM) se dejan donde estan.
+  // Dos modelos del mismo proyecto pueden repetir GlobalId (p. ej. una torre
+  // creada en Revit como copia de otra): por si solo no identifica al
+  // elemento. Los del modelo principal (id = slug) conservan su GlobalId; a
+  // los demas se les agrega una marca corta de su modelo. Depende solo del id
+  // del modelo, asi no cambia al agregar, quitar o reemplazar otros. El
+  // original queda en globalIdIFC.
+  function marcaModeloBIM(slug, id){
+    if (id === slug) return '';
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
+    return '@' + (h >>> 0).toString(36);
+  }
   async function descargarModeloBIM(slug){
     const { lista } = await listaModelosBIM(slug);
     if (!lista.length) return null;
@@ -4871,9 +4887,12 @@
       const o = d.meta && d.meta.origen;
       const dx = (o0 && o) ? [o0[0] - o[0], o0[1] - o[1], o0[2] - o[2]] : null;
       const mover = dx && (dx[0] || dx[1] || dx[2]);
+      const marca = marcaModeloBIM(slug, m.id);
       d.elements.forEach(el => {
         if (mover) el.vertices = (el.vertices || []).map(v => [v[0] + dx[0], v[1] + dx[1], v[2] + dx[2]]);
         el.modelo = m.nombre || nombreModeloBIM(m.disciplina, m.torre);
+        el.globalIdIFC = el.globalId;
+        el.globalId += marca;
         elements.push(el);
       });
     });
@@ -5208,7 +5227,7 @@
     const lista = (BIM && BIM.elementos) || [];
     const el = lista.find(e => e.globalId === globalId);
     if (!el || !el.ensamble) return [globalId];
-    return lista.filter(e => e.ensamble === el.ensamble).map(e => e.globalId);
+    return lista.filter(e => e.ensamble === el.ensamble && e.modelo === el.modelo).map(e => e.globalId);
   }
 
   function montarVisorBIM(canvasWrap, canvas, estado, onElemento, onArea){
@@ -5466,7 +5485,7 @@
       fila('Área (m²)', num(el.area)) + fila('Longitud (m)', num(el.longitud)) +
       fila('Volumen (m³)', num(el.volumen)) + fila('Altura (m)', num(el.altura)) +
       fila('Vinculado a', el.wbsVinculado ? (el.wbsVinculado + (tarea ? ' · ' + tarea.name : '')) : 'Sin vincular') +
-      fila('GlobalId', el.globalId);
+      fila('GlobalId', el.globalIdIFC || el.globalId);
     const extra = Object.entries(el.extra || {}).sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([k, v]) => fila(k, v)).join('');
     panel.innerHTML =
       '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-bottom:1px solid #eceee2; position:sticky; top:0; background:#fff;">' +

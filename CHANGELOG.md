@@ -399,3 +399,11 @@ marcada con el tag `produccion-2026-11-13_1521` (commit `a7f0b96`).
   cumplimiento SSTA junto al PAC, solo en proyectos con la función.
 - **Función SSTA:** ahora solo cuenta si se activa expresamente en Gestionar
   entornos (antes estaba activa por defecto).
+
+## 2026-12-03 (hora Colombia)
+
+- **Modelos BIM por torre:** cada elemento se identifica por modelo + GlobalId.
+  Torre 3 y Torre 4 de Albura comparten 465 GlobalId y, al asignar elementos
+  de una, se tomaban también los de la otra. Igual para los ensambles.
+- **Datos:** se corrigen los vínculos guardados de Albura ("T3- Muro Piso 1"
+  tenía 101 elementos de Torre 4).
