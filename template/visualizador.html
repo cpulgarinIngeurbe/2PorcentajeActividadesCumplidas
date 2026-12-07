@@ -11971,7 +11971,7 @@
     const hoy = new Date().getDay() || 7;
     const fCorta = d => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
     const cuando = r => { const x = proximaReunion(r); return x.falta === 0 ? 'Hoy' : x.falta === 1 ? 'Mañana' : fCorta(x.fecha); };
-    let vista = 'horarios', meses = 6;
+    let vista = 'horarios', meses = 6, detalle = null;
     const actas = {}; // slug -> [ms de cierre]
     const encabezado = () => '<h2>📅 Calendario de reuniones</h2>' +
       '<div class="modal-tabs reu-tabs"><button type="button" class="modal-tab-btn' + (vista === 'horarios' ? ' active' : '') + '" data-reu-vista="horarios">🗓️ Horarios</button>' +
@@ -12029,8 +12029,39 @@
       const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '—';
       const etiqueta = { v: 'a tiempo', a: 'fuera del día', r: 'sin acta', p: 'pendiente (hoy)' };
       const kpi = (cls, valor, txt) => '<div class="reu-kpi ' + cls + '"><b>' + valor + '</b>' + txt + '</div>';
+      const filtroMeses = '<div class="reu-filtro">Meses:' + [3, 6, 12].map(n => '<button type="button" data-reu-meses="' + n + '"' + (n === meses ? ' class="activo"' : '') + '>' + n + '</button>').join('') + '</div>';
+      // Detalle de un proyecto: cada reunion con cuando debia cerrarse el acta y cuando se cerro
+      const sel = detalle && evals.find(e => e.p.slug === detalle);
+      if (sel) {
+        const r = datos[detalle], ev = (sel.ev || []).slice().reverse(), c = cuenta(ev);
+        const fDia = d => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        const fHora = d => d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const dif = x => {
+          if (!x.cierre) return '—';
+          const d0 = new Date(x.cierre); d0.setHours(0, 0, 0, 0);
+          const dd = Math.round((d0 - x.fecha) / DIA_MS);
+          return dd === 0 ? 'El mismo día' : Math.abs(dd) + (Math.abs(dd) === 1 ? ' día ' : ' días ') + (dd < 0 ? 'antes' : 'después');
+        };
+        return '<div class="reu-filtro"><button type="button" data-reu-detalle="">← Todos los proyectos</button><span style="margin-left:6px;"><b style="color:#1c1d18; font-size:13px;">' + escapeHtml(nombre(detalle)) + '</b> · reunión los ' +
+            DIAS_REUNION[r.dia - 1].toLowerCase() + ' ' + horaReunion(r.hora) + '</span></div>' + filtroMeses +
+          '<div class="reu-resumen">' +
+            kpi(semaforoPct(c.v + c.a, c.n), (c.v + c.a) + ' / ' + c.n + ' · ' + pct(c.v + c.a, c.n), 'reuniones realizadas / teóricas') +
+            kpi(semaforoPct(c.v, c.n), c.v + ' · ' + pct(c.v, c.n), 'actas cerradas a tiempo') +
+            kpi(c.a ? 'a' : '', String(c.a), 'cerradas fuera del día') + kpi(c.r ? 'r' : 'v', String(c.r), 'reuniones sin acta') +
+          '</div>' +
+          (!sel.ev ? '<p class="reu-vacio">No se pudieron leer las actas de este proyecto.</p>' : !ev.length ? '<p class="reu-vacio">Sin reuniones medidas en el periodo.</p>' :
+          '<div style="max-height:52vh; overflow:auto;"><table><tr><th>Reunión programada</th><th>Debía cerrarse</th><th>Acta cerrada</th><th>Diferencia</th><th>Estado</th></tr>' +
+          ev.map(x => {
+            const fin = new Date(x.fecha), ini = new Date(x.fecha.getTime() - DIA_MS);
+            return '<tr><td>' + escapeHtml(fDia(x.fecha)) + ' · ' + horaReunion(r.hora) + '</td>' +
+              '<td>' + escapeHtml(ini.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }) + ' o ' + fin.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })) + '</td>' +
+              '<td>' + (x.cierre ? escapeHtml(fHora(x.cierre)) : '—') + '</td><td>' + dif(x) + '</td>' +
+              '<td><span class="reu-pct ' + (x.estado === 'p' ? '' : x.estado) + '">' + etiqueta[x.estado] + '</span></td></tr>';
+          }).join('') + '</table></div>') +
+          '<p class="sub" style="margin-top:10px;">El acta cuenta a tiempo si se cerró el día de la reunión o el día anterior; hasta 3 días antes o después queda fuera del día.</p>';
+      }
       return '<p class="sub">Cada reunión programada exige el acta cerrada ese día o el anterior. Verde: a tiempo · Amarillo: cerrada hasta 3 días antes o después · Rojo: sin acta. Indicador = reuniones realizadas / reuniones teóricas. Se mide con el horario actual, desde la primera acta de cada proyecto.</p>' +
-        '<div class="reu-filtro">Meses:' + [3, 6, 12].map(n => '<button type="button" data-reu-meses="' + n + '"' + (n === meses ? ' class="activo"' : '') + '>' + n + '</button>').join('') + '</div>' +
+        filtroMeses +
         (!conDia.length ? '<p class="reu-vacio">Ningún proyecto tiene día de reunión: prográmalo en Horarios.</p>' :
         '<div class="reu-resumen">' +
           kpi(semaforoPct(hechas, tot.n), hechas + ' / ' + tot.n + ' · ' + pct(hechas, tot.n), 'reuniones realizadas / teóricas') +
@@ -12050,7 +12081,7 @@
             '<div class="reu-col-cuerpo">' + (filas.map(e => {
               if (!e.ev) return '<div class="reu-card sem"><b>' + escapeHtml(e.p.label || e.p.slug) + '</b><small style="color:#a32d24;">No se pudieron leer las actas.</small></div>';
               const c = cuenta(e.ev), cls = semaforoPct(c.v + c.a, c.n);
-              return '<div class="reu-card sem ' + cls + '">' +
+              return '<div class="reu-card sem ' + cls + '" data-reu-detalle="' + escapeHtml(e.p.slug) + '" style="cursor:pointer;" title="Ver detalle de cierres">' +
                 '<div class="reu-card-top"><span>' + (c.v + c.a) + ' / ' + c.n + ' realizadas</span><span class="reu-pct ' + cls + '">' + pct(c.v + c.a, c.n) + '</span></div>' +
                 '<b>' + escapeHtml(e.p.label || e.p.slug) + '</b>' +
                 '<div class="reu-puntos">' + e.ev.map(x => '<i class="' + x.estado + '" title="' + escapeHtml('Reunión ' + fCorta(x.fecha) + ': ' + etiqueta[x.estado] +
@@ -12080,6 +12111,7 @@
     const enlazar = () => {
       const caja = document.getElementById('admin-modal-body');
       caja.querySelectorAll('[data-reu-vista]').forEach(b => b.addEventListener('click', () => { vista = b.getAttribute('data-reu-vista'); pintar(); }));
+      caja.querySelectorAll('[data-reu-detalle]').forEach(b => b.addEventListener('click', () => { detalle = b.getAttribute('data-reu-detalle') || null; pintar(); }));
       caja.querySelectorAll('[data-reu-meses]').forEach(b => b.addEventListener('click', () => { meses = Number(b.getAttribute('data-reu-meses')); pintar(); }));
       caja.querySelectorAll('.reu-card[draggable="true"]').forEach(t => {
         t.addEventListener('dragstart', ev => {

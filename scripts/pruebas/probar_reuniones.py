@@ -33,7 +33,12 @@ prueba = r'''
     pts=pg.evaluate("[...document.querySelectorAll('.reu-card.sem')].filter(c=>c.textContent.includes('Sin SSTA')).flatMap(c=>[...c.querySelectorAll('.reu-puntos i')].map(i=>i.className))")
     ok(pts[:4]==['v','r','a','v'] and set(pts[4:])<={'p'},'semaforo por semana: '+str(pts))
     print(pg.locator('.reu-kpi').first.inner_text().replace(chr(10),' '))
-    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones2.png'); print('captura:',SP+'/reuniones.png')
+    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones2.png')
+    pg.locator('.reu-card.sem',has_text='Sin SSTA').first.click(); pg.wait_for_selector('#admin-modal-body table')
+    filas=pg.evaluate("[...document.querySelectorAll('#admin-modal-body table tr')].slice(1).map(t=>[...t.cells].map(c=>c.textContent))")
+    ok([f[4] for f in filas][-4:]==['a tiempo','fuera del día','sin acta','a tiempo'] and filas[-1][3]=='El mismo día' and filas[-3][3]=='3 días antes','detalle por reunion: '+str([f[3:] for f in filas]))
+    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones3.png')
+    pg.click('[data-reu-detalle=""]'); ok(pg.locator('.reu-card.sem').count()>0,'volver a todos los proyectos'); print('captura:',SP+'/reuniones.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
