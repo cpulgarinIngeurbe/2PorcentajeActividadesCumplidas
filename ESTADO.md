@@ -10,5 +10,7 @@ Actualizado: 2026-12-07
 - Falta: confirmar la primera subida real a PAC.
 - Ideas sin pedir: descargar solo si la fecha de ACC es nueva.
 
+**PrePAC (publicado 2026-12-07):** "Frente de trabajo" pasa a "Unidad estructural": `unidadesDeNombre` detecta Torre N, UE N, Edificio Comunal N, Tanque <tipo>, Parqueaderos, Portería, Plataforma [Etapa N], Urbanismo en el nombre de la tarea y sus capítulos (`unidadesDeTarea`). Probado contra los 8 cronogramas reales (Parkview no tiene unidades).
+
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

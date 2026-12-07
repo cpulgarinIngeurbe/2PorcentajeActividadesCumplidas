@@ -4,6 +4,12 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-07 (hora Colombia) - PrePAC por unidad estructural
+
+- PrePAC: "Frente de trabajo" pasa a "Unidad estructural". Se detectan en los nombres del
+  cronograma (Torre N, UE N, Edificio Comunal, Tanque, Portería, Plataforma, Parqueaderos,
+  Urbanismo); cada torre por separado y con todas sus actividades en cualquier capítulo.
+
 ## 2026-12-07 (hora Colombia)
 
 - Cronogramas de ACC a PAC: al terminar las descargas, la extensión (v0.13.0) abre la ventana

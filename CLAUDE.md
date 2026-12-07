@@ -10,7 +10,7 @@ App web de programación semanal de obra y PAC (porcentaje de actividades cumpli
 - En heredocs de bash, `\\` puede llegar como `\`: código con barras invertidas, escribirlo con Python usando `chr(92)` o revisar con grep después.
 
 ## Mapa de la app web
-- `template/visualizador.html`: toda la app. Buscar por función: `showComplianceModal` (calificar), `construirHtmlActa` (PDF y correo), `sstaFormulario`, `descargarModeloBIM`, `vsCumplePestana` (vista sencilla), `trasSesion` (login y roles), `computePacSummary`, `funcionActiva` (SSTA solo si `=== true`).
+- `template/visualizador.html`: toda la app. Buscar por función: `showComplianceModal` (calificar), `construirHtmlActa` (PDF y correo), `sstaFormulario`, `descargarModeloBIM`, `vsCumplePestana` (vista sencilla), `trasSesion` (login y roles), `computePacSummary`, `unidadesDeNombre` (unidades estructurales de PrePAC), `funcionActiva` (SSTA solo si `=== true`).
 - `firestore.rules`: se publica a mano en la consola de Firebase, no con el deploy.
 - Firestore: `cronogramasGenerales/{slug}` (+`trozos` gzip), `proyectos/{slug}` (`entornos`, `funciones`), `accesos/{correo}`, `config/*` (mapas slug→valor, p. ej. `contractors`), historiales en `actas|calificaciones|pac|restricciones|evaluacionesSSTA/{slug}/historial`, `estadoEjecucion`, `preregistros`, `modelosBIM/{slug}/vinculos`.
 - Slugs: `Alcazar`, `Nativa`, `Parkview`, `Piazza`, `Terra`, `Treze`, `proyectoalbura`, `proyectocortezza`; de prueba: `pruebas`, `demoparkview`.

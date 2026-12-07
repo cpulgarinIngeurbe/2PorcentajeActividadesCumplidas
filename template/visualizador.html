@@ -11367,28 +11367,72 @@
 
   // fechaCalculo: 'AAAA-MM-DD' (por defecto, hoy). Se toman las actividades
   // en ejecucion a esa fecha y su % teorico a esa fecha.
-  // Frentes de trabajo para PrePAC: capitulos/subcapitulos agrupados por
-  // nombre (asi "Torre 2" junta la Torre 2 de todos los capitulos y
-  // "Estructura" toma todas sus torres). clave normalizada -> datos.
+  // Unidades estructurales para PrePAC (Torre 1, Edificio Comunal, Tanque
+  // RCI...). No estan en un nivel fijo del cronograma: se detectan en el
+  // nombre de cada tarea y de sus capitulos ("ACERO ESTRUCTURA TORRE 1",
+  // "MAQUINA 1 - TORRE 3 Y TORRE 4", "CONCRETO UE6 COMUNAL"). Una actividad
+  // pertenece a todas las unidades que aparezcan en su nombre o en el de sus
+  // capitulos, asi "Torre 1" junta la Torre 1 de todos los capitulos.
+  const TITULO_UNIDAD = (t) => t.replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\bRci\b/, 'RCI').replace(/\bSuds\b/, 'SUDS');
+  function unidadesDeNombre(nombre){
+    const s = normalizarTexto(nombre).replace(/[^a-z0-9]+/g, ' ');
+    const u = new Map();
+    const poner = (clave, etiqueta) => { if (!u.has(clave)) u.set(clave, etiqueta); };
+    // "UE6 COMUNAL": unidad estructural numerada; el resto la describe
+    let hayUE = false;
+    for (const m of s.matchAll(/\bue ?(\d+)\b((?: (?!\d)[a-z]+)*)/g)) {
+      hayUE = true;
+      const desc = (m[2] || '').trim().split(' ').filter(w => w && !['de', 'del', 'la', 'el', 'y'].includes(w)).slice(0, 3).join(' ');
+      poner('ue' + m[1], 'UE' + m[1] + (desc ? ' ' + TITULO_UNIDAD(desc) : ''));
+    }
+    // "TORRE 1", "TORRES 3 Y 4", "TORRE 3 Y TORRE 4" (no "TORRE 1 15 PISOS")
+    for (const m of s.matchAll(/\btorres? (\d+)((?: (?:y|e) (?:torre )?\d+)*)/g)) {
+      [m[1]].concat((m[2] || '').match(/\d+/g) || []).forEach(n => poner('torre' + n, 'Torre ' + n));
+    }
+    if (!hayUE) {
+      const c = s.match(/\b(?:edificio |salon )?comunal(?:es)?(?: (\d+))?\b/);
+      if (c) poner('comunal' + (c[1] || ''), 'Edificio Comunal' + (c[1] ? ' ' + c[1] : ''));
+      const t = s.match(/\btanques?(?: de)?(?: (lluvias?|rci|suds(?: \d+)?|agua potable|potable|agua|subterraneo))?/);
+      if (t) {
+        const tipo = !t[1] ? '' : /^lluvia/.test(t[1]) ? 'Lluvias' : /potable|^agua/.test(t[1]) ? 'Agua Potable' : TITULO_UNIDAD(t[1]);
+        poner('tanque ' + normalizarTexto(tipo), tipo ? 'Tanque ' + tipo : 'Tanques');
+      }
+      if (/\bparqueaderos?\b/.test(s)) poner('parqueaderos', 'Parqueaderos');
+    }
+    if (/\bporteria\b/.test(s)) poner('porteria', 'Portería');
+    const p = s.match(/\bplataforma(?: etapa (\d+))?/);
+    if (p) poner('plataforma' + (p[1] || ''), 'Plataforma' + (p[1] ? ' Etapa ' + p[1] : ''));
+    if (/\burbanismo\b/.test(s)) poner('urbanismo', 'Urbanismo');
+    return u;
+  }
+  let unidadesCache = new Map(), unidadesRaw = null;
+  function unidadesDeTarea(task){
+    if (unidadesRaw !== raw) { unidadesCache = new Map(); unidadesRaw = raw; }
+    let u = unidadesCache.get(task);
+    if (!u) {
+      u = new Map(task.parent ? unidadesDeTarea(task.parent) : []);
+      unidadesDeNombre(task.name).forEach((v, k) => { if (!u.has(k)) u.set(k, v); });
+      unidadesCache.set(task, u);
+    }
+    return u;
+  }
+  // Lista para elegir: { clave, nombre, nivel, hojas } ordenada: torres, UE, resto
   function frentesPrePac(){
     const m = new Map();
     raw.forEach(t => {
-      if (!t.children.length || (t.level || 0) < 1) return;
-      const k = normalizarTexto(String(t.name || '').trim());
-      if (!k) return;
-      if (!m.has(k)) m.set(k, { clave: k, nombre: String(t.name).trim(), nivel: t.level, hojas: 0, veces: 0 });
-      const f = m.get(k); f.veces++; f.nivel = Math.min(f.nivel, t.level);
-    });
-    raw.forEach(t => {
       if (t.children.length) return;
-      const vistos = new Set();
-      for (let p = t.parent; p; p = p.parent) { const k = normalizarTexto(String(p.name || '').trim()); if (m.has(k) && !vistos.has(k)) { vistos.add(k); m.get(k).hojas++; } }
+      unidadesDeTarea(t).forEach((nombre, clave) => {
+        if (!m.has(clave)) m.set(clave, { clave, nombre, nivel: 1, hojas: 0 });
+        m.get(clave).hojas++;
+      });
     });
-    return Array.from(m.values());
+    const grupo = (f) => /^torre\d/.test(f.clave) ? 0 : /^ue\d/.test(f.clave) ? 1 : 2;
+    const num = (f) => parseInt((f.clave.match(/\d+/) || [0])[0], 10);
+    return Array.from(m.values()).sort((a, b) => grupo(a) - grupo(b) || (grupo(a) < 2 ? num(a) - num(b) : a.nombre.localeCompare(b.nombre, 'es')));
   }
   function enFrentes(task, frentes){
     if (!frentes || !frentes.size) return true;
-    for (let p = task.parent; p; p = p.parent) if (frentes.has(normalizarTexto(String(p.name || '').trim()))) return true;
+    for (const clave of unidadesDeTarea(task).keys()) if (frentes.has(clave)) return true;
     return false;
   }
 
@@ -11452,11 +11496,11 @@
         '<button type="button" class="ghost-link-btn" id="prepac-usar-hoy">Hoy (' + escapeHtml(fmtCorta(hoyISO)) + ')</button>' +
         (fechaCorteActual ? '<button type="button" class="ghost-link-btn" id="prepac-usar-corte">Fecha de corte del cronograma (' + escapeHtml(fmtCorta(fechaCorteActual)) + ')</button>' : '') +
       '</div>' +
-      '<div class="prepac-frentes"><div class="prepac-frentes-hdr"><b>🏗️ Frente de trabajo</b><span id="prepac-frentes-txt">Todo el proyecto</span>' +
+      '<div class="prepac-frentes"><div class="prepac-frentes-hdr"><b>🏗️ Unidad estructural</b><span id="prepac-frentes-txt">Todo el proyecto</span>' +
           '<button type="button" class="ghost-link-btn" id="prepac-frentes-limpiar" style="padding:3px 9px; display:none;">Todo el proyecto</button></div>' +
-        '<input type="search" id="prepac-frentes-buscar" placeholder="Buscar torre, capítulo, etapa…">' +
+        '<input type="search" id="prepac-frentes-buscar" placeholder="Buscar torre, comunal, tanque…">' +
         '<div class="prepac-frentes-lista" id="prepac-frentes-lista"></div>' +
-        '<small>Elige uno o varios (torres, capítulos, etapas…). Un nombre repetido en varios capítulos, como "Torre 2", los toma todos. Sin elegir nada, aplica a todo el proyecto. Las actividades terminadas (PAC) nunca se incluyen.</small></div>' +
+        '<small>Elige una o varias. Se detectan en los nombres del cronograma y cada una toma todas sus actividades, en cualquier capítulo (estructura, mampostería, acabados…). Sin elegir nada, aplica a todo el proyecto. Las actividades terminadas (PAC) nunca se incluyen.</small></div>' +
       '<div class="prepac-opciones">' +
         '<button type="button" class="prepac-op" data-prepac="lb"><b>📐 Línea base</b><span>Usa inicio y fin de línea base: dónde deberíamos ir según el plan original.</span></button>' +
         '<button type="button" class="prepac-op" data-prepac="pr"><b>📈 Proyección</b><span>Usa inicio y fin proyectados: dónde vamos según el cronograma actualizado.</span></button>' +
@@ -11477,15 +11521,15 @@
     const lista = caja.querySelector('#prepac-frentes-lista');
     const pintarFrentes = () => {
       const q = normalizarTexto(caja.querySelector('#prepac-frentes-buscar').value.trim());
-      const vis = frentes.filter(f => !q || f.clave.includes(q) || elegidos.has(f.clave)).slice(0, 300);
+      const vis = frentes.filter(f => !q || normalizarTexto(f.nombre).includes(q) || elegidos.has(f.clave)).slice(0, 300);
       lista.innerHTML = vis.length ? vis.map(f => '<label style="padding-left:' + Math.min(4, Math.max(0, f.nivel - 1)) * 12 + 'px;"><input type="checkbox" value="' + escapeHtml(f.clave) + '"' + (elegidos.has(f.clave) ? ' checked' : '') + '> ' +
-        escapeHtml(f.nombre) + ' <em>' + f.hojas + ' act.' + (f.veces > 1 ? ' · en ' + f.veces + ' capítulos' : '') + '</em></label>').join('')
-        : '<p style="margin:6px; color:#8e8d85;">Ningún frente coincide.</p>';
+        escapeHtml(f.nombre) + ' <em>' + f.hojas + ' act.</em></label>').join('')
+        : '<p style="margin:6px; color:#8e8d85;">' + (frentes.length ? 'Ninguna unidad coincide.' : 'No se detectaron unidades estructurales en este cronograma: aplica a todo el proyecto.') + '</p>';
       lista.querySelectorAll('input').forEach(c => c.addEventListener('change', () => { if (c.checked) elegidos.add(c.value); else elegidos.delete(c.value); resumen(); }));
     };
     const resumen = () => {
       const n = elegidos.size;
-      caja.querySelector('#prepac-frentes-txt').textContent = n ? n + ' frente(s): ' + frentes.filter(f => elegidos.has(f.clave)).map(f => f.nombre).slice(0, 4).join(', ') + (n > 4 ? '…' : '') : 'Todo el proyecto';
+      caja.querySelector('#prepac-frentes-txt').textContent = n ? n + ' unidad(es): ' + frentes.filter(f => elegidos.has(f.clave)).map(f => f.nombre).slice(0, 4).join(', ') + (n > 4 ? '…' : '') : 'Todo el proyecto';
       caja.querySelector('#prepac-frentes-limpiar').style.display = n ? '' : 'none';
     };
     caja.querySelector('#prepac-frentes-buscar').addEventListener('input', pintarFrentes);
