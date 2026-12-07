@@ -12,7 +12,7 @@ Actualizado: 2026-12-07
 
 **PrePAC (publicado 2026-12-07):** "Frente de trabajo" pasa a "Unidad estructural": `unidadesDeNombre` detecta Torre N, UE N, Edificio Comunal N, Tanque <tipo>, Parqueaderos, Portería, Plataforma [Etapa N], Urbanismo en el nombre de la tarea y sus capítulos (`unidadesDeTarea`). Probado contra los 8 cronogramas reales (Parkview no tiene unidades).
 
-**Calendario de reuniones (en desarrollo, sin publicar):** Parametrización > 📅 Calendario de reuniones (`abrirReuniones`). Tablero: Sin programar + lunes a sábado; tarjeta por proyecto, arrastrar cambia el día, hora en la tarjeta; `config/reuniones`. Probado con `probar_reuniones.py` (8 OK). Regla de Firestore actualizada (registrador edita sus proyectos): publicarla a mano en la consola antes o junto con el deploy.
+**Calendario de reuniones (en desarrollo, sin publicar, solo admin):** Parametrización > 📅 Calendario de reuniones (`abrirReuniones`). Pestaña Horarios: tablero Sin programar + lunes a sábado, arrastrar cambia el día, hora en la tarjeta (`config/reuniones`). Pestaña Cumplimiento (`evaluarReuniones`): por reunión, acta cerrada el día o el anterior = verde; ±3 días = amarillo; sin acta = rojo; indicador realizadas/teóricas, columnas por mes (3/6/12), se mide con el horario actual desde la primera acta. Probado con `probar_reuniones.py` (9 OK).
 
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

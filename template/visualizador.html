@@ -174,6 +174,23 @@
   .reu-card b{display:block; font-size:13px; margin:5px 0 8px; color:#1c1d18;}
   .reu-hora{font:inherit; font-size:11.5px; font-weight:600; color:#4f5f16; background:#f1f4e6; border:1px solid #dfe3d2; border-radius:20px; padding:2px 8px;}
   .reu-vacio{margin:auto 0; text-align:center; font-size:11px; color:#b5b4aa; padding:14px 4px; border:1px dashed #e3e6d8; border-radius:10px;}
+  .reu-tabs{margin-bottom:14px !important;}
+  .reu-filtro{display:flex; align-items:center; gap:6px; font-size:12px; color:#6b6b5c; margin:0 0 12px;}
+  .reu-filtro button{font:inherit; font-size:12px; padding:4px 11px; border:1px solid #dfe3d2; background:#fff; border-radius:20px; cursor:pointer;}
+  .reu-filtro button.activo{background:#1c1d18; color:#fff; border-color:#1c1d18;}
+  .reu-kpi{border-left:4px solid #c9c8bd;}
+  .reu-kpi.v{border-left-color:#3f9b3a;} .reu-kpi.a{border-left-color:#e0a800;} .reu-kpi.r{border-left-color:#d1453b;}
+  .reu-kpi b{font-size:20px !important;}
+  .reu-pct{display:inline-block; font-size:11px; font-weight:700; padding:1px 8px; border-radius:20px; background:#eceee2; color:#6b6b5c;}
+  .reu-pct.v{background:#e3f3df; color:#2b7a27;} .reu-pct.a{background:#fbf0cc; color:#8a6500;} .reu-pct.r{background:#f9dedb; color:#a32d24;}
+  .reu-card.sem{cursor:default; border-left:4px solid #c9c8bd;}
+  .reu-card.sem.v{border-left-color:#3f9b3a;} .reu-card.sem.a{border-left-color:#e0a800;} .reu-card.sem.r{border-left-color:#d1453b;}
+  .reu-puntos{display:flex; gap:5px; flex-wrap:wrap; margin-top:7px;}
+  .reu-puntos i{width:13px; height:13px; border-radius:50%; background:#d9d8cf; display:inline-block;}
+  .reu-puntos i.v{background:#3f9b3a;} .reu-puntos i.a{background:#e0a800;} .reu-puntos i.r{background:#d1453b;}
+  .reu-puntos i.p{background:#fff; border:1.5px dashed #c9c8bd; box-sizing:border-box;}
+  .reu-leyenda{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:#6b6b5c; margin-top:10px;}
+  .reu-leyenda .reu-puntos{display:inline-flex; margin:0 4px 0 0; vertical-align:middle;}
   .prepac-borrar{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding:10px 12px; background:#fbf3ef; border-radius:10px; font-size:12.5px;}
   @media (max-width:600px){ .prepac-opciones{grid-template-columns:1fr;} }
   .act-contratista{display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; padding:10px 12px; margin-bottom:14px;}
@@ -1752,7 +1769,7 @@
         <button type="button" class="param-hub-btn" data-open="units">📏 Unidades de medida</button>
         <button type="button" class="param-hub-btn" data-open="notify-email">📧 Correo de notificación</button>
         <button type="button" class="param-hub-btn" data-open="restriction-types">🚧 Tipos de restricción</button>
-        <button type="button" class="param-hub-btn" data-open="reuniones">📅 Calendario de reuniones</button>
+        <button type="button" class="param-hub-btn" data-open="reuniones" data-solo-admin>📅 Calendario de reuniones</button>
         <button type="button" class="param-hub-btn" data-open="voice-agent">🎙️ Agente de voz</button>
         <button type="button" class="param-hub-btn" data-open="auditoria" data-solo-admin>📋 Ver auditoría</button>
         <button type="button" class="param-hub-btn" data-open="reabrir-acta" data-solo-admin>🔓 Reabrir acta</button>
@@ -11903,14 +11920,13 @@
     }
   });
 
-  // --- Calendario de reuniones: tablero con una columna por dia de la
-  // semana y una tarjeta por proyecto. Arrastrar la tarjeta cambia el dia;
-  // la hora se edita en la tarjeta. Se guarda en config/reuniones como
-  // { slug: { dia: 1 (lunes) .. 6 (sabado), hora: 'HH:MM' } }.
+  // --- Calendario de reuniones (solo administrador). Pestaña "Horarios":
+  // tablero con una columna por dia y una tarjeta por proyecto; arrastrar
+  // cambia el dia, la hora se edita en la tarjeta. Se guarda en
+  // config/reuniones como { slug: { dia: 1 (lunes) .. 6 (sabado), hora } }.
+  // Pestaña "Cumplimiento": semaforo de cierre de actas por reunion.
   const DIAS_REUNION = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  function puedeEditarReunion(slug){
-    return esAdministrador() || (!!SESION && SESION.rol === 'registrador' && (!PROYECTOS_PERMITIDOS || PROYECTOS_PERMITIDOS.has(slug)));
-  }
+  const DIA_MS = 86400000;
   function proximaReunion(r){
     const ahora = new Date(), [h, m] = r.hora.split(':').map(Number), d = new Date(ahora);
     d.setHours(h, m, 0, 0);
@@ -11923,31 +11939,58 @@
     const [h, m] = hhmm.split(':').map(Number);
     return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.');
   }
+  // Reuniones teoricas de un proyecto entre 'desde' y hoy, con su estado:
+  // v = acta cerrada el dia de la reunion o el anterior; a = cerrada fuera
+  // de ese dia pero hasta 3 dias antes o despues; r = sin acta; p = aun no
+  // llega (no cuenta). Cada reunion toma la ventana [-3, +3] dias, asi que
+  // dos reuniones seguidas nunca comparten acta.
+  function evaluarReuniones(r, actasMs, desde){
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const lunes = new Date(desde); lunes.setHours(0, 0, 0, 0);
+    lunes.setDate(lunes.getDate() - ((lunes.getDay() || 7) - 1));
+    const res = [];
+    for (let M = new Date(lunes.getTime() + (r.dia - 1) * DIA_MS); M <= hoy; M = new Date(M.getTime() + 7 * DIA_MS)) {
+      M.setHours(0, 0, 0, 0);
+      if (M < desde) continue;
+      const dias = actasMs.map(t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return { t: t, dd: Math.round((d - M) / DIA_MS) }; })
+        .filter(x => x.dd >= -3 && x.dd <= 3).sort((a, b) => Math.abs(a.dd + 0.5) - Math.abs(b.dd + 0.5));
+      const x = dias[0];
+      const estado = x ? (x.dd === 0 || x.dd === -1 ? 'v' : 'a') : (M.getTime() === hoy.getTime() ? 'p' : 'r');
+      res.push({ fecha: new Date(M), estado: estado, cierre: x ? new Date(x.t) : null });
+    }
+    return res;
+  }
+  const semaforoPct = (n, d) => !d ? '' : n / d >= 0.9 ? 'v' : n / d >= 0.7 ? 'a' : 'r';
   async function abrirReuniones(){
+    if (!esAdministrador()) { mostrarToast('Esta opción es solo para el administrador.', 'error'); return; }
     abrirAdminModal('<h2>📅 Calendario de reuniones</h2><p class="sub">Cargando…</p>');
     let datos = (await dbLeerConfig('reuniones')) || {};
-    const proyectos = (await listarProyectosTablero()).filter(p => !PROYECTOS_PERMITIDOS || PROYECTOS_PERMITIDOS.has(p.slug))
-      .slice().sort((a, b) => String(a.label || a.slug).localeCompare(String(b.label || b.slug), 'es'));
+    const proyectos = (await listarProyectosTablero()).slice()
+      .sort((a, b) => String(a.label || a.slug).localeCompare(String(b.label || b.slug), 'es'));
     const nombre = slug => { const p = proyectos.find(x => x.slug === slug); return p ? (p.label || p.slug) : slug; };
     const hoy = new Date().getDay() || 7;
-    const cuando = r => { const x = proximaReunion(r); return x.falta === 0 ? 'Hoy' : x.falta === 1 ? 'Mañana' : x.fecha.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }); };
+    const fCorta = d => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+    const cuando = r => { const x = proximaReunion(r); return x.falta === 0 ? 'Hoy' : x.falta === 1 ? 'Mañana' : fCorta(x.fecha); };
+    let vista = 'horarios', meses = 6;
+    const actas = {}; // slug -> [ms de cierre]
+    const encabezado = () => '<h2>📅 Calendario de reuniones</h2>' +
+      '<div class="modal-tabs reu-tabs"><button type="button" class="modal-tab-btn' + (vista === 'horarios' ? ' active' : '') + '" data-reu-vista="horarios">🗓️ Horarios</button>' +
+      '<button type="button" class="modal-tab-btn' + (vista === 'cumplimiento' ? ' active' : '') + '" data-reu-vista="cumplimiento">🚦 Cumplimiento</button></div>';
     const tarjeta = p => {
-      const r = datos[p.slug], ed = puedeEditarReunion(p.slug);
-      return '<div class="reu-card' + (ed ? '' : ' fija') + '" draggable="' + ed + '" data-slug="' + escapeHtml(p.slug) + '">' +
-        '<div class="reu-card-top"><span>🕒 ' + (r ? escapeHtml(cuando(r)) : 'Sin día') + '</span>' + (ed ? '<i title="Arrastra a otro día">⠿</i>' : '') + '</div>' +
+      const r = datos[p.slug];
+      return '<div class="reu-card" draggable="true" data-slug="' + escapeHtml(p.slug) + '">' +
+        '<div class="reu-card-top"><span>🕒 ' + (r ? escapeHtml(cuando(r)) : 'Sin día') + '</span><i title="Arrastra a otro día">⠿</i></div>' +
         '<b>' + escapeHtml(p.label || p.slug) + '</b>' +
-        (r ? '<input type="time" class="reu-hora" step="900" value="' + escapeHtml(r.hora) + '"' + (ed ? '' : ' disabled') + ' title="Hora de la reunión">' : '') +
+        (r ? '<input type="time" class="reu-hora" step="900" value="' + escapeHtml(r.hora) + '" title="Hora de la reunión">' : '') +
       '</div>';
     };
-    const pintar = () => {
+    const pintarHorarios = () => {
       const conDia = proyectos.filter(p => datos[p.slug]);
       const prox = conDia.map(p => ({ p: p, x: proximaReunion(datos[p.slug]) })).sort((a, b) => a.x.fecha - b.x.fecha)[0];
       const cols = [{ dia: 0, nombre: 'Sin programar' }].concat(DIAS_REUNION.map((n, i) => ({ dia: i + 1, nombre: n })));
       const enCol = dia => proyectos.filter(p => (datos[p.slug] ? datos[p.slug].dia : 0) === dia)
         .sort((a, b) => dia ? datos[a.slug].hora.localeCompare(datos[b.slug].hora) : 0);
-      document.getElementById('admin-modal-body').innerHTML =
-        '<h2>📅 Calendario de reuniones</h2>' +
-        '<p class="sub">Día y hora fijos de la reunión semanal de cada proyecto. Arrastra la tarjeta al día que corresponde y ajusta la hora en la misma tarjeta; se guarda al instante.</p>' +
+      return '<p class="sub">Día y hora fijos de la reunión semanal de cada proyecto. Arrastra la tarjeta al día que corresponde y ajusta la hora en la misma tarjeta; se guarda al instante.</p>' +
         '<div class="reu-resumen"><div><b>' + conDia.length + ' de ' + proyectos.length + '</b>proyectos con reunión</div>' +
           (prox ? '<div><b>' + escapeHtml(nombre(prox.p.slug)) + '</b>Próxima: ' + escapeHtml(cuando(datos[prox.p.slug])) + ' · ' + horaReunion(datos[prox.p.slug].hora) + '</div>' : '') + '</div>' +
         '<div class="reu-tablero">' + cols.map(c => {
@@ -11956,18 +11999,88 @@
             '<div class="reu-col-hdr"><span>' + c.nombre + '</span>' + (c.dia === hoy ? '<em>Hoy</em>' : '') + '<small>' + ps.length + '</small></div>' +
             '<div class="reu-col-cuerpo">' + (ps.map(tarjeta).join('') || '<p class="reu-vacio">' + (c.dia ? 'Suelta aquí un proyecto' : 'Todos tienen día') + '</p>') + '</div></div>';
         }).join('') + '</div>';
+    };
+    const cargarActas = async () => {
+      const faltan = proyectos.filter(p => datos[p.slug] && !actas[p.slug]);
+      await Promise.all(faltan.map(async p => {
+        try {
+          const snap = await dbFb.collection('actas/' + p.slug + '/historial').orderBy('timestamp', 'desc').limit(70).get();
+          actas[p.slug] = snap.docs.map(d => Date.parse(d.data().timestamp)).filter(t => !isNaN(t));
+        } catch (e) { console.error('Actas de ' + p.slug, e); actas[p.slug] = null; }
+      }));
+    };
+    const pintarCumplimiento = () => {
+      const ahora = new Date();
+      const inicio = new Date(ahora.getFullYear(), ahora.getMonth() - meses + 1, 1);
+      const listaMeses = Array.from({ length: meses }, (_, i) => new Date(inicio.getFullYear(), inicio.getMonth() + i, 1));
+      const conDia = proyectos.filter(p => datos[p.slug]);
+      // Se evalua desde el primer acta del proyecto (antes no usaba el PAC)
+      const evals = conDia.map(p => {
+        const ms = actas[p.slug] || [];
+        const primera = ms.length && ms.length < 70 ? new Date(Math.min.apply(null, ms) - 3 * DIA_MS) : inicio;
+        return { p: p, ev: actas[p.slug] ? evaluarReuniones(datos[p.slug], ms, primera > inicio ? primera : inicio) : null };
+      });
+      const cuenta = lista => {
+        const t = lista.filter(x => x.estado !== 'p');
+        return { v: t.filter(x => x.estado === 'v').length, a: t.filter(x => x.estado === 'a').length, r: t.filter(x => x.estado === 'r').length, n: t.length };
+      };
+      const tot = cuenta([].concat.apply([], evals.map(e => e.ev || [])));
+      const hechas = tot.v + tot.a;
+      const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '—';
+      const etiqueta = { v: 'a tiempo', a: 'fuera del día', r: 'sin acta', p: 'pendiente (hoy)' };
+      const kpi = (cls, valor, txt) => '<div class="reu-kpi ' + cls + '"><b>' + valor + '</b>' + txt + '</div>';
+      return '<p class="sub">Cada reunión programada exige el acta cerrada ese día o el anterior. Verde: a tiempo · Amarillo: cerrada hasta 3 días antes o después · Rojo: sin acta. Indicador = reuniones realizadas / reuniones teóricas. Se mide con el horario actual, desde la primera acta de cada proyecto.</p>' +
+        '<div class="reu-filtro">Meses:' + [3, 6, 12].map(n => '<button type="button" data-reu-meses="' + n + '"' + (n === meses ? ' class="activo"' : '') + '>' + n + '</button>').join('') + '</div>' +
+        (!conDia.length ? '<p class="reu-vacio">Ningún proyecto tiene día de reunión: prográmalo en Horarios.</p>' :
+        '<div class="reu-resumen">' +
+          kpi(semaforoPct(hechas, tot.n), hechas + ' / ' + tot.n + ' · ' + pct(hechas, tot.n), 'reuniones realizadas / teóricas') +
+          kpi(semaforoPct(tot.v, tot.n), tot.v + ' · ' + pct(tot.v, tot.n), 'actas cerradas a tiempo') +
+          kpi(tot.a ? 'a' : '', String(tot.a), 'cerradas fuera del día') +
+          kpi(tot.r ? 'r' : 'v', String(tot.r), 'reuniones sin acta') +
+          (proyectos.length > conDia.length ? '<div><b>' + (proyectos.length - conDia.length) + '</b>proyectos sin día (no se miden)</div>' : '') +
+        '</div>' +
+        '<div class="reu-tablero" style="grid-template-columns:repeat(' + meses + ', minmax(180px, 1fr));">' + listaMeses.map(mes => {
+          const enMes = x => x.fecha.getFullYear() === mes.getFullYear() && x.fecha.getMonth() === mes.getMonth();
+          const filas = evals.map(e => ({ p: e.p, ev: e.ev ? e.ev.filter(enMes) : null })).filter(e => !e.ev || e.ev.length);
+          const cm = cuenta([].concat.apply([], filas.map(e => e.ev || [])));
+          const esActual = mes.getFullYear() === ahora.getFullYear() && mes.getMonth() === ahora.getMonth();
+          return '<div class="reu-col' + (esActual ? ' hoy' : '') + '">' +
+            '<div class="reu-col-hdr"><span>' + escapeHtml(mes.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })) + '</span>' +
+              '<small><span class="reu-pct ' + semaforoPct(cm.v + cm.a, cm.n) + '" style="border:none; padding:1px 8px;">' + pct(cm.v + cm.a, cm.n) + '</span></small></div>' +
+            '<div class="reu-col-cuerpo">' + (filas.map(e => {
+              if (!e.ev) return '<div class="reu-card sem"><b>' + escapeHtml(e.p.label || e.p.slug) + '</b><small style="color:#a32d24;">No se pudieron leer las actas.</small></div>';
+              const c = cuenta(e.ev), cls = semaforoPct(c.v + c.a, c.n);
+              return '<div class="reu-card sem ' + cls + '">' +
+                '<div class="reu-card-top"><span>' + (c.v + c.a) + ' / ' + c.n + ' realizadas</span><span class="reu-pct ' + cls + '">' + pct(c.v + c.a, c.n) + '</span></div>' +
+                '<b>' + escapeHtml(e.p.label || e.p.slug) + '</b>' +
+                '<div class="reu-puntos">' + e.ev.map(x => '<i class="' + x.estado + '" title="' + escapeHtml('Reunión ' + fCorta(x.fecha) + ': ' + etiqueta[x.estado] +
+                  (x.cierre ? ' (acta cerrada ' + x.cierre.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '')) + '"></i>').join('') + '</div></div>';
+            }).join('') || '<p class="reu-vacio">Sin reuniones medidas</p>') + '</div></div>';
+        }).join('') + '</div>' +
+        '<div class="reu-leyenda">' + ['v', 'a', 'r', 'p'].map(k => '<span><span class="reu-puntos"><i class="' + k + '"></i></span>' + etiqueta[k] + '</span>').join('') +
+          '<span>Tarjeta y mes: verde ≥ 90 %, amarillo ≥ 70 %, rojo &lt; 70 % de reuniones realizadas.</span></div>');
+    };
+    const pintar = async () => {
+      const caja = document.getElementById('admin-modal-body');
+      if (vista === 'cumplimiento') {
+        if (proyectos.some(p => datos[p.slug] && !actas[p.slug])) { caja.innerHTML = encabezado() + '<p class="sub">Leyendo actas…</p>'; enlazar(); await cargarActas(); }
+        if (vista !== 'cumplimiento') return;
+      }
+      caja.innerHTML = encabezado() + (vista === 'horarios' ? pintarHorarios() : pintarCumplimiento());
       enlazar();
     };
     const guardar = async (slug, valor) => {
       const previo = datos, nuevo = Object.assign({}, datos);
       if (valor) nuevo[slug] = valor; else delete nuevo[slug];
       datos = nuevo; pintar();
-      const res = await guardarConfigPorProyecto('reuniones', nuevo, previo);
+      const res = await dbGuardarConfig('reuniones', nuevo);
       if (res.ok) mostrarToast(valor ? 'Reunión de ' + nombre(slug) + ': ' + DIAS_REUNION[valor.dia - 1].toLowerCase() + ' ' + horaReunion(valor.hora) : 'Reunión de ' + nombre(slug) + ' sin programar');
       else { datos = previo; pintar(); mostrarToast('No se pudo guardar: ' + res.error, 'error'); }
     };
     const enlazar = () => {
       const caja = document.getElementById('admin-modal-body');
+      caja.querySelectorAll('[data-reu-vista]').forEach(b => b.addEventListener('click', () => { vista = b.getAttribute('data-reu-vista'); pintar(); }));
+      caja.querySelectorAll('[data-reu-meses]').forEach(b => b.addEventListener('click', () => { meses = Number(b.getAttribute('data-reu-meses')); pintar(); }));
       caja.querySelectorAll('.reu-card[draggable="true"]').forEach(t => {
         t.addEventListener('dragstart', ev => {
           ev.dataTransfer.setData('text/plain', t.getAttribute('data-slug'));
@@ -11977,17 +12090,17 @@
         });
         t.addEventListener('dragend', () => t.classList.remove('levantada', 'arrastrando'));
       });
-      caja.querySelectorAll('.reu-col').forEach(col => {
+      caja.querySelectorAll('.reu-col[data-dia]').forEach(col => {
         col.addEventListener('dragover', ev => { ev.preventDefault(); col.classList.add('sobre'); });
         col.addEventListener('dragleave', ev => { if (!col.contains(ev.relatedTarget)) col.classList.remove('sobre'); });
         col.addEventListener('drop', ev => {
           ev.preventDefault(); col.classList.remove('sobre');
           const slug = ev.dataTransfer.getData('text/plain'), dia = Number(col.getAttribute('data-dia')), r = datos[slug];
-          if (!slug || !puedeEditarReunion(slug) || (r ? r.dia : 0) === dia) return;
+          if (!slug || (r ? r.dia : 0) === dia) return;
           guardar(slug, dia ? { dia: dia, hora: r ? r.hora : '08:00' } : null);
         });
       });
-      caja.querySelectorAll('.reu-hora:not([disabled])').forEach(inp => inp.addEventListener('change', () => {
+      caja.querySelectorAll('.reu-hora').forEach(inp => inp.addEventListener('change', () => {
         const slug = inp.closest('.reu-card').getAttribute('data-slug'), r = datos[slug];
         if (inp.value && r && inp.value !== r.hora) guardar(slug, { dia: r.dia, hora: inp.value });
       }));

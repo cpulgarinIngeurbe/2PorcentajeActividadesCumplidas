@@ -3,7 +3,14 @@ probar_ssta.py: no toca Firestore. Uso: python scripts/pruebas/probar_reuniones.
 import os
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("'actas/sin/historial/a':acta}", "'actas/sin/historial/a':acta,'config/reuniones':{'sin':{'dia':5,'hora':'07:30'}}}")
+base = base.replace("'actas/sin/historial/a':acta}", "'config/reuniones':{'sin':{'dia':5,'hora':'07:30'}}}")
+# Actas de 'sin' (reunion los viernes): semana -1 cerrada el jueves (verde), -2 el martes (amarillo),
+# -3 sin acta (rojo), -4 el mismo viernes (verde). La primera acta fija el inicio de la medicion.
+base = base.replace("errs=[]", """import datetime as _dt
+_hoy=_dt.date.today(); _vie=_hoy-_dt.timedelta(days=(_hoy.weekday()-4)%7 or 7)
+for _k,(_sem,_dd) in enumerate([(1,-1),(2,-3),(4,0)]):
+    seed['actas/sin/historial/t%d'%_k]=dict(acta,timestamp=(_dt.datetime.combine(_vie-_dt.timedelta(weeks=_sem-1)+_dt.timedelta(days=_dd),_dt.time(17,0))).isoformat())
+errs=[]""",1)
 prueba = r'''
     pg=pag('admin@x.co',seed); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().con")
     pg.evaluate("document.getElementById('btn-open-parametrizacion').click()"); pg.click('[data-open=reuniones]')
@@ -20,7 +27,13 @@ prueba = r'''
     ok('sin' not in db(pg,'config/reuniones')[0],'devolver a Sin programar borra la reunion')
     pg.drag_and_drop('.reu-card[data-slug="sin"]','.reu-col[data-dia="2"]'); pg.wait_for_timeout(300)
     ok([c.get_attribute('data-slug') for c in pg.locator('.reu-col[data-dia="2"] .reu-card').all()]==['sin','con'],'en el dia se ordenan por hora')
-    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones.png'); print('captura:',SP+'/reuniones.png')
+    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones.png')
+    pg.drag_and_drop('.reu-card[data-slug="sin"]','.reu-col[data-dia="5"]'); pg.wait_for_timeout(300)
+    pg.click('[data-reu-vista=cumplimiento]'); pg.wait_for_selector('.reu-puntos')
+    pts=pg.evaluate("[...document.querySelectorAll('.reu-card.sem')].filter(c=>c.textContent.includes('Sin SSTA')).flatMap(c=>[...c.querySelectorAll('.reu-puntos i')].map(i=>i.className))")
+    ok(pts[:4]==['v','r','a','v'] and set(pts[4:])<={'p'},'semaforo por semana: '+str(pts))
+    print(pg.locator('.reu-kpi').first.inner_text().replace(chr(10),' '))
+    pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones2.png'); print('captura:',SP+'/reuniones.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
