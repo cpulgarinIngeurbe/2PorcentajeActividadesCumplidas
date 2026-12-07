@@ -1004,6 +1004,11 @@
   .manual-activity-stats{display:flex; gap:14px; flex-wrap:wrap; color:#5a5a4a; font-size:11px;}
   .manual-activity-stats b{color:#1c1d18;}
   .manual-activity-pendiente{color:#c9971e; font-weight:700;}
+  .manual-activity-avance{display:flex; align-items:center; gap:8px; margin:6px 0 8px; font-size:11px; color:#5a5a4a;}
+  .manual-activity-avance .pct-bar{flex:1; max-width:260px;}
+  .manual-act-unidad-fija{font-size:12px; font-weight:600; color:#4f5f16; background:#f1f4e6; border:1px solid #dfe3d2; border-radius:6px; padding:5px 9px;}
+  .manual-act-meta{font-size:11.5px; color:#5a5a4a; margin-bottom:6px;}
+  .compl-tag{display:inline-block; font-size:10px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:4px; padding:1px 6px; margin-right:6px; vertical-align:1px;}
   .pac-avance-superado{color:#c0553d; font-weight:700;}
   .pac-total-field{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;}
   .pac-total-field input{
@@ -7157,14 +7162,32 @@
     if (!cont) return;
     if (!currentSlug) { cont.style.display = 'none'; return; }
     cont.style.display = '';
-    let html = '<div class="manual-activities-hdr"><h3>Actividades adicionales</h3><button type="button" id="btn-add-manual-activity">+ Nueva actividad</button></div>';
+    let html = '<div class="manual-activities-hdr"><h3>Actividades complementarias</h3><button type="button" id="btn-add-manual-activity">+ Nueva actividad</button></div>';
     if (!actividadesManuales.length) {
-      html += '<p class="manual-activities-empty">No hay actividades adicionales para este proyecto. Son actividades que no vienen del cronograma y se mantienen aunque subas uno nuevo.</p>';
+      html += '<p class="manual-activities-empty">No hay actividades complementarias para este proyecto. Son actividades que no vienen del cronograma y se mantienen aunque subas uno nuevo.</p>';
     } else {
       html += '<div class="manual-activities-list">' + actividadesManuales.map(act => renderManualActivityCard(act)).join('') + '</div>';
     }
     cont.innerHTML = html;
     wireManualActivitiesEvents();
+  }
+
+  // Avance de una actividad complementaria: lo ejecutado (sumado en cada
+  // calificacion) sobre la cantidad total parametrizada al crearla.
+  function avanceComplementaria(act){
+    const total = act.cantidadTotal || 0, ej = act.cantidadEjecutada || 0;
+    return { total: total, ej: ej, pct: total > 0 ? ej / total * 100 : 0, superado: total > 0 && ej > total };
+  }
+  function barraAvanceComplementaria(act){
+    const a = avanceComplementaria(act);
+    return '<div class="tree-cell"><div class="pct-bar"><div class="pct-fill" style="width:' + Math.min(100, a.pct) + '%"></div></div>' +
+      '<span style="font-family:Consolas,monospace;font-size:12px"' + (a.superado ? ' class="pac-avance-superado" title="Cantidad total superada"' : '') + '>' + a.pct.toFixed(0) + '%' + (a.superado ? ' ⚠' : '') + '</span></div>';
+  }
+  // Filas sinteticas de las complementarias programadas, para "Solo programadas"
+  function filasComplementariasProgramadas(){
+    return actividadesManuales.map(act => ({ act: act, id: actividadManualTaskIdPorId.get(act.id) }))
+      .filter(x => x.id != null && quickTasksByTask.has(x.id) && (!nameFilter || (x.act.nombre || '').toLowerCase().includes(nameFilter)))
+      .map(x => ({ id: x.id, name: x.act.nombre, wbs: '', level: 0, children: [], summary: false, critical: false, manualAct: x.act, pct: Math.round(avanceComplementaria(x.act).pct) }));
   }
 
   function sumaLineas(lineas){
@@ -7192,9 +7215,10 @@
         '<div class="manual-activity-nombre">'+escapeHtml(act.nombre)+'<small>'+escapeHtml(act.unidad)+'</small></div>' +
         '<button type="button" class="manual-activity-delete" title="Eliminar actividad" data-del="'+escapeHtml(act.id)+'">&times;</button>' +
       '</div>' +
+      '<div class="manual-activity-avance"><span>Avance</span>' + barraAvanceComplementaria(act) + '</div>' +
       '<div class="manual-activity-stats">' +
-        '<span>Ejecutado: <b>'+(act.cantidadEjecutada || 0)+'</b> / '+(act.cantidadTotal || 0)+'</span>' +
-        '<span class="manual-activity-pendiente">Pendiente: '+pendiente+'</span>' +
+        '<span>Ejecutado: <b>'+(act.cantidadEjecutada || 0)+'</b> / '+(act.cantidadTotal || 0)+' '+escapeHtml(act.unidad || '')+'</span>' +
+        '<span class="manual-activity-pendiente">Pendiente: '+pendiente+' '+escapeHtml(act.unidad || '')+'</span>' +
         '<span>Programado semana pasada: <b>'+(act.ultimaCantidadProgramada || 0)+'</b></span>' +
       '</div>' +
       cuerpo +
@@ -7207,20 +7231,20 @@
   function renderManualActivityEditor(act, taskId){
     const lineas = manualActivityEditState.get(taskId);
     const contractorOptions = (currentContractors || []).map(c => '<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
-    const unitOptions = (QUICK_TASK_UNITS || []).map(u => '<option value="'+escapeHtml(u)+'">'+escapeHtml(u)+'</option>').join('');
     const adminOptions = (ADMIN_TEAM_LISTS[currentSlug] || []).map(n => '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join('');
     const filas = lineas.map((d, i) => {
       const esAdmin = esResponsableAdministrativo(d.contractor);
       return '<div class="manual-act-line" data-idx="'+i+'">' +
         '<input type="text" class="manual-act-line-text" placeholder="Descripción (ej. Zona norte)" value="'+escapeHtml(d.text)+'">' +
         '<input type="number" min="0" step="any" class="manual-act-line-qty" placeholder="Cantidad" value="'+escapeHtml(d.qty)+'">' +
-        '<select class="manual-act-line-unit"><option value="">Unidad…</option>'+unitOptions+'</select>' +
+        '<span class="manual-act-unidad-fija" title="Unidad de la actividad (definida al crearla)">'+escapeHtml(act.unidad || '')+'</span>' +
         '<select class="manual-act-line-contractor"><option value="">Contratista…</option>'+contractorOptions+'<option value="Administrativo">Administrativo</option></select>' +
         '<select class="manual-act-line-admin-nombre" style="display:'+(esAdmin?'':'none')+';"><option value="">(sin especificar)</option>'+adminOptions+'</select>' +
         (lineas.length > 1 ? '<button type="button" class="manual-act-line-remove" data-idx="'+i+'">&times;</button>' : '') +
       '</div>';
     }).join('');
-    return '<div class="manual-activity-editor">' + filas +
+    const pend = Math.max(0, (act.cantidadTotal || 0) - (act.cantidadEjecutada || 0));
+    return '<div class="manual-activity-editor"><div class="manual-act-meta">Se programa sobre el total de la actividad: pendiente <b>' + pend + ' ' + escapeHtml(act.unidad || '') + '</b> de ' + (act.cantidadTotal || 0) + '.</div>' + filas +
       '<div class="manual-activity-editor-actions">' +
         '<button type="button" class="primary manual-act-guardar">Guardar programación</button>' +
         '<button type="button" class="manual-act-cancelar">Cancelar</button>' +
@@ -7272,10 +7296,9 @@
         editorEl.querySelectorAll('.manual-act-line').forEach(lineEl => {
           const i = parseInt(lineEl.getAttribute('data-idx'), 10);
           const d = lineas[i];
-          const selUnit = lineEl.querySelector('.manual-act-line-unit');
           const selContractor = lineEl.querySelector('.manual-act-line-contractor');
           const selAdminNombre = lineEl.querySelector('.manual-act-line-admin-nombre');
-          selUnit.value = d.unit || act.unidad;
+          d.unit = act.unidad;
           selContractor.value = esResponsableAdministrativo(d.contractor) ? 'Administrativo' : (d.contractor || defaultContractor || '');
           selAdminNombre.value = nombreAdminDeResponsable(d.contractor);
         });
@@ -7285,7 +7308,6 @@
       function wireLine(lineEl, i){
         const textEl = lineEl.querySelector('.manual-act-line-text');
         const qtyEl = lineEl.querySelector('.manual-act-line-qty');
-        const unitEl = lineEl.querySelector('.manual-act-line-unit');
         const contractorEl = lineEl.querySelector('.manual-act-line-contractor');
         const adminNombreEl = lineEl.querySelector('.manual-act-line-admin-nombre');
 
@@ -7299,13 +7321,12 @@
           const nuevaLineaEl = wrapper.querySelector('[data-idx="'+newIndex+'"]');
           editorEl.insertBefore(nuevaLineaEl, editorEl.querySelector('.manual-activity-editor-actions'));
           wireLine(nuevaLineaEl, newIndex);
-          nuevaLineaEl.querySelector('.manual-act-line-unit').value = act.unidad;
+          lineas[newIndex].unit = act.unidad;
           if (defaultContractor) nuevaLineaEl.querySelector('.manual-act-line-contractor').value = defaultContractor;
         }
 
         textEl.addEventListener('input', () => { lineas[i].text = textEl.value; growIfNeeded(); });
         qtyEl.addEventListener('input', () => { lineas[i].qty = qtyEl.value; growIfNeeded(); });
-        unitEl.addEventListener('change', () => { lineas[i].unit = unitEl.value; });
         contractorEl.addEventListener('change', () => {
           if (contractorEl.value === 'Administrativo') {
             adminNombreEl.style.display = '';
@@ -7337,8 +7358,15 @@
         // Linea sin descripcion: toma el nombre de la actividad
         const nombreAct = (act && act.nombre) || '';
         if (nombreAct) lineas.forEach(d => { if (!d.text.trim() && String(d.qty).trim() !== '') d.text = nombreAct; });
+        lineas.forEach(d => { d.unit = act.unidad; });
         if (lineas.some(quickTaskLineIncompleta)) {
-          mostrarToast('Completa descripción, cantidad, unidad y contratista en cada línea antes de guardar.', 'error');
+          mostrarToast('Completa descripción, cantidad y contratista en cada línea antes de guardar.', 'error');
+          return;
+        }
+        const pendiente = Math.max(0, (act.cantidadTotal || 0) - (act.cantidadEjecutada || 0));
+        const programado = sumaLineas(lineas.filter(quickTaskLineHasContent));
+        if (programado > pendiente + 1e-9) {
+          mostrarToast('Lo programado (' + programado + ' ' + act.unidad + ') supera lo pendiente del total de la actividad (' + pendiente + ' ' + act.unidad + ').', 'error');
           return;
         }
         const filled = lineas.filter(quickTaskLineHasContent).map(d => ({ text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: [] }));
@@ -7362,7 +7390,7 @@
 
   function abrirCrearActividadManual(){
     abrirAdminModal(
-      '<h2>Nueva actividad adicional</h2>' +
+      '<h2>Nueva actividad complementaria</h2>' +
       '<p class="sub">No viene del cronograma: queda disponible para programar cada semana aunque subas un cronograma nuevo. Se puede eliminar en cualquier momento.</p>' +
       '<label>Nombre</label><input type="text" id="nueva-act-nombre" placeholder="Ej. Limpieza general">' +
       '<label>Unidad</label><input type="text" id="nueva-act-unidad" placeholder="Ej. m2, und, ml…">' +
@@ -8339,6 +8367,7 @@
       } else {
         rows = filasConContexto(rows);
       }
+      if (onlyProgrammed) rows = rows.concat(filasComplementariasProgramadas());
 
       if (onlyProgrammed && groupByContractor){
         const grouped = new Map();
@@ -8410,6 +8439,14 @@
   }
 
   function fmtCell(row, key){
+    if (row.manualAct) {
+      const a = avanceComplementaria(row.manualAct);
+      if (key === 'pct' || key === 'pctAvancePac') return barraAvanceComplementaria(row.manualAct);
+      if (key === 'cantTotalPac') return String(a.total) + ' ' + escapeHtml(row.manualAct.unidad || '');
+      if (key === 'avancePac') return String(a.ej);
+      if (key === 'capitulo') return 'Complementaria';
+      return '';
+    }
     switch(key){
       case 'pct': {
         const crit = row.critical ? 'crit' : '';
@@ -8589,13 +8626,14 @@
           const mile = (r.milestone ? '<span class="milestone-mark">◆</span>' : '') +
             (wbsConBIM.has(r.wbs) ? '<span class="bim-mark" title="Tiene elementos del modelo BIM vinculados (control 4D)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1 14 4.5v7L8 15 2 11.5v-7z" fill="#d9ecc0" stroke="#4f7a1f" stroke-width="1.2" stroke-linejoin="round"/><path d="M2 4.5 8 8l6-3.5M8 8v7" fill="none" stroke="#4f7a1f" stroke-width="1.2" stroke-linejoin="round"/></svg></span>' : '');
           const progAnt = (vistaSencilla && vsTab === 'programadas' && r.wbs) ? (vsProgramadoPorWbs().get(r.wbs) || []) : [];
-          const label = '<span class="name-text '+claseNivelWbs(r.wbs)+'">'+highlightMatches(r.name || '(sin nombre)', nameFilter)+'</span>' +
+          const label = (r.manualAct ? '<span class="compl-tag" title="Actividad complementaria: no viene del cronograma">Complementaria</span>' : '') +
+            '<span class="name-text '+claseNivelWbs(r.wbs)+'">'+highlightMatches(r.name || '(sin nombre)', nameFilter)+'</span>' +
             progAnt.map(t => '<span class="vs-prog-linea" title="' + escapeHtml(t.text || '') + '">📋 ' + escapeHtml((t.qty || '') + ' ' + (t.unit || '')) + ' · ' + escapeHtml(t.contratista || 'Sin contratista') + '</span>').join('');
           const hasKids = r.children.length > 0;
           // Solo se puede programar cantidad sobre actividades del ultimo nivel
           // (sin hijos), no sobre capitulos/resumenes.
           let qtBtn = '';
-          if (!hasKids){
+          if (!hasKids && !r.manualAct){
             const isProgrammed = quickTasksByTask.has(r.id);
             qtBtn = '<button type="button" class="quick-task-btn'+(isProgrammed?' quick-task-btn-done':'')+'" data-detail-btn="'+r.id+'" title="Ver detalle e historial">🔍</button>' + pacTerm;
           }
@@ -8723,11 +8761,12 @@
     if (lista.length) quickTasksByTask.set(taskId, lista); else quickTasksByTask.delete(taskId);
     updateActaButton();
     renderBody();
+    if (actividadManualIdPorTaskId.has(taskId)) renderManualActivitiesSection();
     mostrarToast('Tarea eliminada.');
   }
 
   function renderGantt(){
-    const rows = vistaSencilla ? getDisplayRows() : visibleRows(); // el Gantt sigue la pestaña de la vista sencilla
+    const rows = (vistaSencilla ? getDisplayRows() : visibleRows()).filter(r => !r.manualAct); // el Gantt sigue la pestaña de la vista sencilla
     const minD = GLOBAL_MIN_DATE, maxD = GLOBAL_MAX_DATE;
     const totalDays = Math.max(1,(maxD-minD)/86400000);
     const pxPerDay = 4;
@@ -9064,7 +9103,17 @@
     bodyEl.querySelectorAll('[data-edit-programmed-task]').forEach(btn => {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        openQuickTask(parseInt(btn.getAttribute('data-edit-programmed-task')));
+        const idEd = parseInt(btn.getAttribute('data-edit-programmed-task'));
+        if (actividadManualIdPorTaskId.has(idEd)) {
+          const base = (quickTasksByTask.get(idEd) || []).map(d => ({ ...d }));
+          base.push(blankQuickTaskLine());
+          manualActivityEditState.set(idEd, base);
+          renderManualActivitiesSection();
+          const card = document.querySelector('.manual-activity-card[data-manual-id="' + actividadManualIdPorTaskId.get(idEd) + '"]');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        openQuickTask(idEd);
       });
     });
 
@@ -10473,7 +10522,7 @@
             <tbody>
               ${items.map(r => `
                 <tr>
-                  <td>${escapeHtml(r.activity || '—')}</td>
+                  <td>${r.manualId ? '<span style="display:inline-block; font-size:6.5px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:3px; padding:1px 4px; margin-right:4px;">COMPLEMENTARIA</span>' : ''}${escapeHtml(r.activity || '—')}</td>
                   <td>${escapeHtml(r.text || '—')}</td>
                   <td style="text-align: center;">${escapeHtml([r.qtyProgramada != null ? r.qtyProgramada : (r.cumplio ? r.qty : '—'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
                   <td style="text-align: center; font-weight: 600;${r.cumplio ? '' : ' color: #c0392b;'}">${escapeHtml([r.qty != null && r.qty !== '' ? r.qty : (r.cumplio ? '—' : '0'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
@@ -10511,7 +10560,7 @@
         const capituloLine = t.capitulo ? `<div style="font-size: 7px; color: #9a998c; margin-top: 2px;">${escapeHtml(t.capitulo)}</div>` : '';
         html += `
           <tr>
-            <td>${escapeHtml(t.activity || '—')}${capituloLine}</td>
+            <td>${t.manualId ? '<span style="display:inline-block; font-size:6.5px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:3px; padding:1px 4px; margin-right:4px;">COMPLEMENTARIA</span>' : ''}${escapeHtml(t.activity || '—')}${capituloLine}</td>
             <td>${escapeHtml(t.text || '—')}</td>
             <td style="text-align: center; font-weight: 600;">${escapeHtml(t.qty || '—')}</td>
             <td>${escapeHtml(t.unit || '—')}</td>
