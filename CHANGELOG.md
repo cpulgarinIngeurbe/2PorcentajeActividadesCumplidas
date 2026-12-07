@@ -4,6 +4,18 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-07 (hora Colombia) - Calendario de reuniones
+
+- Parametrización > Calendario de reuniones (solo administrador). Horarios: tablero con
+  Sin programar y lunes a sábado; arrastrar la tarjeta del proyecto cambia el día y la hora
+  se edita en la tarjeta (`config/reuniones`).
+- Cumplimiento: semáforo de cierre de actas por reunión (verde el día o el anterior,
+  amarillo hasta 3 días antes o después, rojo sin acta), indicador realizadas / teóricas,
+  columnas por mes (3/6/12), detalle por proyecto y curva de evolución mensual.
+- Informe mensual por correo el último día de cada mes, 6 p. m. (workflow
+  `informe-reuniones.yml` + `scripts/informe_reuniones.py`), sin proyectos de prueba.
+  Destinatarios configurables en Cumplimiento (vacío = administradores).
+
 ## 2026-12-07 (hora Colombia) - PrePAC por unidad estructural
 
 - PrePAC: "Frente de trabajo" pasa a "Unidad estructural". Se detectan en los nombres del
