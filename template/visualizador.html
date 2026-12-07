@@ -328,7 +328,7 @@
   .pwt-flotante .trz-hdr span{font-weight:400; color:#9fa190; font-size:10.5px;}
   .pwt-flotante .trz-meta{color:#c7c9b8; font-size:10.5px; margin-bottom:4px;}
   .pwt-flotante .trz-meta + .pwt-line{margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.15);}
-  .pwt-flotante .trz-hdr .compl-tag{font-weight:700; color:#1f5f9e; font-size:10px;}
+  .pwt-flotante .trz-hdr .compl-tag{color:#fff; font-size:9px;}
   .pwt-flotante .trz-tabla{width:100%; border-collapse:collapse; margin-top:6px; font-size:10.5px;}
   .pwt-flotante .trz-tabla th{text-align:left; color:#9fa190; font-weight:600; padding:3px 5px; border-bottom:1px solid rgba(255,255,255,.2);}
   .pwt-flotante .trz-tabla td{padding:3px 5px; border-bottom:1px solid rgba(255,255,255,.08); color:#e8e9df;}
@@ -1015,7 +1015,7 @@
   .manual-activity-completa{font-size:12px; font-weight:600; color:#2b7a27; background:#e3f3df; border-radius:8px; padding:7px 10px; display:inline-block;}
   [data-traza-manual]{cursor:help;}
   .manual-act-meta{font-size:11.5px; color:#5a5a4a; margin-bottom:6px;}
-  .compl-tag{display:inline-block; font-size:10px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:4px; padding:1px 6px; margin-right:6px; vertical-align:1px;}
+  .compl-tag{display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; background:#1f5f9e; color:#fff; font-size:9px; font-weight:800; line-height:1; margin-right:6px; vertical-align:1px; font-family:Arial,sans-serif;}
   .pac-avance-superado{color:#c0553d; font-weight:700;}
   .pac-total-field{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;}
   .pac-total-field input{
@@ -8454,7 +8454,6 @@
       if (key === 'pct' || key === 'pctAvancePac') return barraAvanceComplementaria(row.manualAct);
       if (key === 'cantTotalPac') return String(a.total) + ' ' + escapeHtml(row.manualAct.unidad || '');
       if (key === 'avancePac') return String(a.ej);
-      if (key === 'capitulo') return 'Complementaria';
       return '';
     }
     switch(key){
@@ -8636,7 +8635,7 @@
           const mile = (r.milestone ? '<span class="milestone-mark">◆</span>' : '') +
             (wbsConBIM.has(r.wbs) ? '<span class="bim-mark" title="Tiene elementos del modelo BIM vinculados (control 4D)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1 14 4.5v7L8 15 2 11.5v-7z" fill="#d9ecc0" stroke="#4f7a1f" stroke-width="1.2" stroke-linejoin="round"/><path d="M2 4.5 8 8l6-3.5M8 8v7" fill="none" stroke="#4f7a1f" stroke-width="1.2" stroke-linejoin="round"/></svg></span>' : '');
           const progAnt = (vistaSencilla && vsTab === 'programadas' && r.wbs) ? (vsProgramadoPorWbs().get(r.wbs) || []) : [];
-          const label = (r.manualAct ? '<span class="compl-tag" title="Actividad complementaria: no viene del cronograma">Complementaria</span>' : '') +
+          const label = (r.manualAct ? '<span class="compl-tag" title="No viene del cronograma">C</span>' : '') +
             '<span class="name-text '+claseNivelWbs(r.wbs)+'">'+highlightMatches(r.name || '(sin nombre)', nameFilter)+'</span>' +
             progAnt.map(t => '<span class="vs-prog-linea" title="' + escapeHtml(t.text || '') + '">📋 ' + escapeHtml((t.qty || '') + ' ' + (t.unit || '')) + ' · ' + escapeHtml(t.contratista || 'Sin contratista') + '</span>').join('');
           const hasKids = r.children.length > 0;
@@ -9687,7 +9686,7 @@
       if (av.total > 0 && av.ej >= av.total) meta.push('✓ Completada');
     }
     const nOk = hist.filter(e => e.estado === 'ok').length, nNo = hist.filter(e => e.estado === 'no').length;
-    let h = '<div class="trz-hdr">' + (act ? '<span class="compl-tag">Complementaria</span>' : '') + escapeHtml(task.name || '') + (task.wbs ? ' <span>' + escapeHtml(task.wbs) + '</span>' : '') + '</div>';
+    let h = '<div class="trz-hdr">' + (act ? '<span class="compl-tag">C</span>' : '') + escapeHtml(task.name || '') + (task.wbs ? ' <span>' + escapeHtml(task.wbs) + '</span>' : '') + '</div>';
     if (meta.length) h += '<div class="trz-meta">' + escapeHtml(meta.join(' · ')) + '</div>';
     if (hist.length) h += '<div class="trz-meta">Trazabilidad: ' + hist.length + ' programación(es) · ' + nOk + ' cumplida(s) · ' + nNo + ' no cumplida(s)' + (nOk + nNo ? ' · PAC ' + Math.round(nOk / (nOk + nNo) * 100) + '%' : '') + '</div>';
     if (!act) h += ahora.map(t => linea('', t.contractor, 'ahora', t)).join('');
@@ -10575,7 +10574,7 @@
             <tbody>
               ${items.map(r => `
                 <tr>
-                  <td>${r.manualId ? '<span style="display:inline-block; font-size:6.5px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:3px; padding:1px 4px; margin-right:4px;">COMPLEMENTARIA</span>' : ''}${escapeHtml(r.activity || '—')}</td>
+                  <td>${r.manualId ? '<span style="display:inline-block; width:9px; height:9px; line-height:9px; border-radius:50%; background:#1f5f9e; color:#fff; font-size:6px; font-weight:800; text-align:center; margin-right:4px; vertical-align:middle; font-family:Arial,sans-serif;">C</span>' : ''}${escapeHtml(r.activity || '—')}</td>
                   <td>${escapeHtml(r.text || '—')}</td>
                   <td style="text-align: center;">${escapeHtml([r.qtyProgramada != null ? r.qtyProgramada : (r.cumplio ? r.qty : '—'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
                   <td style="text-align: center; font-weight: 600;${r.cumplio ? '' : ' color: #c0392b;'}">${escapeHtml([r.qty != null && r.qty !== '' ? r.qty : (r.cumplio ? '—' : '0'), r.unit].filter(x => x != null && x !== '').join(' ') || '—')}</td>
@@ -10613,7 +10612,7 @@
         const capituloLine = t.capitulo ? `<div style="font-size: 7px; color: #9a998c; margin-top: 2px;">${escapeHtml(t.capitulo)}</div>` : '';
         html += `
           <tr>
-            <td>${t.manualId ? '<span style="display:inline-block; font-size:6.5px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:3px; padding:1px 4px; margin-right:4px;">COMPLEMENTARIA</span>' : ''}${escapeHtml(t.activity || '—')}${capituloLine}</td>
+            <td>${t.manualId ? '<span style="display:inline-block; width:9px; height:9px; line-height:9px; border-radius:50%; background:#1f5f9e; color:#fff; font-size:6px; font-weight:800; text-align:center; margin-right:4px; vertical-align:middle; font-family:Arial,sans-serif;">C</span>' : ''}${escapeHtml(t.activity || '—')}${capituloLine}</td>
             <td>${escapeHtml(t.text || '—')}</td>
             <td style="text-align: center; font-weight: 600;">${escapeHtml(t.qty || '—')}</td>
             <td>${escapeHtml(t.unit || '—')}</td>

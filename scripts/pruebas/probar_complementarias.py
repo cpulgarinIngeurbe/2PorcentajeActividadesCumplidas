@@ -43,7 +43,9 @@ prueba = r'''
     pg.screenshot(path=SP+'/complementarias2.png')
     acta_html=pg.evaluate("""()=>__t.construirHtmlActa({currentProjectName:'P',totalTasks:1,actaDate:'x',closureDate:'y',priorPacSummary:[],priorCalificacion:null,priorRatings:[],priorContractorsSorted:[],priorGrouped:new Map(),
       contractors:['Administrativo'],grouped:new Map([['Administrativo',[{activity:'Limpieza general',text:'Zona',qty:'100',unit:'m2',manualId:'m1'},{activity:'Excavación',text:'Eje A',qty:'5',unit:'m3',wbs:'1.1'}]]]),fotosBIM:[]})""")
-    ok(acta_html.count('COMPLEMENTARIA')==1,'el acta marca solo la complementaria')
+    ok(acta_html.count('>C</span>')==1 and 'omplementaria' not in acta_html,'el acta marca solo la complementaria con una C')
+    pg.check('#filter-programmed'); pg.wait_for_timeout(300)
+    ok(pg.inner_text('tr:has(.compl-tag) td.name').strip().startswith('C') and 'omplementaria' not in pg.inner_text('tr:has(.compl-tag)'),'en la tabla: logo C sin texto')
     pg.screenshot(path=SP+'/complementarias.png',full_page=True); print('captura:',SP+'/complementarias.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
