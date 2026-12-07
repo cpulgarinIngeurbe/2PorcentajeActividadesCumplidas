@@ -189,6 +189,12 @@
   .reu-puntos i{width:13px; height:13px; border-radius:50%; background:#d9d8cf; display:inline-block;}
   .reu-puntos i.v{background:#3f9b3a;} .reu-puntos i.a{background:#e0a800;} .reu-puntos i.r{background:#d1453b;}
   .reu-puntos i.p{background:#fff; border:1.5px dashed #c9c8bd; box-sizing:border-box;}
+  .reu-curva{margin-top:14px; padding:10px 14px 6px; background:#fff; border:1px solid #e3e6d8; border-radius:12px;}
+  .reu-curva-hdr{display:flex; align-items:center; gap:14px; font-size:11.5px; color:#6b6b5c;}
+  .reu-curva-hdr b{color:#1c1d18; font-size:12.5px; margin-right:auto;}
+  .reu-curva-hdr span{display:inline-flex; align-items:center; gap:5px;}
+  .reu-curva > svg{display:block; max-width:760px;}
+  .reu-curva rect:hover{fill:rgba(162,198,23,.08);}
   .reu-leyenda{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:#6b6b5c; margin-top:10px;}
   .reu-leyenda .reu-puntos{display:inline-flex; margin:0 4px 0 0; vertical-align:middle;}
   .prepac-borrar{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding:10px 12px; background:#fbf3ef; border-radius:10px; font-size:12.5px;}
@@ -11960,6 +11966,38 @@
     }
     return res;
   }
+  // Mini curva de evolucion mensual: % de reuniones realizadas (linea
+  // continua) y % a tiempo (punteada), con la meta del 90 %. Meses sin
+  // reuniones medidas quedan como hueco. Tooltip nativo por mes.
+  function svgEvolucionReuniones(serie){
+    const W = 660, H = 150, L = 36, R = 96, T = 12, B = 24, n = serie.length;
+    const x = i => L + (n > 1 ? i * (W - L - R) / (n - 1) : (W - L - R) / 2), y = v => T + (1 - v) * (H - T - B);
+    const pct = v => Math.round(v * 100) + ' %';
+    const linea = (k, color, dash) => {
+      let d = '', abierto = false;
+      serie.forEach((m, i) => { if (m[k] == null) { abierto = false; return; } d += (abierto ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(m[k]).toFixed(1); abierto = true; });
+      return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' +
+        serie.map((m, i) => m[k] == null ? '' : '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(m[k]).toFixed(1) + '" r="4" fill="' + (dash ? '#fff' : color) + '" stroke="' + (dash ? color : '#fff') + '" stroke-width="2"/>').join('');
+    };
+    const ult = k => { for (let i = n - 1; i >= 0; i--) if (serie[i][k] != null) return i; return -1; };
+    const ir = ult('real'), it = ult('tiempo');
+    let yr = ir >= 0 ? y(serie[ir].real) : 0, yt = it >= 0 ? y(serie[it].tiempo) : 0;
+    if (ir === it && ir >= 0 && Math.abs(yr - yt) < 13) { if (yr <= yt) yt = yr + 13; else yr = yt + 13; }
+    const etiqueta = (i, yy, txt) => i < 0 ? '' : '<text x="' + (x(i) + 9).toFixed(1) + '" y="' + (yy + 4).toFixed(1) + '" font-size="11" fill="#1c1d18">' + txt + '</text>';
+    return '<div class="reu-curva"><div class="reu-curva-hdr"><b>Evolución mensual</b>' +
+        '<span><svg width="22" height="8"><path d="M1 4H21" stroke="#4d7c0f" stroke-width="2"/></svg>Realizadas</span>' +
+        '<span><svg width="22" height="8"><path d="M1 4H21" stroke="#2f6db5" stroke-width="2" stroke-dasharray="5 4"/></svg>A tiempo</span></div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Evolución mensual de reuniones realizadas y a tiempo">' +
+        [0, 0.5, 1].map(v => '<line x1="' + L + '" x2="' + (W - R + 10) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee2"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="10" fill="#8e8d85" text-anchor="end">' + (v * 100) + '%</text>').join('') +
+        '<line x1="' + L + '" x2="' + (W - R + 10) + '" y1="' + y(0.9) + '" y2="' + y(0.9) + '" stroke="#3f9b3a" stroke-opacity=".45" stroke-dasharray="2 3"/>' +
+        '<text x="' + (L + 4) + '" y="' + (y(0.9) - 4) + '" font-size="10" fill="#8e8d85">Meta 90 %</text>' +
+        serie.map((m, i) => '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="10" fill="#8e8d85" text-anchor="middle">' + escapeHtml(m.mes.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')) + '</text>').join('') +
+        linea('real', '#4d7c0f', false) + linea('tiempo', '#2f6db5', true) +
+        etiqueta(ir, yr, ir >= 0 ? 'Realizadas ' + pct(serie[ir].real) : '') + etiqueta(it, yt, it >= 0 ? 'A tiempo ' + pct(serie[it].tiempo) : '') +
+        serie.map((m, i) => '<rect x="' + (x(i) - (W - L - R) / Math.max(1, n - 1) / 2).toFixed(1) + '" y="0" width="' + ((W - L - R) / Math.max(1, n - 1)).toFixed(1) + '" height="' + H + '" fill="transparent"><title>' +
+          escapeHtml(m.mes.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) + ': ' + (m.n ? 'realizadas ' + m.h + '/' + m.n + ' (' + pct(m.real) + ') · a tiempo ' + m.v + '/' + m.n + ' (' + pct(m.tiempo) + ')' : 'sin reuniones medidas')) + '</title></rect>').join('') +
+      '</svg></div>';
+  }
   const semaforoPct = (n, d) => !d ? '' : n / d >= 0.9 ? 'v' : n / d >= 0.7 ? 'a' : 'r';
   async function abrirReuniones(){
     if (!esAdministrador()) { mostrarToast('Esta opción es solo para el administrador.', 'error'); return; }
@@ -12029,6 +12067,10 @@
       const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '—';
       const etiqueta = { v: 'a tiempo', a: 'fuera del día', r: 'sin acta', p: 'pendiente (hoy)' };
       const kpi = (cls, valor, txt) => '<div class="reu-kpi ' + cls + '"><b>' + valor + '</b>' + txt + '</div>';
+      const porMes = lista => listaMeses.map(mes => {
+        const c = cuenta(lista.filter(x => x.fecha.getFullYear() === mes.getFullYear() && x.fecha.getMonth() === mes.getMonth()));
+        return { mes: mes, n: c.n, h: c.v + c.a, v: c.v, real: c.n ? (c.v + c.a) / c.n : null, tiempo: c.n ? c.v / c.n : null };
+      });
       const filtroMeses = '<div class="reu-filtro">Meses:' + [3, 6, 12].map(n => '<button type="button" data-reu-meses="' + n + '"' + (n === meses ? ' class="activo"' : '') + '>' + n + '</button>').join('') + '</div>';
       // Detalle de un proyecto: cada reunion con cuando debia cerrarse el acta y cuando se cerro
       const sel = detalle && evals.find(e => e.p.slug === detalle);
@@ -12058,6 +12100,7 @@
               '<td>' + (x.cierre ? escapeHtml(fHora(x.cierre)) : '—') + '</td><td>' + dif(x) + '</td>' +
               '<td><span class="reu-pct ' + (x.estado === 'p' ? '' : x.estado) + '">' + etiqueta[x.estado] + '</span></td></tr>';
           }).join('') + '</table></div>') +
+          (sel.ev ? svgEvolucionReuniones(porMes(sel.ev)) : '') +
           '<p class="sub" style="margin-top:10px;">El acta cuenta a tiempo si se cerró el día de la reunión o el día anterior; hasta 3 días antes o después queda fuera del día.</p>';
       }
       return '<p class="sub">Cada reunión programada exige el acta cerrada ese día o el anterior. Verde: a tiempo · Amarillo: cerrada hasta 3 días antes o después · Rojo: sin acta. Indicador = reuniones realizadas / reuniones teóricas. Se mide con el horario actual, desde la primera acta de cada proyecto.</p>' +
@@ -12089,7 +12132,8 @@
             }).join('') || '<p class="reu-vacio">Sin reuniones medidas</p>') + '</div></div>';
         }).join('') + '</div>' +
         '<div class="reu-leyenda">' + ['v', 'a', 'r', 'p'].map(k => '<span><span class="reu-puntos"><i class="' + k + '"></i></span>' + etiqueta[k] + '</span>').join('') +
-          '<span>Tarjeta y mes: verde ≥ 90 %, amarillo ≥ 70 %, rojo &lt; 70 % de reuniones realizadas.</span></div>');
+          '<span>Tarjeta y mes: verde ≥ 90 %, amarillo ≥ 70 %, rojo &lt; 70 % de reuniones realizadas.</span></div>' +
+        svgEvolucionReuniones(porMes([].concat.apply([], evals.map(e => e.ev || [])))));
     };
     const pintar = async () => {
       const caja = document.getElementById('admin-modal-body');

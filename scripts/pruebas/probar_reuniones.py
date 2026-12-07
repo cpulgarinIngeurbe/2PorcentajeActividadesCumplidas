@@ -38,7 +38,8 @@ prueba = r'''
     filas=pg.evaluate("[...document.querySelectorAll('#admin-modal-body table tr')].slice(1).map(t=>[...t.cells].map(c=>c.textContent))")
     ok([f[4] for f in filas][-4:]==['a tiempo','fuera del día','sin acta','a tiempo'] and filas[-1][3]=='El mismo día' and filas[-3][3]=='3 días antes','detalle por reunion: '+str([f[3:] for f in filas]))
     pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones3.png')
-    pg.click('[data-reu-detalle=""]'); ok(pg.locator('.reu-card.sem').count()>0,'volver a todos los proyectos'); print('captura:',SP+'/reuniones.png')
+    ok(pg.locator('.reu-curva svg circle').count()>=2,'curva de evolucion en el detalle')
+    pg.click('[data-reu-detalle=""]'); ok(pg.locator('.reu-curva').count()==1,'curva en el tablero mensual'); pg.locator('#admin-modal-overlay .admin-box').screenshot(path=SP+'/reuniones4.png'); ok(pg.locator('.reu-card.sem').count()>0,'volver a todos los proyectos'); print('captura:',SP+'/reuniones.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
