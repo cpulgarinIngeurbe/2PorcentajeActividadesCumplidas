@@ -4,6 +4,15 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-07 10:20 (hora Colombia)
+
+- Extensión ACC v0.11.0: un clic descarga, en una pestaña de fondo, la última versión de las
+  programaciones de construcción (Albura, Cortteza, Treze, Nativa, Terra, Piazza) como
+  `<slug>_<fecha>.mpp` en una carpeta local (guardador `ExtensionACC/equipo`). Valida sesión,
+  retoma tras caídas de memoria, pausa y avisa al terminar. Se quita la subida de .mpp a GitHub.
+- `CLAUDE.md`, `ESTADO.md` y `docs/acc-cronogramas/` para trabajar con menos contexto.
+- Scripts: `publicar.sh` y pruebas en `scripts/pruebas/`.
+
 ## 2026-10-22 13:51 (hora Colombia)
 
 - Se crea este registro de cambios.
