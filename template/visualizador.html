@@ -150,6 +150,30 @@
   .vs-prog-wrap select{font-size:12px; padding:5px 8px; border:1px solid #dfe3d2; border-radius:8px; background:#fff; font-family:inherit; max-width:340px;}
   .semana-badge{display:inline-flex; align-items:center; gap:6px; background:#2f3a52; color:#e8edf7; font-size:12px; font-weight:600; padding:4px 11px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums; cursor:help;}
   .semana-badge small{font-weight:600; opacity:.7; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em;}
+  #admin-modal-overlay .admin-box:has(.reu-tablero){width:min(1280px, 96vw);}
+  .reu-resumen{display:flex; gap:10px; flex-wrap:wrap; margin:0 0 14px;}
+  .reu-resumen div{padding:9px 13px; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; font-size:11.5px; color:#6b6b5c;}
+  .reu-resumen b{display:block; font-size:14px; color:#1c1d18;}
+  .reu-tablero{display:grid; grid-template-columns:repeat(7, minmax(150px, 1fr)); gap:10px; overflow-x:auto; padding:12px; border-radius:14px; background:#f6f7f2 radial-gradient(#dfe3d2 1px, transparent 1px) 0 0/16px 16px;}
+  .reu-col{background:rgba(255,255,255,.78); border:1px solid #e3e6d8; border-radius:12px; display:flex; flex-direction:column; min-height:320px; transition:background .15s, border-color .15s, box-shadow .15s;}
+  .reu-col-hdr{display:flex; align-items:center; gap:6px; padding:10px 12px; font-size:12.5px; font-weight:700; color:#1c1d18; border-bottom:1px solid #eceee2;}
+  .reu-col-hdr span{border-left:3px solid #a2c617; padding-left:7px;}
+  .reu-col.sin .reu-col-hdr span{border-left-color:#c9c8bd;}
+  .reu-col-hdr em{font-style:normal; font-size:10.5px; background:#a2c617; color:#16180f; padding:1px 7px; border-radius:20px;}
+  .reu-col-hdr small{margin-left:auto; color:#8e8d85; font-weight:600;}
+  .reu-col.hoy{border-color:#a2c617; box-shadow:0 0 0 3px rgba(162,198,23,.15); background:linear-gradient(#fbfdf3, rgba(255,255,255,.85));}
+  .reu-col.sobre{border-color:#758b29; border-style:dashed; background:#f1f4e6;}
+  .reu-col-cuerpo{padding:8px; display:flex; flex-direction:column; gap:8px; flex:1;}
+  .reu-card{background:#fff; border:1px solid #e3e6d8; border-radius:10px; padding:10px 11px; cursor:grab; box-shadow:0 1px 3px rgba(0,0,0,.05); transition:transform .15s, box-shadow .15s, opacity .15s;}
+  .reu-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.08); transform:translateY(-1px);}
+  .reu-card.fija{cursor:default;}
+  .reu-card.levantada{transform:rotate(-3deg); box-shadow:0 12px 28px rgba(0,0,0,.18);}
+  .reu-card.arrastrando{opacity:.35; transform:none; box-shadow:none;}
+  .reu-card-top{display:flex; justify-content:space-between; font-size:11px; color:#8e8d85;}
+  .reu-card-top i{font-style:normal; color:#c9c8bd;}
+  .reu-card b{display:block; font-size:13px; margin:5px 0 8px; color:#1c1d18;}
+  .reu-hora{font:inherit; font-size:11.5px; font-weight:600; color:#4f5f16; background:#f1f4e6; border:1px solid #dfe3d2; border-radius:20px; padding:2px 8px;}
+  .reu-vacio{margin:auto 0; text-align:center; font-size:11px; color:#b5b4aa; padding:14px 4px; border:1px dashed #e3e6d8; border-radius:10px;}
   .prepac-borrar{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding:10px 12px; background:#fbf3ef; border-radius:10px; font-size:12.5px;}
   @media (max-width:600px){ .prepac-opciones{grid-template-columns:1fr;} }
   .act-contratista{display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; padding:10px 12px; margin-bottom:14px;}
@@ -1728,6 +1752,7 @@
         <button type="button" class="param-hub-btn" data-open="units">📏 Unidades de medida</button>
         <button type="button" class="param-hub-btn" data-open="notify-email">📧 Correo de notificación</button>
         <button type="button" class="param-hub-btn" data-open="restriction-types">🚧 Tipos de restricción</button>
+        <button type="button" class="param-hub-btn" data-open="reuniones">📅 Calendario de reuniones</button>
         <button type="button" class="param-hub-btn" data-open="voice-agent">🎙️ Agente de voz</button>
         <button type="button" class="param-hub-btn" data-open="auditoria" data-solo-admin>📋 Ver auditoría</button>
         <button type="button" class="param-hub-btn" data-open="reabrir-acta" data-solo-admin>🔓 Reabrir acta</button>
@@ -11878,6 +11903,98 @@
     }
   });
 
+  // --- Calendario de reuniones: tablero con una columna por dia de la
+  // semana y una tarjeta por proyecto. Arrastrar la tarjeta cambia el dia;
+  // la hora se edita en la tarjeta. Se guarda en config/reuniones como
+  // { slug: { dia: 1 (lunes) .. 6 (sabado), hora: 'HH:MM' } }.
+  const DIAS_REUNION = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  function puedeEditarReunion(slug){
+    return esAdministrador() || (!!SESION && SESION.rol === 'registrador' && (!PROYECTOS_PERMITIDOS || PROYECTOS_PERMITIDOS.has(slug)));
+  }
+  function proximaReunion(r){
+    const ahora = new Date(), [h, m] = r.hora.split(':').map(Number), d = new Date(ahora);
+    d.setHours(h, m, 0, 0);
+    let falta = (r.dia - (ahora.getDay() || 7) + 7) % 7;
+    if (falta === 0 && d <= ahora) falta = 7;
+    d.setDate(d.getDate() + falta);
+    return { fecha: d, falta: falta };
+  }
+  function horaReunion(hhmm){
+    const [h, m] = hhmm.split(':').map(Number);
+    return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.');
+  }
+  async function abrirReuniones(){
+    abrirAdminModal('<h2>📅 Calendario de reuniones</h2><p class="sub">Cargando…</p>');
+    let datos = (await dbLeerConfig('reuniones')) || {};
+    const proyectos = (await listarProyectosTablero()).filter(p => !PROYECTOS_PERMITIDOS || PROYECTOS_PERMITIDOS.has(p.slug))
+      .slice().sort((a, b) => String(a.label || a.slug).localeCompare(String(b.label || b.slug), 'es'));
+    const nombre = slug => { const p = proyectos.find(x => x.slug === slug); return p ? (p.label || p.slug) : slug; };
+    const hoy = new Date().getDay() || 7;
+    const cuando = r => { const x = proximaReunion(r); return x.falta === 0 ? 'Hoy' : x.falta === 1 ? 'Mañana' : x.fecha.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }); };
+    const tarjeta = p => {
+      const r = datos[p.slug], ed = puedeEditarReunion(p.slug);
+      return '<div class="reu-card' + (ed ? '' : ' fija') + '" draggable="' + ed + '" data-slug="' + escapeHtml(p.slug) + '">' +
+        '<div class="reu-card-top"><span>🕒 ' + (r ? escapeHtml(cuando(r)) : 'Sin día') + '</span>' + (ed ? '<i title="Arrastra a otro día">⠿</i>' : '') + '</div>' +
+        '<b>' + escapeHtml(p.label || p.slug) + '</b>' +
+        (r ? '<input type="time" class="reu-hora" step="900" value="' + escapeHtml(r.hora) + '"' + (ed ? '' : ' disabled') + ' title="Hora de la reunión">' : '') +
+      '</div>';
+    };
+    const pintar = () => {
+      const conDia = proyectos.filter(p => datos[p.slug]);
+      const prox = conDia.map(p => ({ p: p, x: proximaReunion(datos[p.slug]) })).sort((a, b) => a.x.fecha - b.x.fecha)[0];
+      const cols = [{ dia: 0, nombre: 'Sin programar' }].concat(DIAS_REUNION.map((n, i) => ({ dia: i + 1, nombre: n })));
+      const enCol = dia => proyectos.filter(p => (datos[p.slug] ? datos[p.slug].dia : 0) === dia)
+        .sort((a, b) => dia ? datos[a.slug].hora.localeCompare(datos[b.slug].hora) : 0);
+      document.getElementById('admin-modal-body').innerHTML =
+        '<h2>📅 Calendario de reuniones</h2>' +
+        '<p class="sub">Día y hora fijos de la reunión semanal de cada proyecto. Arrastra la tarjeta al día que corresponde y ajusta la hora en la misma tarjeta; se guarda al instante.</p>' +
+        '<div class="reu-resumen"><div><b>' + conDia.length + ' de ' + proyectos.length + '</b>proyectos con reunión</div>' +
+          (prox ? '<div><b>' + escapeHtml(nombre(prox.p.slug)) + '</b>Próxima: ' + escapeHtml(cuando(datos[prox.p.slug])) + ' · ' + horaReunion(datos[prox.p.slug].hora) + '</div>' : '') + '</div>' +
+        '<div class="reu-tablero">' + cols.map(c => {
+          const ps = enCol(c.dia);
+          return '<div class="reu-col' + (c.dia === hoy ? ' hoy' : '') + (c.dia ? '' : ' sin') + '" data-dia="' + c.dia + '">' +
+            '<div class="reu-col-hdr"><span>' + c.nombre + '</span>' + (c.dia === hoy ? '<em>Hoy</em>' : '') + '<small>' + ps.length + '</small></div>' +
+            '<div class="reu-col-cuerpo">' + (ps.map(tarjeta).join('') || '<p class="reu-vacio">' + (c.dia ? 'Suelta aquí un proyecto' : 'Todos tienen día') + '</p>') + '</div></div>';
+        }).join('') + '</div>';
+      enlazar();
+    };
+    const guardar = async (slug, valor) => {
+      const previo = datos, nuevo = Object.assign({}, datos);
+      if (valor) nuevo[slug] = valor; else delete nuevo[slug];
+      datos = nuevo; pintar();
+      const res = await guardarConfigPorProyecto('reuniones', nuevo, previo);
+      if (res.ok) mostrarToast(valor ? 'Reunión de ' + nombre(slug) + ': ' + DIAS_REUNION[valor.dia - 1].toLowerCase() + ' ' + horaReunion(valor.hora) : 'Reunión de ' + nombre(slug) + ' sin programar');
+      else { datos = previo; pintar(); mostrarToast('No se pudo guardar: ' + res.error, 'error'); }
+    };
+    const enlazar = () => {
+      const caja = document.getElementById('admin-modal-body');
+      caja.querySelectorAll('.reu-card[draggable="true"]').forEach(t => {
+        t.addEventListener('dragstart', ev => {
+          ev.dataTransfer.setData('text/plain', t.getAttribute('data-slug'));
+          ev.dataTransfer.effectAllowed = 'move';
+          t.classList.add('levantada');
+          setTimeout(() => { t.classList.remove('levantada'); t.classList.add('arrastrando'); }, 0);
+        });
+        t.addEventListener('dragend', () => t.classList.remove('levantada', 'arrastrando'));
+      });
+      caja.querySelectorAll('.reu-col').forEach(col => {
+        col.addEventListener('dragover', ev => { ev.preventDefault(); col.classList.add('sobre'); });
+        col.addEventListener('dragleave', ev => { if (!col.contains(ev.relatedTarget)) col.classList.remove('sobre'); });
+        col.addEventListener('drop', ev => {
+          ev.preventDefault(); col.classList.remove('sobre');
+          const slug = ev.dataTransfer.getData('text/plain'), dia = Number(col.getAttribute('data-dia')), r = datos[slug];
+          if (!slug || !puedeEditarReunion(slug) || (r ? r.dia : 0) === dia) return;
+          guardar(slug, dia ? { dia: dia, hora: r ? r.hora : '08:00' } : null);
+        });
+      });
+      caja.querySelectorAll('.reu-hora:not([disabled])').forEach(inp => inp.addEventListener('change', () => {
+        const slug = inp.closest('.reu-card').getAttribute('data-slug'), r = datos[slug];
+        if (inp.value && r && inp.value !== r.hora) guardar(slug, { dia: r.dia, hora: inp.value });
+      }));
+    };
+    pintar();
+  }
+
   // --- Hub de parametrizacion: un boton pequeño en la esquina que abre un
   // modal con los accesos a cada parametrizacion (los botones originales
   // siguen existiendo, solo ocultos, para no tocar su logica).
@@ -11903,6 +12020,7 @@
       if (destino === 'historial-actas') { abrirHistorialActas(); return; }
       if (destino === 'voice-agent') { abrirVoiceAgentToggle(); return; }
       if (destino === 'auditoria') { abrirAuditoria(); return; }
+      if (destino === 'reuniones') { abrirReuniones(); return; }
       document.getElementById(PARAM_HUB_DESTINOS[destino]).click();
     });
   });
