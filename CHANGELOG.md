@@ -4,6 +4,15 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-07 (hora Colombia) - Actividades complementarias
+
+- "Actividades adicionales" pasa a "Actividades complementarias". Al programar no se pide
+  unidad (usa la de la actividad) y no se puede programar más de lo pendiente del total.
+- Barra de avance (ejecutado / total). Completada: barra al 100 % y no se puede seguir programando.
+- Al pasar el mouse: histórico de ejecución con lo programado, lo ejecutado y el acumulado.
+- Se ven en "Solo programadas" con su detalle. En la tabla, el historial y el acta se marcan
+  con un logo "C" pequeño.
+
 ## 2026-12-07 (hora Colombia) - Calendario de reuniones
 
 - Parametrización > Calendario de reuniones (solo administrador). Horarios: tablero con
