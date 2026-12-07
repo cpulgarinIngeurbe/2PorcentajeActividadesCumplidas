@@ -1,0 +1,46 @@
+name: Informe mensual de reuniones
+
+# Ultimo dia de cada mes a las 6 p. m. (Colombia = 23:00 UTC). Corre los dias
+# 28-31 y el script solo envia si hoy es el ultimo dia del mes.
+# Manual (Actions > Run workflow): elegir mes, correo de prueba y forzar.
+on:
+  schedule:
+    - cron: '0 23 28-31 * *'
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: 'Mes AAAA-MM (vacio = mes actual)'
+        required: false
+      destino:
+        description: 'Enviar solo a este correo (vacio = destinatarios configurados)'
+        required: false
+      forzar:
+        description: 'Enviar aunque hoy no sea el ultimo dia del mes'
+        type: boolean
+        default: true
+
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -q requests firebase-admin
+      - name: Generar y enviar el informe
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          MES: ${{ inputs.mes }}
+          DESTINO: ${{ inputs.destino }}
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          args=()
+          [ -n "$MES" ] && args+=(--mes "$MES")
+          [ -n "$DESTINO" ] && args+=(--destino "$DESTINO")
+          [ "$FORZAR" = "true" ] && args+=(--forzar)
+          python scripts/informe_reuniones.py "${args[@]}"

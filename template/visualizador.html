@@ -12003,6 +12003,7 @@
     if (!esAdministrador()) { mostrarToast('Esta opción es solo para el administrador.', 'error'); return; }
     abrirAdminModal('<h2>📅 Calendario de reuniones</h2><p class="sub">Cargando…</p>');
     let datos = (await dbLeerConfig('reuniones')) || {};
+    const informe = (await dbLeerConfig('informeReuniones')) || {};
     const proyectos = (await listarProyectosTablero()).slice()
       .sort((a, b) => String(a.label || a.slug).localeCompare(String(b.label || b.slug), 'es'));
     const nombre = slug => { const p = proyectos.find(x => x.slug === slug); return p ? (p.label || p.slug) : slug; };
@@ -12105,6 +12106,9 @@
       }
       return '<p class="sub">Cada reunión programada exige el acta cerrada ese día o el anterior. Verde: a tiempo · Amarillo: cerrada hasta 3 días antes o después · Rojo: sin acta. Indicador = reuniones realizadas / reuniones teóricas. Se mide con el horario actual, desde la primera acta de cada proyecto.</p>' +
         filtroMeses +
+        '<div class="reu-filtro">📧 Informe por correo el último día de cada mes (6:00 p. m.) a:' +
+          '<input type="text" id="reu-destinos" value="' + escapeHtml(informe.destinos || '') + '" placeholder="Vacío = administradores. Varios: separados por coma" style="flex:1; min-width:260px; font:inherit; font-size:12px; padding:5px 10px; border:1px solid #dfe3d2; border-radius:20px;">' +
+          '<button type="button" id="reu-destinos-guardar">Guardar</button></div>' +
         (!conDia.length ? '<p class="reu-vacio">Ningún proyecto tiene día de reunión: prográmalo en Horarios.</p>' :
         '<div class="reu-resumen">' +
           kpi(semaforoPct(hechas, tot.n), hechas + ' / ' + tot.n + ' · ' + pct(hechas, tot.n), 'reuniones realizadas / teóricas') +
@@ -12155,6 +12159,13 @@
     const enlazar = () => {
       const caja = document.getElementById('admin-modal-body');
       caja.querySelectorAll('[data-reu-vista]').forEach(b => b.addEventListener('click', () => { vista = b.getAttribute('data-reu-vista'); pintar(); }));
+      const btnDest = caja.querySelector('#reu-destinos-guardar');
+      if (btnDest) btnDest.addEventListener('click', async () => {
+        const v = caja.querySelector('#reu-destinos').value.split(/[,;\s]+/).filter(c => c.includes('@')).join(', ');
+        const res = await dbGuardarConfig('informeReuniones', { destinos: v });
+        if (res.ok) { informe.destinos = v; caja.querySelector('#reu-destinos').value = v; mostrarToast(v ? 'Informe mensual: ' + v : 'Informe mensual: a los administradores'); }
+        else mostrarToast('No se pudo guardar: ' + res.error, 'error');
+      });
       caja.querySelectorAll('[data-reu-detalle]').forEach(b => b.addEventListener('click', () => { detalle = b.getAttribute('data-reu-detalle') || null; pintar(); }));
       caja.querySelectorAll('[data-reu-meses]').forEach(b => b.addEventListener('click', () => { meses = Number(b.getAttribute('data-reu-meses')); pintar(); }));
       caja.querySelectorAll('.reu-card[draggable="true"]').forEach(t => {
