@@ -328,6 +328,11 @@
   .pwt-flotante .trz-hdr span{font-weight:400; color:#9fa190; font-size:10.5px;}
   .pwt-flotante .trz-meta{color:#c7c9b8; font-size:10.5px; margin-bottom:4px;}
   .pwt-flotante .trz-meta + .pwt-line{margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.15);}
+  .pwt-flotante .trz-hdr .compl-tag{font-weight:700; color:#1f5f9e; font-size:10px;}
+  .pwt-flotante .trz-tabla{width:100%; border-collapse:collapse; margin-top:6px; font-size:10.5px;}
+  .pwt-flotante .trz-tabla th{text-align:left; color:#9fa190; font-weight:600; padding:3px 5px; border-bottom:1px solid rgba(255,255,255,.2);}
+  .pwt-flotante .trz-tabla td{padding:3px 5px; border-bottom:1px solid rgba(255,255,255,.08); color:#e8e9df;}
+  .pwt-flotante .trz-tabla td:nth-child(n+3){text-align:right;}
   .pwt-flotante .trz-vacio{color:#9fa190; font-style:italic; margin-top:6px;}
   .pwt-flotante .pwt-no{color:#e0705a;}
   .pwt-flotante .pwt-none{color:#8e8d85; font-weight:500;}
@@ -1007,6 +1012,8 @@
   .manual-activity-avance{display:flex; align-items:center; gap:8px; margin:6px 0 8px; font-size:11px; color:#5a5a4a;}
   .manual-activity-avance .pct-bar{flex:1; max-width:260px;}
   .manual-act-unidad-fija{font-size:12px; font-weight:600; color:#4f5f16; background:#f1f4e6; border:1px solid #dfe3d2; border-radius:6px; padding:5px 9px;}
+  .manual-activity-completa{font-size:12px; font-weight:600; color:#2b7a27; background:#e3f3df; border-radius:8px; padding:7px 10px; display:inline-block;}
+  [data-traza-manual]{cursor:help;}
   .manual-act-meta{font-size:11.5px; color:#5a5a4a; margin-bottom:6px;}
   .compl-tag{display:inline-block; font-size:10px; font-weight:700; color:#1f5f9e; background:#e3eefa; border-radius:4px; padding:1px 6px; margin-right:6px; vertical-align:1px;}
   .pac-avance-superado{color:#c0553d; font-weight:700;}
@@ -7180,14 +7187,15 @@
   }
   function barraAvanceComplementaria(act){
     const a = avanceComplementaria(act);
-    return '<div class="tree-cell"><div class="pct-bar"><div class="pct-fill" style="width:' + Math.min(100, a.pct) + '%"></div></div>' +
-      '<span style="font-family:Consolas,monospace;font-size:12px"' + (a.superado ? ' class="pac-avance-superado" title="Cantidad total superada"' : '') + '>' + a.pct.toFixed(0) + '%' + (a.superado ? ' ⚠' : '') + '</span></div>';
+    const pct = Math.min(100, a.pct);
+    return '<div class="tree-cell"><div class="pct-bar"><div class="pct-fill" style="width:' + pct + '%"></div></div>' +
+      '<span style="font-family:Consolas,monospace;font-size:12px">' + pct.toFixed(0) + '%' + (pct >= 100 ? ' ✓' : '') + '</span></div>';
   }
   // Filas sinteticas de las complementarias programadas, para "Solo programadas"
   function filasComplementariasProgramadas(){
     return actividadesManuales.map(act => ({ act: act, id: actividadManualTaskIdPorId.get(act.id) }))
       .filter(x => x.id != null && quickTasksByTask.has(x.id) && (!nameFilter || (x.act.nombre || '').toLowerCase().includes(nameFilter)))
-      .map(x => ({ id: x.id, name: x.act.nombre, wbs: '', level: 0, children: [], summary: false, critical: false, manualAct: x.act, pct: Math.round(avanceComplementaria(x.act).pct) }));
+      .map(x => ({ id: x.id, name: x.act.nombre, wbs: '', level: 0, children: [], summary: false, critical: false, manualAct: x.act, pct: Math.min(100, Math.round(avanceComplementaria(x.act).pct)) }));
   }
 
   function sumaLineas(lineas){
@@ -7207,15 +7215,17 @@
         '<span>Programado esta semana: <b>'+escapeHtml(sumaLineas(programadas))+' '+escapeHtml(act.unidad)+'</b> en '+programadas.length+' línea(s)</span>' +
         '<button type="button" class="manual-act-editar">Editar programación</button>' +
       '</div>';
+    } else if (act.cantidadTotal > 0 && pendiente <= 0) {
+      cuerpo = '<div class="manual-activity-completa">✓ Completada: ya se ejecutó el total (' + (act.cantidadTotal || 0) + ' ' + escapeHtml(act.unidad || '') + '). No se puede seguir programando.</div>';
     } else {
       cuerpo = '<button type="button" class="primary manual-act-programar">+ Programar tarea</button>';
     }
     return '<div class="manual-activity-card" data-manual-id="'+escapeHtml(act.id)+'">' +
-      '<div class="manual-activity-top">' +
+      '<div class="manual-activity-top" data-traza-manual="'+escapeHtml(act.id)+'">' +
         '<div class="manual-activity-nombre">'+escapeHtml(act.nombre)+'<small>'+escapeHtml(act.unidad)+'</small></div>' +
         '<button type="button" class="manual-activity-delete" title="Eliminar actividad" data-del="'+escapeHtml(act.id)+'">&times;</button>' +
       '</div>' +
-      '<div class="manual-activity-avance"><span>Avance</span>' + barraAvanceComplementaria(act) + '</div>' +
+      '<div class="manual-activity-avance" data-traza-manual="'+escapeHtml(act.id)+'"><span>Avance</span>' + barraAvanceComplementaria(act) + '</div>' +
       '<div class="manual-activity-stats">' +
         '<span>Ejecutado: <b>'+(act.cantidadEjecutada || 0)+'</b> / '+(act.cantidadTotal || 0)+' '+escapeHtml(act.unidad || '')+'</span>' +
         '<span class="manual-activity-pendiente">Pendiente: '+pendiente+' '+escapeHtml(act.unidad || '')+'</span>' +
@@ -9646,7 +9656,7 @@
         const c = d.data();
         if (usadas.has(c.actaTimestamp)) return;
         usadas.add(c.actaTimestamp);
-        (c.ratings || []).forEach(r => add(claveTraza(r), { ts: c.actaTimestamp || c.timestamp, fecha: c.actaDate, contractor: r.contractor, text: r.text, qty: r.qty, unit: r.unit,
+        (c.ratings || []).forEach(r => add(claveTraza(r), { ts: c.actaTimestamp || c.timestamp, fecha: c.actaDate, contractor: r.contractor, text: r.text, qty: r.qtyProgramada != null ? r.qtyProgramada : r.qty, unit: r.unit,
           estado: estadoDe(r), ejecutado: r.qty, reason: r.reason, obs: r.observacion }));
       });
       m.forEach(l => l.sort((x, y) => String(y.ts).localeCompare(String(x.ts))));
@@ -9670,11 +9680,31 @@
     if (cp && cp.cantidadTotal) meta.push('Ejecutado PAC ' + (cp.cantidadEjecutada || 0) + ' / ' + cp.cantidadTotal);
     if (cp && cp.contratista) meta.push('👷 ' + cp.contratista);
     if (esTerminadaPac(task)) meta.push('✓ Terminada (PAC)');
+    const act = manualId ? actividadesManuales.find(a => a.id === manualId) : null;
+    if (act) {
+      const av = avanceComplementaria(act);
+      meta.push('Ejecutado ' + av.ej + ' / ' + av.total + ' ' + (act.unidad || '') + ' (' + Math.min(100, Math.round(av.pct)) + '%)');
+      if (av.total > 0 && av.ej >= av.total) meta.push('✓ Completada');
+    }
     const nOk = hist.filter(e => e.estado === 'ok').length, nNo = hist.filter(e => e.estado === 'no').length;
-    let h = '<div class="trz-hdr">' + escapeHtml(task.name || '') + (task.wbs ? ' <span>' + escapeHtml(task.wbs) + '</span>' : '') + '</div>';
+    let h = '<div class="trz-hdr">' + (act ? '<span class="compl-tag">Complementaria</span>' : '') + escapeHtml(task.name || '') + (task.wbs ? ' <span>' + escapeHtml(task.wbs) + '</span>' : '') + '</div>';
     if (meta.length) h += '<div class="trz-meta">' + escapeHtml(meta.join(' · ')) + '</div>';
     if (hist.length) h += '<div class="trz-meta">Trazabilidad: ' + hist.length + ' programación(es) · ' + nOk + ' cumplida(s) · ' + nNo + ' no cumplida(s)' + (nOk + nNo ? ' · PAC ' + Math.round(nOk / (nOk + nNo) * 100) + '%' : '') + '</div>';
-    h += ahora.map(t => linea('', t.contractor, 'ahora', t)).join('');
+    if (!act) h += ahora.map(t => linea('', t.contractor, 'ahora', t)).join('');
+    if (act) {
+      // Historico completo de ejecucion: cada programacion con lo ejecutado y el acumulado
+      let acum = 0;
+      const filas = hist.slice().reverse().map(e => {
+        const ej = e.estado === 'ok' ? (parseFloat(e.qty) || 0) : e.estado === 'no' ? (parseFloat(e.ejecutado) || 0) : null;
+        if (ej != null) acum += ej;
+        return '<tr><td>' + escapeHtml(e.fecha || '') + '</td><td>' + escapeHtml(e.contractor || '—') + '</td><td>' + escapeHtml(String(e.qty || '')) + '</td><td>' +
+          (ej == null ? ESTADO[e.estado] : escapeHtml(String(ej)) + (e.estado === 'ok' ? ' <span class="pwt-ok">✓</span>' : ' <span class="pwt-no" title="' + escapeHtml(e.reason || 'No cumplió') + '">✗</span>')) + '</td><td>' + (ej == null ? '' : escapeHtml(String(Math.round(acum * 100) / 100))) + '</td></tr>';
+      }).reverse().join('');
+      h += ahora.map(t => linea('', t.contractor, 'ahora', t)).join('');
+      h += hist.length ? '<table class="trz-tabla"><tr><th>Acta</th><th>Contratista</th><th>Programado</th><th>Ejecutado</th><th>Acumulado</th></tr>' + filas + '</table>'
+        : (!ahora.length ? '<div class="trz-vacio">Sin ejecuciones registradas todavía.</div>' : '');
+      return h;
+    }
     h += hist.slice(0, 10).map(e => linea(e.fecha, e.contractor, e.estado, e)).join('');
     if (hist.length > 10) h += '<div class="trz-vacio">… y ' + (hist.length - 10) + ' programación(es) anteriores (ver 🔍 detalle e historial).</div>';
     if (!hist.length && !ahora.length) h += '<div class="trz-vacio">Sin programaciones registradas todavía.</div>';
@@ -9710,6 +9740,29 @@
     }, 280);
   });
   bodyEl.addEventListener('mouseleave', ocultarTraza);
+  const contManuales = document.getElementById('manual-activities');
+  contManuales.addEventListener('mouseover', ev => {
+    const el = ev.target.closest('[data-traza-manual]');
+    if (el === pwtFila) return;
+    ocultarTraza();
+    const taskId = el ? actividadManualTaskIdPorId.get(el.getAttribute('data-traza-manual')) : null;
+    const task = taskId != null ? taskById.get(taskId) : null;
+    if (!task) return;
+    pwtFila = el;
+    pwtTimer = setTimeout(() => {
+      if (pwtFila !== el || !el.isConnected) return;
+      pwtFlotante.innerHTML = construirTooltipTraza(task);
+      pwtFlotante.style.display = 'block';
+      const r = el.getBoundingClientRect();
+      const z = (pwtFlotante.getBoundingClientRect().width / pwtFlotante.offsetWidth) || 1;
+      const alto = pwtFlotante.offsetHeight, vh = window.innerHeight / z;
+      let top = r.bottom / z + 4;
+      if (top + alto > vh - 8) top = Math.max(8, r.top / z - alto - 4);
+      pwtFlotante.style.top = top + 'px';
+      pwtFlotante.style.left = Math.max(8, Math.min(r.left / z, window.innerWidth / z - pwtFlotante.offsetWidth - 8)) + 'px';
+    }, 280);
+  });
+  contManuales.addEventListener('mouseleave', ocultarTraza);
   bodyEl.addEventListener('scroll', ocultarTraza, { passive: true });
 
   function buildPrevWeekTooltip(id){
