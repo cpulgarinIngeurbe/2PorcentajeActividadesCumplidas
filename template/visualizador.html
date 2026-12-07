@@ -5632,6 +5632,13 @@
     return JSON.parse(new TextDecoder().decode(crudo));
   }
 
+  // Cronograma traido de ACC por la extension: cuando se subio a PAC y a ACC
+  function textoCargues(m) {
+    const [a, mes, d] = String(m.fechaAcc).split('-');
+    return 'Fecha cargue PAC: ' + new Date(m.generatedAt).toLocaleString('es-CO') +
+      ' · Fecha cargue ACC: ' + d + '/' + mes + '/' + a + (m.versionAcc ? ' (' + m.versionAcc + ')' : '');
+  }
+
   async function cargarCronogramaDesdeFirestore(slug){
     try {
       const metaDoc = await dbFb.doc(CRONOGRAMAS_COLECCION + '/' + slug).get();
@@ -5646,7 +5653,8 @@
       }
       const data = await desempaquetarGzip(trozos);
       if (!data.tasks) return null;
-      return { tasks: data.tasks, generatedAt: meta.generatedAt, subidoPor: meta.subidoPor, fechaCorte: meta.fechaCorte || null };
+      return { tasks: data.tasks, generatedAt: meta.generatedAt, subidoPor: meta.subidoPor, fechaCorte: meta.fechaCorte || null,
+               fechaAcc: meta.fechaAcc || null, versionAcc: meta.versionAcc || null };
     } catch (e) {
       console.warn('No se pudo leer el cronograma desde Firestore, se usara el archivo estatico:', e);
       return null;
@@ -5679,7 +5687,8 @@
         proyectos.map(p => {
           const m = estados[p.slug];
           let estadoTxt = 'Usando el archivo estático (sin migrar)';
-          if (m && m.estado === 'listo') estadoTxt = m.totalTasks + ' tareas · ' + (m.fechaCorte ? 'corte ' + textoFechaCorte(m.fechaCorte) + ' · ' : '') + new Date(m.generatedAt).toLocaleString('es-CO') + ' · subido por ' + (m.subidoPor || '');
+          if (m && m.estado === 'listo') estadoTxt = m.totalTasks + ' tareas · ' + (m.fechaCorte ? 'corte ' + textoFechaCorte(m.fechaCorte) + ' · ' : '') +
+            (m.fechaAcc ? textoCargues(m) : new Date(m.generatedAt).toLocaleString('es-CO') + ' · subido por ' + (m.subidoPor || ''));
           else if (m && m.estado === 'procesando') estadoTxt = 'Procesando…';
           else if (m && m.estado === 'error') estadoTxt = 'Error: ' + m.mensaje;
           return '<tr><td>' + escapeHtml(p.label) + ' <small style="color:#8e8d85;">(' + escapeHtml(p.slug) + ')</small></td><td>' + escapeHtml(estadoTxt) + '</td></tr>';
@@ -10075,7 +10084,7 @@
       showProjectLoading('Cargando ' + label + '...');
       const cronogramaFs = dbFb ? await cargarCronogramaDesdeFirestore(slug) : null;
       let tasks = cronogramaFs ? cronogramaFs.tasks : null;
-      const fuenteCronograma = cronogramaFs ? { generatedAt: cronogramaFs.generatedAt, subidoPor: cronogramaFs.subidoPor, fechaCorte: cronogramaFs.fechaCorte } : null;
+      const fuenteCronograma = cronogramaFs ? { generatedAt: cronogramaFs.generatedAt, subidoPor: cronogramaFs.subidoPor, fechaCorte: cronogramaFs.fechaCorte, fechaAcc: cronogramaFs.fechaAcc, versionAcc: cronogramaFs.versionAcc } : null;
       if (!tasks) {
         const r = await fetch('data/' + slug + '.json');
         if (!r.ok) throw new Error('No se pudo cargar el proyecto (' + r.status + ')');
@@ -10818,9 +10827,9 @@
 
     rebuildLevelButtons();
 
-    const actualizadoTxt = fuenteCronograma
-      ? ' · actualizado el ' + new Date(fuenteCronograma.generatedAt).toLocaleString('es-CO') + (fuenteCronograma.subidoPor ? ' por ' + fuenteCronograma.subidoPor : '')
-      : '';
+    const actualizadoTxt = !fuenteCronograma ? ''
+      : fuenteCronograma.fechaAcc ? ' · ' + textoCargues(fuenteCronograma)
+      : ' · actualizado el ' + new Date(fuenteCronograma.generatedAt).toLocaleString('es-CO') + (fuenteCronograma.subidoPor ? ' por ' + fuenteCronograma.subidoPor : '');
     summaryEl.textContent = label + ' · ' + raw.length + ' tareas · ' +
       (raw[0] ? raw[0].start : '') + ' — ' + (raw[0] ? raw[0].finish : '') + actualizadoTxt;
     pintarFechaCorte(document.getElementById('mpp-corte'), fuenteCronograma && fuenteCronograma.fechaCorte);
@@ -11889,7 +11898,7 @@
       showProjectLoading('Cargando ' + label + '...');
       const cronogramaFs = dbFb ? await cargarCronogramaDesdeFirestore(slug) : null;
       let tasks = cronogramaFs ? cronogramaFs.tasks : null;
-      let fuenteCronograma = cronogramaFs ? { generatedAt: cronogramaFs.generatedAt, subidoPor: cronogramaFs.subidoPor, fechaCorte: cronogramaFs.fechaCorte } : null;
+      let fuenteCronograma = cronogramaFs ? { generatedAt: cronogramaFs.generatedAt, subidoPor: cronogramaFs.subidoPor, fechaCorte: cronogramaFs.fechaCorte, fechaAcc: cronogramaFs.fechaAcc, versionAcc: cronogramaFs.versionAcc } : null;
       if (!tasks) {
         const r = await fetch('data/' + slug + '.json');
         if (!r.ok) throw new Error('No se pudo cargar el proyecto (' + r.status + ')');

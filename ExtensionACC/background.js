@@ -192,6 +192,12 @@ chrome.runtime.onMessage.addListener((msg, origen) => {
     if (msg.resultados.length) {
       await chrome.storage.local.set({ programaciones: msg.resultados, revisado: new Date().toISOString() });
     }
+    // Con algo descargado, se abre la ventana para subirlo a PAC (pide confirmar)
+    if (msg.resultados.some((r) => r.estado === 'OK')) {
+      await alEquipo({ accion: 'publicar' })
+        .then(() => avisar(bien ? 'OK' : '!', bien ? '#2e7d32' : '#e65100', msg.texto + ' Se abrió la ventana para subirlos a PAC.', true, 'Terminó la descarga: revisa la subida a PAC'))
+        .catch((e) => avisar('!', '#e65100', msg.texto + ' No se pudo abrir la subida a PAC: ' + e.message, true, 'Terminó, con novedades'));
+    }
     return { ...rev, fase: 'terminada' };
   });
 });

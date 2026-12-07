@@ -4,6 +4,14 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-07 (hora Colombia)
+
+- Cronogramas de ACC a PAC: al terminar las descargas, la extensión (v0.13.0) abre la ventana
+  "Subir cronogramas a PAC" (`scripts/publicar_descargas.bat`), con casillas para elegir qué
+  proyectos actualizar; vienen marcados los que traen otra programación. Fecha de corte = día
+  del ciclo. Los archivos incluyen la versión de ACC (`<slug>_<fecha>_v<N>.mpp`).
+- La app muestra "Fecha cargue PAC · Fecha cargue ACC (vN)" en los cronogramas traídos de ACC.
+
 ## 2026-12-07 10:20 (hora Colombia)
 
 - Extensión ACC v0.11.0: un clic descarga, en una pestaña de fondo, la última versión de las

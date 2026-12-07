@@ -38,7 +38,8 @@ def main():
     os.makedirs(BASE, exist_ok=True)
     shutil.copy(os.path.join(AQUI, 'guardar.py'), BASE)
     with open(CONFIG, 'w', encoding='utf-8') as f:
-        json.dump({'carpeta': carpeta}, f, ensure_ascii=False)
+        # publicador: ventana que sube a PAC lo descargado (scripts/ del repo)
+        json.dump({'carpeta': carpeta, 'publicador': os.path.join(os.path.dirname(EXT), 'scripts', 'publicar_descargas.bat')}, f, ensure_ascii=False)
     with open(os.path.join(BASE, 'guardar.bat'), 'w', encoding='mbcs') as f:
         f.write(f'@"{sys.executable}" -I -u "%~dp0guardar.py"\n')
     manifiesto = os.path.join(BASE, NOMBRE + '.json')

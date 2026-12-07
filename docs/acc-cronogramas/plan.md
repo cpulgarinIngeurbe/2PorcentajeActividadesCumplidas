@@ -6,4 +6,4 @@ Un paso por conversación. No empezar el siguiente sin que el usuario pruebe el 
 - [x] **2. Robustez:** una por carga de página (memoria), retoma, vigía, pausa, ritmo pausado.
 - [x] **3. Segundo plano:** pestaña de fondo en la ventana del clic y aviso al terminar.
 - [ ] **4. Solo nuevas:** saltar la obra si ya existe `<slug>_<fecha>.mpp`.
-- [ ] **5. Publicar en PAC:** tomar el .mpp más reciente de cada slug y llamar a `procesar_cronograma.py`; pedir fecha de corte y confirmar antes de escribir. *Listo cuando:* funciona con `pruebas`.
+- [ ] **5. Publicar en PAC (v0.12.0):** `scripts/publicar_descargas.py`, abierto por la extensión al terminar. Falta la primera subida real.

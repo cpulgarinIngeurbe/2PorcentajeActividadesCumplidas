@@ -1,6 +1,6 @@
 """Guardador local: Chrome lo ejecuta cuando la extension le entrega un cronograma.
 Guarda en la carpeta de config.json (la define instalar.bat). Solo escribe ahi."""
-import base64, filecmp, json, os, re, shutil, struct, sys
+import base64, filecmp, json, os, re, shutil, struct, subprocess, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 OLE = bytes.fromhex('D0CF11E0A1B11AE1')  # firma de un .mpp
@@ -8,11 +8,20 @@ OLE = bytes.fromhex('D0CF11E0A1B11AE1')  # firma de un .mpp
 
 def atender(msg):
     with open(os.path.join(AQUI, 'config.json'), encoding='utf-8') as f:
-        carpeta = json.load(f)['carpeta']
+        cfg = json.load(f)
+    carpeta = cfg['carpeta']
     if not os.path.isdir(carpeta):
         raise ValueError('No existe la carpeta ' + carpeta)
     if msg.get('accion') == 'probar':
         return {'carpeta': carpeta}
+    if msg.get('accion') == 'publicar':
+        # Abre la ventana de subida a PAC. Por explorer.exe: asi no se cierra
+        # cuando Chrome termina este proceso
+        bat = cfg.get('publicador', '')
+        if not os.path.isfile(bat):
+            raise ValueError('No se encontró publicar_descargas.bat. Ejecuta de nuevo instalar.bat.')
+        subprocess.Popen(['explorer.exe', os.path.normpath(bat)])  # explorer exige barras de Windows
+        return {}
     nombre = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', '-', msg['nombre']).strip(' .')[:120]
     if not nombre:
         raise ValueError('Nombre vacio')

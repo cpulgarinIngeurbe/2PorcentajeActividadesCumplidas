@@ -71,7 +71,7 @@ try {
       const t = r && await chrome.tabs.get(r.tab); return { fase: r && r.fase, activa: t && t.active, misma: t && t.windowId === self.origen.windowId && t.index === self.origen.index + 1, ventanas: (await chrome.windows.getAll()).length, vista: c && c.esperaVista, hechos: c && Object.values(c.hechos).map((x) => x.archivo || x.estado), avisos: self.avisos }; })()`);
     if (process.argv.includes('--ver')) console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(e));
   } while (e.fase !== 'terminada' && !e.vista && Date.now() - t0 < 240000);
-  ok = e.fase === 'terminada' && !e.activa && e.misma && e.ventanas === 2 && e.hechos.length === 3 && e.hechos.every((h) => h.endsWith('_2026-12-04.mpp')) && ocultas.length > 3 && ocultas.every((x) => x === 'true');
+  ok = e.fase === 'terminada' && !e.activa && e.misma && e.ventanas === 2 && e.hechos.length === 3 && e.hechos.every((h) => h.endsWith('_2026-12-04_v1.mpp')) && ocultas.length > 3 && ocultas.every((x) => x === 'true');
   console.log(ok ? 'OK' : 'FALLA', Math.round((Date.now() - t0) / 1000) + ' s', JSON.stringify(e), 'cargas ocultas:', ocultas.filter((x) => x === 'true').length + '/' + ocultas.length);
 } finally {
   nav.kill(); srv.close(); srv.closeAllConnections(); await dormir(1500);

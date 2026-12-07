@@ -120,7 +120,7 @@ void (async () => {
     } finally {
       window.removeEventListener('click', captar, true);
     }
-    const r = await chrome.runtime.sendMessage({ tipo: 'guardar', url, nombre: slug + '_' + vigente.fecha });
+    const r = await chrome.runtime.sendMessage({ tipo: 'guardar', url, nombre: slug + '_' + vigente.fecha + (vigente.version ? '_' + vigente.version.toLowerCase() : '') });
     if (!r.ok) throw new Error(r.error);
     return { version: vigente.version, fecha: vigente.fecha, archivo: r.archivo, bytes: r.bytes, igual: r.igual };
   }
@@ -208,7 +208,7 @@ void (async () => {
     const { hechos, intentos } = recorrido;
     const clave = (o) => o.archivo;
     const mostrar = (r) => linea(r.estado === 'OK'
-      ? '✔ ' + r.nombre + ' → ' + r.archivo + ' · ' + r.version + ' · ' + Math.ceil(r.bytes / 1024) + ' KB' + (r.igual ? ' · sin cambios' : '')
+      ? '✔ ' + r.nombre + ' → ' + r.archivo + ' · ' + r.version + ' · ' + Math.ceil(r.bytes / 1024) + ' KB' + (r.igual ? ' · igual a la ya descargada' : '')
       : '✖ ' + r.nombre + ' (' + r.estado + ')');
     for (const o of objetivos) {
       // Si ACC ya se cerro dos veces al abrirla, se salta

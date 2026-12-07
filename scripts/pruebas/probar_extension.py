@@ -99,7 +99,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(ignore_cleanup_errors=T
     # A mitad de una descarga la pagina muere: recargarla, o el vigia, retoman sin repetir
     g = pestanas()[0]; en_detalle(); g.reload()
     ok = hasta_texto('Descargando 2 de 4', 50)
-    print('OK   ' if ok and '✔ Treze - Construcción → Treze_2026-12-04.mpp · v2' in g.inner_text('#pac-acc-panel') else 'FALLA', 'recargar a mitad: retoma')
+    print('OK   ' if ok and '✔ Treze - Construcción → Treze_2026-12-04_v2.mpp · v2' in g.inner_text('#pac-acc-panel') else 'FALLA', 'recargar a mitad: retoma')
     g.goto('about:blank')
     sw.evaluate('''async () => { const { revision } = await chrome.storage.session.get('revision');
       await chrome.storage.session.set({ revision: { ...revision, latido: 0 } }); chrome.alarms.onAlarm.dispatch({ name: 'vigia' }); }''')
@@ -108,7 +108,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(ignore_cleanup_errors=T
     res = sw.evaluate(R); print('OK   ' if res == LISTO else 'FALLA', res)
     print(pestanas()[0].inner_text('#pac-acc-panel').replace(chr(10), ' / '))
     t = pestanas()[0].inner_text('#pac-acc-panel'); print('OK   ' if 'No encontradas: Albura, Nativa, Piazza.' in t else 'FALLA', 'avisa las obras que no estan')
-    f = sorted(os.listdir(carpeta)); print('OK   ' if f == ['Treze (2)_2026-12-04.mpp', 'Treze_2026-12-04.mpp'] and not bajadas else 'FALLA', 'carpeta:', f, 'ventanas de Chrome:', bajadas)
+    f = sorted(os.listdir(carpeta)); print('OK   ' if f == ['Treze (2)_2026-12-04_v2.mpp', 'Treze_2026-12-04_v2.mpp'] and not bajadas else 'FALLA', 'carpeta:', f, 'ventanas de Chrome:', bajadas)
     sim['obras'] = False
     sw.evaluate(CLIC); base.wait_for_timeout(1500); espera('sin construccion: avisa y termina', 'terminada', 30)
     res = sw.evaluate(R); print('OK   ' if res == LISTO else 'FALLA', 'conserva el resultado anterior')
@@ -116,5 +116,5 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(ignore_cleanup_errors=T
     sw.evaluate(CLIC); espera('sesion vencida', 'esperando')
     pestanas()[0].close(); sim.update(consulta=False, obras=True)
     sw.evaluate(CLIC); espera('respaldo si ACC no consulta la sesion', 'terminada', 90)
-    t = pestanas()[0].inner_text('#pac-acc-panel'); print('OK   ' if t.count('sin cambios') == 2 else 'FALLA', 'segunda descarga: sin cambios')
+    t = pestanas()[0].inner_text('#pac-acc-panel'); print('OK   ' if t.count('igual a la ya descargada') == 2 else 'FALLA', 'segunda descarga: sin cambios')
     ctx.close()
