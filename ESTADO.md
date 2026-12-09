@@ -25,7 +25,7 @@ Actualizado: 2026-12-07
 - Probado con `probar_reabrir.py` (7 OK) y regresión (21/13/14 OK).
 
 **Imágenes BIM del acta (publicado 2026-12-09):** antes 640×360 JPEG 0.62 y el PDF del correo las recomprimía a 100 ppp (/screen) → pixeladas. Ahora resolución según cuántas van (≤3: 1600×900, ≤5: 1280×720, ≤9: 960×540, más: 640×360), JPEG 0.85 (0.7 si se pasa de su parte del tope de 850 KB) y Ghostscript /ebook a 220 ppp (`enviar-acta-email.yml`).
-- (sin publicar) Cada imagen va como fila debajo de su actividad en la tabla del contratista (tras su última tarea); en el cuerpo del correo esa fila dice "Imagen … en el PDF adjunto". Probado en `probar_reabrir.py` (8 OK).
+- Cada imagen va como fila debajo de su actividad en la tabla del contratista (tras su última tarea); en el cuerpo del correo esa fila dice "Imagen … en el PDF adjunto". Probado en `probar_reabrir.py` (8 OK).
 
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

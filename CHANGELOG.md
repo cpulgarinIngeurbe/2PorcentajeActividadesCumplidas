@@ -8,6 +8,7 @@
 
 - Las imágenes del modelo BIM del acta se generan con más resolución (según cuántas van) y
   mejor calidad; el PDF del correo ya no las recomprime a 100 ppp (ahora 220 ppp).
+- Cada imagen del modelo va debajo de su actividad en la tabla del contratista.
 
 ## 2026-12-09 (hora Colombia) - Correcciones
 
