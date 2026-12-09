@@ -20,6 +20,8 @@
    - Consolidado → correos del proyecto + copia fija.
    - Acta de cada responsable → solo a su correo, con sus tareas y sus imágenes BIM.
      Si se finaliza después de reabrir, solo se reenvía a quienes cambió su parte.
+2b. **Reabrir**: cada registrador carga solo sus tareas y las sin responsable (admin: todas). Al finalizar,
+   `lineasAjenasDe` une las de los demás de la última acta sin calificar (sin reabrir: todas).
 3. **Entrar al proyecto** con acta sin calificar: ventana con dos opciones,
    "Reabrir la última acta (agregar tu programación)" y "Calificar".
 4. **Calificar**: cada registrador ve solo sus tareas. Las tareas sin responsable las ve

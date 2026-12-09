@@ -10367,6 +10367,24 @@
     }
   }
 
+  // Lineas de la ultima acta (aun sin calificar) que no estan en la
+  // programacion de quien finaliza y deben seguir en el acta: tras reabrir,
+  // las de otros registradores (que no se cargaron); sin reabrir, todas.
+  function lineasAjenasDe(base, reabierta){
+    const out = [];
+    if (!base || (reabierta && esAdministrador())) return out;
+    (base.contractors || []).forEach(c => (c.tasks || []).forEach(t => {
+      if (reabierta && !(t.responsable && t.responsable !== SESION.correo)) return;
+      out.push({ ...t, contractor: t.contractor || (c.name !== 'Sin contratista' ? c.name : '') });
+    }));
+    return out;
+  }
+  async function ultimaActaSinCalificar(slug){
+    const acta = await fetchLatestActaForProject(slug);
+    if (!acta) return null;
+    const cal = await fetchLatestCalificacionForSlug(slug);
+    return cal && cal.actaTimestamp === acta.timestamp ? null : acta;
+  }
   // Acta reabierta en la sesion (para reenviar solo a quien cambio su parte)
   let actaReabierta = null;
   async function reabrirActaDeProyecto(slug, label){
@@ -10410,7 +10428,7 @@
       // actas viejas (de antes de este cambio) no traen wbs guardado y no
       // se podran re-vincular; quedaran en "no encontradas".
       const idPorWbs = new Map(raw.map(r => [r.wbs, r.id]));
-      let noEncontradas = 0;
+      let noEncontradas = 0, deOtros = 0;
       // Si el borrador local ya trae lineas del acta (reabierta antes y no
       // finalizada), no se duplican: cada linea del borrador cubre una del acta.
       const clave = l => [l.text, String(l.qty ?? ''), l.unit || '', l.contractor || ''].join('|');
@@ -10418,6 +10436,9 @@
       quickTasksByTask.forEach((ls, id) => previas.set(id, ls.map(clave)));
       (acta.contractors || []).forEach(c => {
         (c.tasks || []).forEach(t => {
+          // Las tareas de otros registradores no se cargan (no se ven ni se
+          // editan); al finalizar se unen solas al acta (lineasAjenasDe).
+          if (!esAdministrador() && t.responsable && t.responsable !== SESION.correo) { deOtros++; return; }
           const taskId = t.manualId ? actividadManualTaskIdPorId.get(t.manualId) : idPorWbs.get(t.wbs);
           if (taskId === undefined || taskId === null) { noEncontradas++; return; }
           const existentes = quickTasksByTask.get(taskId) || [];
@@ -10445,7 +10466,7 @@
       document.getElementById('btn-ver-fotos').style.display = '';
       document.getElementById('btn-crear-prepac').style.display = '';
       closeProjectSelect();
-      mostrarToast('Acta reabierta' + (noEncontradas ? ' (' + noEncontradas + ' tarea(s) ya no existen en el cronograma actual)' : '') + '. Puedes seguir agregando información.');
+      mostrarToast('Acta reabierta' + (noEncontradas ? ' (' + noEncontradas + ' tarea(s) ya no existen en el cronograma actual)' : '') + (deOtros ? '. Las ' + deOtros + ' tarea(s) de otros registradores se conservan en el acta' : '') + '. Puedes seguir agregando información.');
     } catch (err) {
       mostrarToast('No se pudo reabrir el acta: ' + String(err.message || err), 'error');
     } finally {
@@ -10908,6 +10929,15 @@
       });
     });
 
+    // Lo de otros registradores en la acta de esta semana (sin calificar)
+    const actaBase = actaReabierta || await ultimaActaSinCalificar(currentSlug);
+    const idPorWbsActa = new Map(raw.map(r => [r.wbs, r]));
+    lineasAjenasDe(actaBase, !!actaReabierta).forEach(t => {
+      const contractor = t.contractor || 'Sin contratista';
+      const task = t.wbs ? idPorWbsActa.get(t.wbs) : null;
+      if (!grouped.has(contractor)) grouped.set(contractor, []);
+      grouped.get(contractor).push({ capitulo: task ? rutaCapitulosSinRaiz(task) : '', ...t, contractor: t.contractor || '', orden: t.orden ?? 999999, fecha: t.fecha || '' });
+    });
     const contractors = Array.from(grouped.keys()).sort();
     const totalTasks = Array.from(grouped.values()).reduce((sum, arr) => sum + arr.length, 0);
 
@@ -11013,7 +11043,7 @@
     await enviarActaPorCorreo(currentSlug, currentProjectName, actaDate, html);
     // Cada registrador recibe solo su parte (todo lo general + sus tareas). Si
     // se finaliza tras reabrir, solo a quienes cambio su parte.
-    for (const reg of registradoresConCambios(grouped, actaReabierta)) {
+    for (const reg of registradoresConCambios(grouped, actaBase)) {
       const g2 = new Map();
       contractors.forEach(c => { const ts = grouped.get(c).filter(t => t.responsable === reg.correo); if (ts.length) g2.set(c, ts); });
       const c2 = Array.from(g2.keys());

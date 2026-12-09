@@ -11,6 +11,8 @@
   el consolidado va a los correos del proyecto y a la copia fija. El PDF local es el consolidado.
   Si se finaliza tras reabrir, solo se reenvía a quien cambió su parte.
 - Al entrar a un proyecto con el acta sin calificar se pregunta si reabrirla o calificar.
+- Al reabrir, cada registrador ve y edita solo sus tareas (el administrador, todas); las de los demás
+  se conservan y se unen solas al acta al finalizar.
 - Cada registrador califica sus tareas; el avance semanal lo da el último que falte (si faltan otros,
   alerta con sus nombres). El PAC guarda además el PAC de cada registrador.
 - Botón "Cerrar sesión" junto a "Finalizar reunión": sale sin finalizar; lo programado queda en el

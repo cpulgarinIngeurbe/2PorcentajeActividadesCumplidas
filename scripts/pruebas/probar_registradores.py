@@ -4,7 +4,7 @@ reabrir/calificar. Uso: python scripts/pruebas/probar_registradores.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion,reabrirActaDeProyecto,lineasAjenasDe,qtt:quickTasksByTask")
 R1, R2 = 'reg1@x.co', 'reg2@x.co'
 ACTA = {'timestamp': '2026-12-01T10:00:00Z', 'actaDate': '1 de diciembre de 2026', 'project': 'Sin SSTA', 'contractors': [
     {'name': 'ALFA SAS', 'tasks': [
@@ -15,6 +15,10 @@ ACTA = {'timestamp': '2026-12-01T10:00:00Z', 'actaDate': '1 de diciembre de 2026
 base = base.replace("'actas/con/historial/a':acta,'actas/sin/historial/a':acta}",
     "'actas/con/historial/a':acta,'actas/sin/historial/a':" + repr(ACTA) + ",'accesos/" + R1 + "':{'rol':'registrador','activo':True,'nombre':'Ana Uno','entornos':['e']},"
     "'accesos/" + R2 + "':{'rol':'registrador','activo':True,'nombre':'Beto Dos','entornos':['e']}}")
+T = [{'id': 1, 'name': 'Obra', 'level': 0, 'wbs': '0', 'summary': True, 'pct': 0}] + [{'id': i + 1, 'name': n, 'level': 1, 'wbs': str(i), 'pct': 0, 'start': '2026-12-01', 'finish': '2026-12-20'} for i, n in [(1, 'Muros'), (2, 'Placa'), (3, 'Redes')]]
+base = base.replace("            if u.startswith('http://app.test/') :",
+    "            if u.split('?')[0].endswith('/data/sin.json'): return route.fulfill(body=" + repr(json.dumps(T)) + ",content_type='application/json')\n"
+    "            if u.startswith('http://app.test/') :")
 prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
     def calificar(user, s):
         pg=pag(user,s); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().sin")
@@ -59,6 +63,13 @@ prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
     r=q.evaluate("""async()=>{let n=0; const a=firebase.auth(); const o=a.signOut.bind(a); a.signOut=()=>{n++; return o();};
       document.getElementById('btn-cerrar-sesion').click(); await new Promise(r=>setTimeout(r,300)); return [n, getComputedStyle(document.getElementById('btn-cerrar-sesion')).marginLeft];}""")
     ok(r[0]==1,'Cerrar sesion sin programacion: sale de una vez')
+    for user,esperado in [(R2,1),('admin@x.co',3)]:
+        q=pag(user,seed); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+        q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(1500)
+        n=q.evaluate("[...__t.qtt.values()].reduce((a,l)=>a+l.length,0)")
+        aj=q.evaluate("__t.lineasAjenasDe(__D['actas/sin/historial/a'],true).map(t=>t.responsableNombre)")
+        ok(n==esperado and len(aj)==3-esperado,user+': al reabrir ve '+str(n)+' tarea(s); se conservan para el acta '+str(aj))
+    ok(q.evaluate("__t.lineasAjenasDe(__D['actas/sin/historial/a'],false).length")==3,'sin reabrir se conservan todas las de la acta sin calificar')
     ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
     b.close()
 '''
