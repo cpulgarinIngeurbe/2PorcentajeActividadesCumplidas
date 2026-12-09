@@ -4,7 +4,7 @@ reabrir/calificar. Uso: python scripts/pruebas/probar_registradores.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion,reabrirActaDeProyecto,lineasAjenasDe,qtt:quickTasksByTask")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion,reabrirActaDeProyecto,lineasAjenasDe,generateActa,subirPendiente,reconciliarPendiente,qtt:quickTasksByTask")
 R1, R2 = 'reg1@x.co', 'reg2@x.co'
 ACTA = {'timestamp': '2026-12-01T10:00:00Z', 'actaDate': '1 de diciembre de 2026', 'project': 'Sin SSTA', 'contractors': [
     {'name': 'ALFA SAS', 'tasks': [
@@ -70,6 +70,25 @@ prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
         aj=q.evaluate("__t.lineasAjenasDe(__D['actas/sin/historial/a'],true).map(t=>t.responsableNombre)")
         ok(n==esperado and len(aj)==3-esperado,user+': al reabrir ve '+str(n)+' tarea(s); se conservan para el acta '+str(aj))
     ok(q.evaluate("__t.lineasAjenasDe(__D['actas/sin/historial/a'],false).length")==3,'sin reabrir se conservan todas las de la acta sin calificar')
+    # 5. Ana programa y cierra sesion sin finalizar; Beto finaliza: el acta une lo de Ana
+    q=pag(R1,seed); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+    q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(1500)
+    q.evaluate("async()=>{__t.qtt.get(4).push({text:'Nueva Ana',qty:'1',unit:'un',contractor:'BETA SAS',responsable:'reg1@x.co',responsableNombre:'Ana Uno'}); await __t.subirPendiente('sin');}")
+    pe=q.evaluate("__D['estadoEjecucion/sin'].programacionPendiente['reg1@x_co']")
+    ok(pe and sum(len(v) for v in pe['tareas'].values())==3,'programacion de Ana compartida sin finalizar')
+    s3=q.evaluate("JSON.parse(JSON.stringify(__D))")
+    q=pag(R2,s3); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+    q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(1500)
+    q.evaluate("async()=>{window.html2pdf=()=>({set(){return this},from(){return this},toPdf(){return this},get:async()=>({save(){}})}); await __t.generateActa();}")
+    q.wait_for_timeout(500)
+    ac=sorted(db(q,'actas/sin/historial/'),key=lambda a:a.get('timestamp',''))[-1]
+    ln=[(t['text'],t.get('responsable')) for c in ac['contractors'] for t in c['tasks']]
+    ok(len(ln)==4 and ('Nueva Ana',R1) in ln and ('Piso 2',R2) in ln,'acta de Beto une lo de Ana sin duplicar: '+str(ln))
+    pe=q.evaluate("__D['estadoEjecucion/sin'].programacionPendiente")
+    ok('consumidaEl' in pe.get('reg1@x_co',{}) and 'reg2@x_co' not in pe,'pendiente de Ana marcado como unido')
+    r=q.evaluate("""async()=>{__t.qtt.set(2,[{text:'vieja',qty:'1',unit:'m2'}]); localStorage.setItem('pac_borrador_programacion_reg1@x.co_sin',JSON.stringify({guardadoEl:'2000-01-01',tareas:{}}));
+      const s=__D['estadoEjecucion/sin'].programacionPendiente; s['reg2@x_co']={consumidaEl:'2099-01-01'}; await __t.reconciliarPendiente('sin'); return __t.qtt.size;}""")
+    ok(r==0,'al volver, el borrador ya unido no se recarga')
     ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
     b.close()
 '''

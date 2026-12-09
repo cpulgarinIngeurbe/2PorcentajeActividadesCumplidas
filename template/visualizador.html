@@ -10178,6 +10178,56 @@
       quickTasksByTask.forEach((v, k) => { tareas[k] = v; });
       localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: tareas }));
     } catch (e) { console.error('Error guardando borrador local de programacion:', e); }
+    clearTimeout(pendTimer);
+    if (pendListo === currentSlug) { const s = currentSlug; pendTimer = setTimeout(() => subirPendiente(s), 2000); }
+  }
+  // Programacion sin finalizar de cada registrador, compartida en
+  // estadoEjecucion/{slug}.programacionPendiente[correo]: quien finaliza la
+  // reunion une al acta la de los demas (aunque esten en otro equipo).
+  // Al unirla queda { consumidaEl } para que el borrador local de su dueno
+  // no la vuelva a cargar.
+  let pendTimer = null, pendListo = null;
+  const clavePend = c => String(c || 'sin-sesion').replace(/[.\/]/g, '_');
+  function subirPendiente(slug){
+    clearTimeout(pendTimer);
+    if (!slug || !dbFb || !SESION.correo || pendListo !== slug) return Promise.resolve();
+    const tareas = {};
+    if (slug === currentSlug) quickTasksByTask.forEach((v, k) => { if (v && v.length) tareas[k] = v; });
+    const valor = Object.keys(tareas).length
+      ? JSON.parse(JSON.stringify({ correo: SESION.correo, nombre: SESION.nombre || '', fecha: new Date().toISOString(), tareas }))
+      : firebase.firestore.FieldValue.delete();
+    return dbFb.doc('estadoEjecucion/' + slug).set({ programacionPendiente: { [clavePend(SESION.correo)]: valor } }, { merge: true })
+      .catch(e => console.error('Error guardando programacion pendiente:', e));
+  }
+  async function leerPendientes(slug){
+    try {
+      const snap = await dbFb.doc('estadoEjecucion/' + slug).get();
+      return (snap.exists && snap.data().programacionPendiente) || {};
+    } catch (e) { return {}; }
+  }
+  // Al abrir el proyecto: si otro registrador ya unio mi programacion a su
+  // acta, se descarta el borrador; si la de Firestore es mas reciente (otro
+  // equipo), se carga esa.
+  async function reconciliarPendiente(slug){
+    pendListo = null;
+    const e = (await leerPendientes(slug))[clavePend(SESION.correo)];
+    if (currentSlug !== slug) return;
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(claveBorradorLocal(slug)) || 'null'); } catch (x) {}
+    const fLocal = (local && local.guardadoEl) || '';
+    if (e && e.consumidaEl && fLocal <= e.consumidaEl) {
+      if (quickTasksByTask.size) {
+        quickTasksByTask.clear(); borrarBorradorLocal(slug);
+        mostrarToast('Tu programación ya quedó en el acta que finalizó otro registrador.');
+      }
+    } else if (e && e.tareas && fLocal < (e.fecha || '')) {
+      quickTasksByTask.clear();
+      Object.keys(e.tareas).forEach(id => { const n = parseInt(id, 10); if (taskById.has(n)) quickTasksByTask.set(n, e.tareas[id]); });
+      if (quickTasksByTask.size) mostrarToast('Se recuperó tu programación sin finalizar (' + quickTasksByTask.size + ' actividad(es)).');
+    }
+    pendListo = slug;
+    try { renderBody(); } catch (x) {}
+    updateActaButton();
   }
   function cargarBorradorLocal(slug){
     try {
@@ -10410,6 +10460,7 @@
       }
 
       loadProject(tasks, label, slug, fuenteCronograma);
+      await reconciliarPendiente(slug);
       // Al reabrir un acta, loadProject limpia la marca de "programadas de
       // la semana anterior" (se resetea para cualquier carga de proyecto);
       // se vuelve a aplicar aqui con la ultima calificacion guardada, para
@@ -10633,7 +10684,8 @@
   document.getElementById('btn-cerrar-sesion').addEventListener('click', async () => {
     if (quickTasksByTask.size) {
       guardarBorradorLocal();
-      const ok = await mostrarConfirmacion('La reunión no se ha finalizado. Lo programado queda guardado en este navegador y lo recuperas al volver a entrar con tu cuenta. ¿Cerrar sesión?', 'Cerrar sesión', { aceptar: 'Cerrar sesión' });
+      await subirPendiente(currentSlug);
+      const ok = await mostrarConfirmacion('La reunión no se ha finalizado. Lo programado queda guardado: se une al acta cuando otro registrador finalice la reunión, o lo recuperas al volver a entrar con tu cuenta. ¿Cerrar sesión?', 'Cerrar sesión', { aceptar: 'Cerrar sesión' });
       if (!ok) return;
     }
     openProjectSelect();
@@ -10932,7 +10984,29 @@
     // Lo de otros registradores en la acta de esta semana (sin calificar)
     const actaBase = actaReabierta || await ultimaActaSinCalificar(currentSlug);
     const idPorWbsActa = new Map(raw.map(r => [r.wbs, r]));
+    // Programacion sin finalizar de otros registradores (cerraron sesion)
+    clearTimeout(pendTimer);
+    const pendTodos = await leerPendientes(currentSlug);
+    const pendientes = Object.keys(pendTodos).filter(k => k !== clavePend(SESION.correo) && pendTodos[k] && pendTodos[k].tareas);
+    const firmaAjena = t => [t.wbs || '', t.text, String(t.qty ?? ''), t.unit || '', t.contractor || ''].join('|');
+    const yaPend = [];
+    pendientes.forEach(k => { const p = pendTodos[k]; Object.keys(p.tareas).forEach(id => {
+      const taskId = parseInt(id, 10), task = taskById.get(taskId);
+      if (!task) return;
+      (p.tareas[id] || []).forEach(t0 => {
+        const t = { ...t0, responsable: t0.responsable || p.correo, responsableNombre: t0.responsableNombre || p.nombre || '' };
+        const contractor = t.contractor || 'Sin contratista';
+        if (!grouped.has(contractor)) grouped.set(contractor, []);
+        const linea = { activity: task.name, wbs: task.wbs || null, manualId: actividadManualIdPorTaskId.get(taskId) || null,
+          orden: taskOrderIndex.has(taskId) ? taskOrderIndex.get(taskId) : 999999,
+          fecha: task.start || '', capitulo: rutaCapitulosSinRaiz(task), ...t };
+        grouped.get(contractor).push(linea);
+        yaPend.push(firmaAjena(linea));
+      });
+    }); });
     lineasAjenasDe(actaBase, !!actaReabierta).forEach(t => {
+      const k = yaPend.indexOf(firmaAjena(t));
+      if (k >= 0) { yaPend.splice(k, 1); return; }
       const contractor = t.contractor || 'Sin contratista';
       const task = t.wbs ? idPorWbsActa.get(t.wbs) : null;
       if (!grouped.has(contractor)) grouped.set(contractor, []);
@@ -11052,6 +11126,12 @@
       await enviarActaPorCorreo(currentSlug, currentProjectName + ' · ' + reg.nombre, actaDate, html2, reg.correo);
     }
     actaReabierta = null;
+    // La programacion pendiente de los demas ya quedo en esta acta
+    try {
+      const ahora = new Date().toISOString(), cambios = { [clavePend(SESION.correo)]: firebase.firestore.FieldValue.delete() };
+      pendientes.forEach(k => { cambios[k] = { consumidaEl: ahora }; });
+      await dbFb.doc('estadoEjecucion/' + currentSlug).set({ programacionPendiente: cambios }, { merge: true });
+    } catch (e) { console.error('Error cerrando programacion pendiente:', e); }
     // Varias lineas (de distintos contratistas) pueden programar la misma
     // actividad manual en la misma semana; se suman antes de guardar.
     const programadoPorManualId = new Map();
@@ -11199,6 +11279,7 @@
     quickTaskRowId = null;
     quickTaskDraftRows = [];
     quickTasksByTask.clear();
+    pendListo = null;
     cargarBorradorLocal(slug);
     onlyProgrammed = false;
     groupByContractor = false;
@@ -12632,6 +12713,7 @@
       }
 
       loadProject(tasks, label, slug, fuenteCronograma);
+      await reconciliarPendiente(slug);
       if (justFinishedRatings) applyPrevWeekHighlight(justFinishedRatings);
       else if (prevWeekRatings) applyPrevWeekHighlight(prevWeekRatings);
       projectStatus.textContent = '';

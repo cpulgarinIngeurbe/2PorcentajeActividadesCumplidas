@@ -13,6 +13,8 @@
 - Al entrar a un proyecto con el acta sin calificar se pregunta si reabrirla o calificar.
 - Al reabrir, cada registrador ve y edita solo sus tareas (el administrador, todas); las de los demás
   se conservan y se unen solas al acta al finalizar.
+- Lo programado sin finalizar (al cerrar sesión) se comparte en Firestore y se une al acta de quien
+  finalice la reunión, aunque sea en otro equipo; al volver, ese borrador ya no se recarga.
 - Cada registrador califica sus tareas; el avance semanal lo da el último que falte (si faltan otros,
   alerta con sus nombres). El PAC guarda además el PAC de cada registrador.
 - Botón "Cerrar sesión" junto a "Finalizar reunión": sale sin finalizar; lo programado queda en el

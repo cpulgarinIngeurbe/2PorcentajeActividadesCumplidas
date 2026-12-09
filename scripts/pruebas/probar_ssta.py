@@ -12,14 +12,15 @@ html=html[:k]+"window.__t={showComplianceModal,computePacSummary,construirHtmlAc
 MOCK=r'''
 (()=>{const D=window.__D=JSON.parse(sessionStorage.__D||'null')||SEED; const save=()=>sessionStorage.__D=JSON.stringify(D);
 const clone=x=>JSON.parse(JSON.stringify(x)); const chk=o=>{const w=x=>{if(x===undefined)throw Error('undefined en Firestore');if(x&&typeof x==='object')Object.values(x).forEach(w)};w(o)};
+const mg=(a,b)=>{for(const k in b){const v=b[k];if(v==='__DEL__')delete a[k];else if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))mg(a[k],v);else a[k]=v}return a};
 const ds=(p)=>({id:p.split('/').pop(),exists:p in D,ref:doc(p),data:()=>p in D?clone(D[p]):undefined});
-function doc(p){return{path:p,id:p.split('/').pop(),get:async()=>ds(p),set:async(v,o)=>{chk(v);D[p]=o&&o.merge?Object.assign(D[p]||{},clone(v)):clone(v);save()},update:async v=>{Object.assign(D[p],v);save()},delete:async()=>{delete D[p];save()},onSnapshot:()=>()=>{},collection:c=>col(p+'/'+c)}}
+function doc(p){return{path:p,id:p.split('/').pop(),get:async()=>ds(p),set:async(v,o)=>{chk(v);D[p]=o&&o.merge?mg(D[p]||{},clone(v)):o&&o.mergeFields?Object.assign(D[p]||{},clone(v)):clone(v);save()},update:async v=>{Object.assign(D[p],v);save()},delete:async()=>{delete D[p];save()},onSnapshot:()=>()=>{},collection:c=>col(p+'/'+c)}}
 function col(p){const q=(f,o,l)=>({orderBy:(k,d)=>q(f,[k,d],l),limit:n=>q(f,o,n),where:(k,_,v)=>q([...f,[k,v]],o,l),onSnapshot:()=>()=>{},doc:i=>doc(p+'/'+i),
  get:async()=>{if(window.__falla&&p.includes(window.__falla))throw Error('sin conexion');let ks=Object.keys(D).filter(x=>x.startsWith(p+'/')&&!x.slice(p.length+1).includes('/')&&f.every(([a,b])=>D[x][a]===b));if(o)ks.sort((a,b)=>String(D[a][o[0]]).localeCompare(String(D[b][o[0]]))*(o[1]==='desc'?-1:1));if(l)ks=ks.slice(0,l);const docs=ks.map(ds);return{docs,size:docs.length,empty:!docs.length,forEach:g=>docs.forEach(g)}},
  add:async v=>{chk(v);const i='x'+Math.random().toString(36).slice(2);D[p+'/'+i]=clone(v);save();return doc(p+'/'+i)}});return q([],null,null)}
 const db={doc,collection:col,batch:()=>{const ops=[];return{set:(r,v,o)=>ops.push(()=>r.set(v,o)),delete:r=>ops.push(()=>r.delete()),update:(r,v)=>ops.push(()=>r.update(v)),commit:async()=>{for(const f of ops)await f()}}}};
 const user={email:USER,emailVerified:true}; const auth={currentUser:user,setPersistence:async()=>{},signOut:async()=>{},onAuthStateChanged:f=>setTimeout(()=>f(user),0)};
-const A=()=>auth;A.Auth={Persistence:{SESSION:'s'}};const F=()=>db;F.FieldValue={increment:n=>n,serverTimestamp:()=>0,delete:()=>null};
+const A=()=>auth;A.Auth={Persistence:{SESSION:'s'}};const F=()=>db;F.FieldValue={increment:n=>n,serverTimestamp:()=>0,delete:()=>'__DEL__'};
 window.firebase={initializeApp(){},auth:A,firestore:F};})();'''
 T='2026-12-01T10:00:00Z'
 acta={'timestamp':T,'actaDate':'1 de diciembre de 2026','project':'Con SSTA','contractors':[
