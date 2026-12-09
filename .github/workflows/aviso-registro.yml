@@ -1,0 +1,52 @@
+name: Aviso de registro pendiente
+
+# La app lo dispara cuando alguien crea su contraseña, valida su correo y aun
+# no tiene acceso: se avisa al administrador para que lo habilite en Accesos.
+# El destino es fijo (no viene del aviso) para que no sirva para mandar
+# correos a terceros.
+on:
+  repository_dispatch:
+    types: [aviso_registro]
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -q requests
+      - name: Enviar aviso (Microsoft Graph)
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          DESTINO: cpulgarin@construccion.com.co
+        shell: python
+        run: |
+          import html, json, os, re, requests
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
+              p = json.load(f).get('client_payload') or {}
+          correo = str(p.get('correo') or '').strip().lower()
+          if not re.fullmatch(r'[^@\s<>"]{1,64}@[^@\s<>"]{1,190}', correo):
+              raise SystemExit('[!] Correo invalido en el aviso: no se envia.')
+          fecha = html.escape(str(p.get('fecha') or '')[:40])
+          app = str(p.get('app') or '')
+          app = app if app.startswith('https://cpulgariningeurbe.github.io/') else 'https://cpulgariningeurbe.github.io/2PorcentajeActividadesCumplidas/'
+          cuerpo = ('<div style="font-family:Segoe UI,Arial,sans-serif;color:#1c1d18;">'
+                    '<h2 style="font-size:17px;margin:0 0 8px;">Nuevo usuario por validar en PAC</h2>'
+                    f'<p style="font-size:13px;margin:0 0 6px;"><b>{html.escape(correo)}</b> creó su contraseña y validó su correo ({fecha}), pero aún no tiene acceso.</p>'
+                    '<p style="font-size:13px;margin:0 0 10px;">Para habilitarlo: en PAC, menú de usuario &gt; <b>Accesos</b>: agregar el correo, elegir rol y entornos, y marcarlo activo.</p>'
+                    f'<p style="font-size:13px;margin:0;"><a href="{html.escape(app)}">Abrir PAC</a></p>'
+                    '<p style="font-size:11px;color:#8e8d85;margin-top:16px;">Aviso automático del PAC Ingeurbe.</p></div>')
+          tok = requests.post(f"https://login.microsoftonline.com/{os.environ['TENANT_ID']}/oauth2/v2.0/token", data={
+              'grant_type': 'client_credentials', 'client_id': os.environ['CLIENT_ID'], 'client_secret': os.environ['CLIENT_SECRET'],
+              'scope': 'https://graph.microsoft.com/.default'})
+          tok.raise_for_status()
+          r = requests.post(f"https://graph.microsoft.com/v1.0/users/{os.environ['MAIL_FROM']}/sendMail",
+                            headers={'Authorization': 'Bearer ' + tok.json()['access_token']},
+                            json={'message': {'subject': f'PAC: nuevo usuario por validar - {correo}',
+                                              'body': {'contentType': 'HTML', 'content': cuerpo},
+                                              'toRecipients': [{'emailAddress': {'address': os.environ['DESTINO']}}]},
+                                  'saveToSentItems': True})
+          if r.status_code not in (200, 202):
+              raise SystemExit(f'[!] Error al enviar: {r.status_code} {r.text}')
+          print('[+] Aviso enviado')

@@ -734,6 +734,12 @@
     transition:transform .15s ease, box-shadow .15s ease;
   }
   .project-card:hover .pc-icon-fallback{transform:translateY(-4px); box-shadow:0 14px 30px rgba(117,139,41,.3);}
+  .project-card{position:relative;}
+  .project-card .pc-cargues{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96); width:max-content; max-width:92%;
+    background:rgba(28,29,24,.92); color:#fff; font-size:11.5px; line-height:1.55; text-align:left; padding:9px 12px; border-radius:10px;
+    box-shadow:0 8px 22px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; z-index:2;}
+  .project-card .pc-cargues b{color:#c5dd5a; font-weight:600;}
+  .project-card:hover .pc-cargues, .project-card:focus-visible .pc-cargues{opacity:1; transform:translate(-50%,-50%) scale(1);}
   .project-card .pc-meta{font-size:11px; color:#8e8d85; text-align:center;}
   #project-select-empty{padding:24px; text-align:center; color:#8e8d85; font-size:12.5px;}
   #btn-change-project{
@@ -2212,10 +2218,27 @@
     $('au-salir').addEventListener('click', () => authFb.signOut());
   }
 
+  // Correo ya validado pero sin acceso activo: se avisa una vez (por
+  // navegador) al administrador para que lo habilite en Accesos.
+  async function avisarRegistroPendiente(correo){
+    const clave = 'pac-aviso-registro:' + correo;
+    if (!window.GITHUB_TOKEN || localStorage.getItem(clave)) return false;
+    try {
+      const resp = await fetch('https://api.github.com/repos/cpulgarinIngeurbe/2PorcentajeActividadesCumplidas/dispatches', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + window.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_type: 'aviso_registro', client_payload: { correo: correo, fecha: new Date().toLocaleString('es-CO'), app: location.origin + location.pathname } })
+      });
+      if (resp.ok) { localStorage.setItem(clave, new Date().toISOString()); return true; }
+      console.warn('No se pudo avisar el registro:', resp.status);
+    } catch (e) { console.warn('No se pudo avisar el registro:', e); }
+    return false;
+  }
   function pantallaSinAcceso(correo){
+    avisarRegistroPendiente(correo);
     pantallaAuth(authLogo +
       '<h2>Sin acceso</h2>' +
-      '<p class="sub">No tienes acceso a PAC, pídelo al administrador.<br><small>' + escapeHtml(correo) + '</small></p>' +
+      '<p class="sub">No tienes acceso a PAC: ya se avisó al administrador para que lo habilite.<br><small>' + escapeHtml(correo) + '</small></p>' +
       '<button class="ghost-link-btn" id="au-salir">Salir</button>');
     document.getElementById('au-salir').addEventListener('click', () => authFb.signOut());
   }
@@ -2316,6 +2339,16 @@
   // De paso recoge los logos subidos junto con el cronograma (opcional,
   // via el mismo .bat), guardados como base64 en el propio documento.
   let LOGOS_DESDE_FIRESTORE = {};
+  // Fecha de cargue al PAC y de la version de ACC de cada cronograma, para
+  // mostrarlas al pasar el mouse por la tarjeta del proyecto
+  const CARGUES_PROYECTO = {};
+  function htmlCarguesProyecto(slug){
+    const m = CARGUES_PROYECTO[slug];
+    if (!m) return '';
+    const [a, mes, d] = String(m.fechaAcc || '').split('-');
+    return '<span class="pc-cargues"><b>Fecha PAC:</b> ' + (m.generatedAt ? escapeHtml(new Date(m.generatedAt).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) : '—') +
+      '<br><b>Sincronización ACC:</b> ' + (m.fechaAcc ? escapeHtml(d + '/' + mes + '/' + a + (m.versionAcc ? ' (' + m.versionAcc + ')' : '')) : 'Sin sincronizar') + '</span>';
+  }
   async function fusionarProyectosDesdeCronogramas(){
     if (!dbFb) return;
     try {
@@ -2324,6 +2357,7 @@
       let agregados = false, logosNuevos = false;
       snap.docs.forEach(d => {
         const data = d.data();
+        CARGUES_PROYECTO[d.id] = { generatedAt: data.generatedAt || null, fechaAcc: data.fechaAcc || null, versionAcc: data.versionAcc || null };
         if (data.logoBase64 && data.logoContentType && !LOGOS_DESDE_FIRESTORE[d.id]) {
           LOGOS_DESDE_FIRESTORE[d.id] = 'data:' + data.logoContentType + ';base64,' + data.logoBase64;
           logosNuevos = true;
@@ -2333,7 +2367,7 @@
         slugsConocidos.add(d.id);
         agregados = true;
       });
-      if (agregados || logosNuevos) buildProjectGrid(currentManifest);
+      buildProjectGrid(currentManifest); // tambien para las fechas de cargue
     } catch (e) {
       console.error('Error fusionando proyectos desde Firestore:', e);
     }
@@ -7240,7 +7274,8 @@
   // del cronograma: cada contratista puede reportar su parte por separado.
   function renderManualActivityEditor(act, taskId){
     const lineas = manualActivityEditState.get(taskId);
-    const contractorOptions = (currentContractors || []).map(c => '<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
+    const extra = lineas.map(d => d.contractor).filter(c => c && !esResponsableAdministrativo(c) && !(currentContractors || []).includes(c));
+    const contractorOptions = Array.from(new Set((currentContractors || []).concat(extra))).map(c => '<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
     const adminOptions = (ADMIN_TEAM_LISTS[currentSlug] || []).map(n => '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join('');
     const filas = lineas.map((d, i) => {
       const esAdmin = esResponsableAdministrativo(d.contractor);
@@ -8688,10 +8723,13 @@
 
   function renderQtLine(i){
     const d = quickTaskDraftRows[i];
-    const unitOptions = QUICK_TASK_UNITS.map(u =>
-      '<option value="'+u+'"'+(d.unit === u ? ' selected' : '')+'>'+u+'</option>'
+    // Lo que ya trae la linea (p. ej. de un acta reabierta) siempre es una
+    // opcion, aunque ya no este en la lista: asi no se pierde al editar.
+    const conActual = (lista, v) => (v && !lista.includes(v)) ? lista.concat([v]) : lista;
+    const unitOptions = conActual(QUICK_TASK_UNITS, d.unit).map(u =>
+      '<option value="'+escapeHtml(u)+'"'+(d.unit === u ? ' selected' : '')+'>'+escapeHtml(u)+'</option>'
     ).join('');
-    const contractorOptions = currentContractors.map(c =>
+    const contractorOptions = conActual(currentContractors, esResponsableAdministrativo(d.contractor) ? '' : d.contractor).map(c =>
       '<option value="'+escapeHtml(c)+'"'+(d.contractor === c ? ' selected' : '')+'>'+escapeHtml(c)+'</option>'
     ).join('');
     const esAdmin = esResponsableAdministrativo(d.contractor);
@@ -8761,11 +8799,6 @@
     const lista = (quickTasksByTask.get(taskId) || []).slice();
     const t = lista[idx];
     if (!t) return;
-    const nBIM = (t.elementosBIM || []).length;
-    const aviso = '¿Eliminar la tarea "' + (t.text || '(sin descripción)') + '"?' +
-      (nBIM ? '\n\nSus ' + nBIM + ' elemento(s) del modelo BIM volverán a quedar pendientes.' : '') +
-      '\n\nSi la programación ya estaba guardada, el cambio queda al volver a guardar el acta.';
-    if (!confirm(aviso)) return;
     lista.splice(idx, 1);
     if (lista.length) quickTasksByTask.set(taskId, lista); else quickTasksByTask.delete(taskId);
     updateActaButton();
@@ -10231,6 +10264,9 @@
       }
 
       showProjectLoading('Cargando ' + label + '...');
+      // La lista de contratistas del proyecto debe estar cargada antes de
+      // loadProject; si no, el editor los muestra en blanco y se pierden.
+      if (!configFirestoreCargada) await cargarConfiguracionDesdeFirestore();
       const cronogramaFs = dbFb ? await cargarCronogramaDesdeFirestore(slug) : null;
       let tasks = cronogramaFs ? cronogramaFs.tasks : null;
       const fuenteCronograma = cronogramaFs ? { generatedAt: cronogramaFs.generatedAt, subidoPor: cronogramaFs.subidoPor, fechaCorte: cronogramaFs.fechaCorte, fechaAcc: cronogramaFs.fechaAcc, versionAcc: cronogramaFs.versionAcc } : null;
@@ -12407,7 +12443,7 @@
         : '<div class="pc-icon-fallback">'+escapeHtml((p.label || '?').charAt(0).toUpperCase())+'</div>';
       return (
         '<button type="button" class="project-card" data-slug="'+p.slug+'" data-label="'+escapeHtml(p.label)+'">' +
-          visual +
+          visual + htmlCarguesProyecto(p.slug) +
           '<span class="pc-meta">'+p.taskCount+' tareas · '+(p.start || '')+' — '+(p.finish || '')+'</span>' +
         '</button>'
       );

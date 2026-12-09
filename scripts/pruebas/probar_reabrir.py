@@ -1,0 +1,47 @@
+"""Prueba con la base simulada de probar_ssta.py: reabrir acta sin perder
+contratistas (aunque ya no esten en la lista), eliminar tarea sin
+confirmacion, fechas PAC/ACC al pasar por la tarjeta del proyecto y aviso de
+registro pendiente. Uso: python scripts/pruebas/probar_reabrir.py"""
+import os, json
+base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
+base = base[:base.index('    # --- formulario')]
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto")
+ACTA = "dict(acta,contractors=[{'name':'ALFA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje A','qty':'5','unit':'m3'}]}," \
+       "{'name':'GAMMA RETIRADO','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje C','qty':'2','unit':'m3'}]}," \
+       "{'name':'BETA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje B','qty':'3','unit':'m3','contractor':'BETA SAS'}]}])"
+base = base.replace("'actas/con/historial/a':acta,'actas/sin/historial/a':acta}",
+    "'actas/sin/historial/a':" + ACTA + ",'config/contractors':{'sin':['ALFA SAS','BETA SAS']}}\n"
+    "seed['cronogramasGenerales/sin'].update({'generatedAt':'2026-12-05T15:30:00Z','fechaAcc':'2026-12-04','versionAcc':'v7'})")
+T = [{'id': 1, 'name': 'Estructura', 'level': 0, 'wbs': '1', 'summary': True, 'pct': 0},
+     {'id': 2, 'name': 'Excavación', 'level': 1, 'wbs': '1.1', 'pct': 10, 'start': '2026-12-01', 'finish': '2026-12-20'}]
+base = base.replace("            if u.startswith('http://app.test/') :",
+    "            if 'api.github.com' in u: avisos.append(route.request.post_data or ''); return route.fulfill(status=204,body='')\n"
+    "            if u.split('?')[0].endswith('/data/sin.json'): return route.fulfill(body=" + repr(json.dumps(T)) + ",content_type='application/json')\n"
+    "            if u.startswith('http://app.test/') :")
+base = base.replace("errs=[]", "errs=[]; avisos=[]", 1)
+prueba = r'''
+    pg=pag('admin@x.co',seed); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().con")
+    pg.wait_for_selector('.project-card[data-slug="sin"] .pc-cargues',state='attached')
+    txt=pg.locator('.project-card[data-slug="sin"] .pc-cargues').text_content()
+    ok('Fecha PAC' in txt and '04/12/2026 (v7)' in txt,'tarjeta: fecha PAC y sincronizacion ACC: '+txt)
+    ok('Sin sincronizar' in pg.locator('.project-card[data-slug="con"] .pc-cargues').text_content(),'tarjeta sin ACC: Sin sincronizar')
+    pg.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove())")
+    try: pg.hover('.project-card[data-slug="sin"]',timeout=3000); pg.wait_for_timeout(300); pg.locator('.project-card[data-slug="sin"]').screenshot(path=SP+'/tarjeta.png')
+    except Exception as e: print('sin captura de tarjeta:',str(e)[:80])
+    pg.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); pg.wait_for_selector('.manual-activities',state='attached'); pg.wait_for_timeout(800)
+    pg.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'))")
+    pg.check('#filter-programmed'); pg.wait_for_timeout(300)
+    pg.click('[data-edit-programmed-task]'); pg.wait_for_timeout(400)
+    v=pg.evaluate("[...document.querySelectorAll('select.qt-contractor')].map(s=>s.value)")
+    ok(v[:3]==['ALFA SAS','GAMMA RETIRADO','BETA SAS'],'reabrir: conserva contratistas, incluso uno fuera de la lista: '+str(v))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    n=pg.locator('.qt-summary-line').count(); pg.locator('[data-del-programmed-task]').first.click(); pg.wait_for_timeout(300)
+    ok(pg.locator('.qt-summary-line').count()==n-1 and not any(e.startswith('alert') for e in errs),'eliminar: sin confirmacion')
+    q=pag('nuevo@x.co',seed); q.add_init_script("window.GITHUB_TOKEN='t'"); q.goto('http://app.test/'); q.wait_for_timeout(2500)
+    ok(len(avisos)==1 and 'aviso_registro' in avisos[0] and 'nuevo@x.co' in avisos[0],'registro sin acceso: avisa al administrador')
+    q.reload(); q.wait_for_timeout(2500)
+    ok(len(avisos)==1,'el aviso no se repite en el mismo navegador')
+    ok(not errs,'sin errores: '+str(errs))
+    b.close()
+'''
+exec(compile(base + prueba, 'probar_reabrir', 'exec'))

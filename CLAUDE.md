@@ -30,7 +30,7 @@ Un clic descarga la última versión de las programaciones de construcción desd
 
 ## Comandos
 - Revisar sintaxis del HTML: `bash scripts/publicar.sh --revisar`
-- Probar app con datos simulados: `python scripts/pruebas/probar_ssta.py` (reutilizar su base simulada). Reuniones: `probar_reuniones.py`. Complementarias: `probar_complementarias.py` (abre un proyecto simulado).
+- Probar app con datos simulados: `python scripts/pruebas/probar_ssta.py` (reutilizar su base simulada). Reuniones: `probar_reuniones.py`. Complementarias: `probar_complementarias.py` (abre un proyecto simulado). Reabrir acta, eliminar, tarjetas y aviso de registro: `probar_reabrir.py`.
 - Probar extensión: `python scripts/pruebas/probar_extension.py --rapido` (ACC simulado; sin `--rapido` incluye ACC real sin sesión) y `node scripts/pruebas/probar_fondo.mjs` (pestaña oculta real, Chromium de Playwright).
 - Publicar a producción: `bash scripts/publicar.sh "mensaje"` (antes, anotar en `CHANGELOG.md`). Tag: `bash scripts/publicar.sh --tag` (sobre main).
 
