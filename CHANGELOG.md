@@ -4,6 +4,12 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-09 (hora Colombia) - Reabrir acta y PrePAC con BIM
+
+- Reabrir un acta ya no duplica las tareas cuando había un borrador local de una reapertura anterior.
+- En una tarea creada por PrePAC con elementos BIM vinculados, el visor del modelo elige los
+  elementos de esa misma tarea (cantidad = unidades seleccionadas) en vez de crear otra.
+
 ## 2026-12-09 (hora Colombia) - Imágenes del modelo en el acta
 
 - Las imágenes del modelo BIM del acta se generan con más resolución (según cuántas van) y

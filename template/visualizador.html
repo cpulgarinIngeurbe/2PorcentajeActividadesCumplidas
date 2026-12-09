@@ -8115,7 +8115,7 @@
       linea.text = task.name + (niveles.length ? ', ' + niveles.join(', ') : '');
       linea.qty = String(elegidos.length);
       linea.elementosBIM = elegidos.map(el => el.globalId);
-      if (!linea.unit) linea.unit = QUICK_TASK_UNITS.find(u => /^(und|unidad)/i.test(u)) || '';
+      if (!linea.unit || linea.unit === '%') linea.unit = QUICK_TASK_UNITS.find(u => /^(und|unidad)/i.test(u)) || '';
     }
     if (destino === quickTaskDraftRows.length - 1 && quickTaskLineHasContent(linea)) {
       quickTaskDraftRows.push(blankQuickTaskLine());
@@ -8978,7 +8978,9 @@
     // programando, prellenada con el contratista seleccionado para autocompletar.
     quickTaskDraftRows = existing ? existing.map(e => ({ ...e })) : [];
     // Si ya hay una linea programada sobre el modelo, el visor la edita
-    const lineaBIM = quickTaskDraftRows.findIndex(l => l.elementosBIM && l.elementosBIM.length);
+    // (o, si no hay, la creada por PrePAC: se le eligen elementos, no se crea otra)
+    let lineaBIM = quickTaskDraftRows.findIndex(l => l.elementosBIM && l.elementosBIM.length);
+    if (lineaBIM < 0) lineaBIM = quickTaskDraftRows.findIndex(l => l.prepac);
     quickTaskBIMTargetIndex = lineaBIM >= 0 ? lineaBIM : null;
     quickTaskDraftRows.push(blankQuickTaskLine());
     quickTaskPacTotalDraft = '';
@@ -10312,6 +10314,11 @@
       // se podran re-vincular; quedaran en "no encontradas".
       const idPorWbs = new Map(raw.map(r => [r.wbs, r.id]));
       let noEncontradas = 0;
+      // Si el borrador local ya trae lineas del acta (reabierta antes y no
+      // finalizada), no se duplican: cada linea del borrador cubre una del acta.
+      const clave = l => [l.text, String(l.qty ?? ''), l.unit || '', l.contractor || ''].join('|');
+      const previas = new Map();
+      quickTasksByTask.forEach((ls, id) => previas.set(id, ls.map(clave)));
       (acta.contractors || []).forEach(c => {
         (c.tasks || []).forEach(t => {
           const taskId = t.manualId ? actividadManualTaskIdPorId.get(t.manualId) : idPorWbs.get(t.wbs);
@@ -10320,7 +10327,10 @@
           // Las actas guardan el contratista en el grupo (c.name); las nuevas
           // tambien en cada tarea. Sin este respaldo se perdia al reabrir.
           const contr = t.contractor || (c.name && c.name !== 'Sin contratista' ? c.name : '');
-          existentes.push({ text: t.text, qty: t.qty, unit: t.unit, contractor: contr, aptos: t.aptos || [], elementosBIM: t.elementosBIM || [] });
+          const nueva = { text: t.text, qty: t.qty, unit: t.unit, contractor: contr, aptos: t.aptos || [], elementosBIM: t.elementosBIM || [] };
+          const ya = previas.get(taskId) || [], k = ya.indexOf(clave(nueva));
+          if (k >= 0) { ya.splice(k, 1); return; }
+          existentes.push(nueva);
           quickTasksByTask.set(taskId, existentes);
         });
       });

@@ -5,7 +5,7 @@ registro pendiente. Uso: python scripts/pruebas/probar_reabrir.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,crearFotografoBIM,cargarScriptThree")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,crearFotografoBIM,cargarScriptThree,openQuickTask,aplicarSeleccionBIMALinea,crearPrePac,tb:()=>taskById,qtEstado:()=>({rows:quickTaskDraftRows,idx:quickTaskBIMTargetIndex}),qtt:quickTasksByTask")
 ACTA = "dict(acta,contractors=[{'name':'ALFA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje A','qty':'5','unit':'m3'}]}," \
        "{'name':'GAMMA RETIRADO','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje C','qty':'2','unit':'m3'}]}," \
        "{'name':'BETA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje B','qty':'3','unit':'m3','contractor':'BETA SAS'}]}])"
@@ -35,8 +35,19 @@ prueba = r'''
     v=pg.evaluate("[...document.querySelectorAll('select.qt-contractor')].map(s=>s.value)")
     ok(v[:3]==['ALFA SAS','GAMMA RETIRADO','BETA SAS'],'reabrir: conserva contratistas, incluso uno fuera de la lista: '+str(v))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    cnt="[...__t.qtt.values()].reduce((a,l)=>a+l.length,0)"; n0=pg.evaluate(cnt)
+    pg.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); pg.wait_for_timeout(1500)
+    pg.evaluate("document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'))")
+    n1=pg.evaluate(cnt); ok(n0==3 and n1==3,'reabrir dos veces: no duplica tareas ('+str(n0)+' -> '+str(n1)+')')
+    pg.check('#filter-programmed'); pg.wait_for_timeout(300)
     n=pg.locator('.qt-summary-line').count(); pg.locator('[data-del-programmed-task]').first.click(); pg.wait_for_timeout(300)
     ok(pg.locator('.qt-summary-line').count()==n-1 and not any(e.startswith('alert') for e in errs),'eliminar: sin confirmacion')
+    r=pg.evaluate("""()=>{const t=[...__t.tb().values()].find(x=>x.wbs==='1.1'); __t.qtt.clear(); __t.crearPrePac('pr','2026-12-10',null); const pre=JSON.stringify(__t.qtt.get(t.id));
+      __t.openQuickTask(t.id); const e=__t.qtEstado(); const idx=e.idx;
+      __t.aplicarSeleccionBIMALinea(t, idx, [{globalId:'g1',nivel:'Piso 5'},{globalId:'g2',nivel:'Piso 5'}]);
+      const l=__t.qtEstado().rows; return {pre, idx, n:l.filter(x=>x.text).length, l0:l[0]};}""")
+    print(r)
+    l0=r['l0']; ok(r['idx']==0 and r['n']==1 and l0['qty']=='2' and l0['unit']!='%' and l0['elementosBIM']==['g1','g2'] and l0['prepac']=='pr','PrePAC + BIM: el visor elige elementos de la misma tarea, sin crear otra')
     q=pag('nuevo@x.co',seed); q.add_init_script("window.GITHUB_TOKEN='t'"); q.goto('http://app.test/'); q.wait_for_timeout(2500)
     ok(len(avisos)==1 and 'aviso_registro' in avisos[0] and 'nuevo@x.co' in avisos[0],'registro sin acceso: avisa al administrador')
     q.reload(); q.wait_for_timeout(2500)
