@@ -8,7 +8,8 @@
 
 - Reabrir un acta ya no duplica las tareas cuando había un borrador local de una reapertura anterior.
 - En una tarea creada por PrePAC con elementos BIM vinculados, el visor del modelo elige los
-  elementos de esa misma tarea (cantidad = unidades seleccionadas) en vez de crear otra.
+  elementos de esa misma tarea: el texto se conserva y del modelo salen cantidad y unidad; el
+  % teórico queda en la etiqueta PR/LB y vuelve si se quita la selección.
 
 ## 2026-12-09 (hora Colombia) - Imágenes del modelo en el acta
 
