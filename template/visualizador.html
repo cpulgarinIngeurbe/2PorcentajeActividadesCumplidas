@@ -7239,6 +7239,13 @@
       actividadManualTaskIdPorId.set(act.id, taskId);
       taskById.set(taskId, { id: taskId, name: act.nombre });
     });
+    // Lo programado en complementarias que venia del borrador
+    if (manualesEsperaSlug === slug && manualesEnEspera.size) {
+      manualesEnEspera.forEach((v, a) => { const id = actividadManualTaskIdPorId.get(a); if (id != null) quickTasksByTask.set(id, v); });
+      manualesEnEspera.clear();
+      try { renderBody(); } catch (x) {}
+      updateActaButton();
+    }
     renderManualActivitiesSection();
   }
 
@@ -10173,10 +10180,9 @@
   function guardarBorradorLocal(){
     if (!currentSlug) return;
     try {
-      if (quickTasksByTask.size === 0) { localStorage.removeItem(claveBorradorLocal(currentSlug)); return; }
-      const tareas = {};
-      quickTasksByTask.forEach((v, k) => { tareas[k] = v; });
-      localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: tareas }));
+      const tareas = tareasGuardables();
+      if (!Object.keys(tareas).length) { localStorage.removeItem(claveBorradorLocal(currentSlug)); }
+      else localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: tareas }));
     } catch (e) { console.error('Error guardando borrador local de programacion:', e); }
     clearTimeout(pendTimer);
     if (pendListo === currentSlug) { const s = currentSlug; pendTimer = setTimeout(() => subirPendiente(s), 2000); }
@@ -10187,12 +10193,40 @@
   // Al unirla queda { consumidaEl } para que el borrador local de su dueno
   // no la vuelva a cargar.
   let pendTimer = null, pendListo = null;
+  // Las complementarias tienen un id sintetico que cambia en cada carga: se
+  // guardan como 'm:<id de la actividad>' y, hasta que cargan las
+  // actividades, esperan en manualesEnEspera.
+  let manualesEnEspera = new Map(), manualesEsperaSlug = null;
+  function tareasGuardables(){
+    const o = {};
+    if (manualesEsperaSlug === currentSlug) manualesEnEspera.forEach((v, a) => { o['m:' + a] = v; });
+    quickTasksByTask.forEach((v, k) => { if (!v || !v.length) return; const m = actividadManualIdPorTaskId.get(k); o[m != null ? 'm:' + m : k] = v; });
+    return o;
+  }
+  function idDeClaveGuardada(k, slug){
+    if (String(k).startsWith('m:')) {
+      const id = actividadesManualesSlug === slug ? actividadManualTaskIdPorId.get(String(k).slice(2)) : null;
+      return id != null && taskById.has(id) ? id : null;
+    }
+    const n = parseInt(k, 10);
+    return n >= 0 && taskById.has(n) ? n : null;
+  }
+  function ponerTareasGuardadas(tareas, slug){
+    let n = 0;
+    Object.keys(tareas || {}).forEach(k => {
+      const v = tareas[k]; if (!Array.isArray(v) || !v.length) return;
+      const id = idDeClaveGuardada(k, slug);
+      if (id != null) { quickTasksByTask.set(id, v); n++; }
+      else if (String(k).startsWith('m:')) { manualesEsperaSlug = slug; manualesEnEspera.set(String(k).slice(2), v); n++; }
+    });
+    return n;
+  }
   const clavePend = c => String(c || 'sin-sesion').replace(/[.\/]/g, '_');
   function subirPendiente(slug){
     clearTimeout(pendTimer);
     if (!slug || !dbFb || !SESION.correo || pendListo !== slug) return Promise.resolve();
     const tareas = {};
-    if (slug === currentSlug) quickTasksByTask.forEach((v, k) => { if (v && v.length) tareas[k] = v; });
+    if (slug === currentSlug) Object.assign(tareas, tareasGuardables());
     const valor = Object.keys(tareas).length
       ? JSON.parse(JSON.stringify({ correo: SESION.correo, nombre: SESION.nombre || '', fecha: new Date().toISOString(), tareas }))
       : firebase.firestore.FieldValue.delete();
@@ -10216,17 +10250,17 @@
     try { local = JSON.parse(localStorage.getItem(claveBorradorLocal(slug)) || 'null'); } catch (x) {}
     const fLocal = (local && local.guardadoEl) || '';
     if (e && e.consumidaEl && fLocal <= e.consumidaEl) {
-      if (quickTasksByTask.size) {
-        quickTasksByTask.clear(); borrarBorradorLocal(slug);
+      if (quickTasksByTask.size || manualesEnEspera.size) {
+        quickTasksByTask.clear(); manualesEnEspera.clear(); borrarBorradorLocal(slug);
         mostrarToast('Tu programación ya quedó en el acta que finalizó otro registrador.');
       }
     } else if (e && e.tareas && fLocal < (e.fecha || '')) {
-      quickTasksByTask.clear();
-      Object.keys(e.tareas).forEach(id => { const n = parseInt(id, 10); if (taskById.has(n)) quickTasksByTask.set(n, e.tareas[id]); });
-      if (quickTasksByTask.size) mostrarToast('Se recuperó tu programación sin finalizar (' + quickTasksByTask.size + ' actividad(es)).');
+      quickTasksByTask.clear(); manualesEnEspera.clear();
+      const n = ponerTareasGuardadas(e.tareas, slug);
+      if (n) mostrarToast('Se recuperó tu programación sin finalizar (' + n + ' actividad(es)).');
     }
     pendListo = slug;
-    try { renderBody(); } catch (x) {}
+    try { renderBody(); renderManualActivitiesSection(); } catch (x) {}
     updateActaButton();
   }
   function cargarBorradorLocal(slug){
@@ -10242,15 +10276,9 @@
       if (!crudo) return;
       const datos = JSON.parse(crudo);
       const tareas = (datos && datos.tareas) || {};
-      let restauradas = 0;
-      Object.keys(tareas).forEach(taskIdStr => {
-        const taskId = parseInt(taskIdStr, 10);
-        // Si el cronograma cambio y esa tarea ya no existe, se descarta esa
-        // entrada en vez de dejarla huerfana.
-        if (!taskById.has(taskId)) return;
-        quickTasksByTask.set(taskId, tareas[taskIdStr]);
-        restauradas++;
-      });
+      // Si el cronograma cambio y esa tarea ya no existe, se descarta esa
+      // entrada en vez de dejarla huerfana.
+      const restauradas = ponerTareasGuardadas(tareas, slug);
       if (restauradas > 0) {
         mostrarToast('Se recuperó un borrador de programación sin guardar (' + restauradas + ' actividad(es)).');
       } else {
@@ -10991,7 +11019,7 @@
     const firmaAjena = t => [t.wbs || '', t.text, String(t.qty ?? ''), t.unit || '', t.contractor || ''].join('|');
     const yaPend = [];
     pendientes.forEach(k => { const p = pendTodos[k]; Object.keys(p.tareas).forEach(id => {
-      const taskId = parseInt(id, 10), task = taskById.get(taskId);
+      const taskId = idDeClaveGuardada(id, currentSlug), task = taskId != null ? taskById.get(taskId) : null;
       if (!task) return;
       (p.tareas[id] || []).forEach(t0 => {
         const t = { ...t0, responsable: t0.responsable || p.correo, responsableNombre: t0.responsableNombre || p.nombre || '' };
@@ -11279,7 +11307,7 @@
     quickTaskRowId = null;
     quickTaskDraftRows = [];
     quickTasksByTask.clear();
-    pendListo = null;
+    pendListo = null; manualesEnEspera = new Map(); manualesEsperaSlug = slug;
     cargarBorradorLocal(slug);
     onlyProgrammed = false;
     groupByContractor = false;

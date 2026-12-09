@@ -6,6 +6,9 @@
 
 ## 2026-12-09 (hora Colombia) - Actas por registrador
 
+- Corrección: lo programado en actividades complementarias se perdía al salir y volver a entrar
+  (se guardaba con un id temporal); ahora se guarda por la actividad.
+
 - Cada tarea queda con su responsable: quien la creó o la editó por última vez (iniciales en la tarea).
 - Al finalizar la reunión, cada registrador recibe por correo solo su acta (lo general + sus tareas);
   el consolidado va a los correos del proyecto y a la copia fija. El PDF local es el consolidado.

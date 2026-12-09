@@ -47,6 +47,13 @@ prueba = r'''
     pg.check('#filter-programmed'); pg.wait_for_timeout(300)
     ok(pg.inner_text('tr:has(.compl-tag) td.name').strip().startswith('C') and 'omplementaria' not in pg.inner_text('tr:has(.compl-tag)'),'en la tabla: logo C sin texto')
     pg.screenshot(path=SP+'/complementarias.png',full_page=True); print('captura:',SP+'/complementarias.png')
+    # Salir y volver a entrar: lo programado en la complementaria se recupera (borrador local y, sin el, Firestore)
+    pg.wait_for_timeout(2600)
+    for paso in ['borrador local','Firestore (otro equipo)']:
+        if paso.startswith('Firestore'): pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('pac_borrador')).forEach(k=>localStorage.removeItem(k))")
+        pg.reload(); pg.wait_for_function("window.__t && __t.FP().con")
+        pg.evaluate("__t.selectProject('sin','Sin SSTA')"); pg.wait_for_selector(card+' .manual-activity-programado',timeout=8000)
+        ok('100 m2' in pg.inner_text(card+' .manual-activity-programado'),'al volver a entrar se recupera la complementaria ('+paso+')')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
