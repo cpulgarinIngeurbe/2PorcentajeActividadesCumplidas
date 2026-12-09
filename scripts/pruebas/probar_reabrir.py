@@ -41,6 +41,15 @@ prueba = r'''
     ok(len(avisos)==1 and 'aviso_registro' in avisos[0] and 'nuevo@x.co' in avisos[0],'registro sin acceso: avisa al administrador')
     q.reload(); q.wait_for_timeout(2500)
     ok(len(avisos)==1,'el aviso no se repite en el mismo navegador')
+    IMG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    h=pg.evaluate("""img=>__t.construirHtmlActa({currentProjectName:'P',totalTasks:3,actaDate:'x',closureDate:'y',priorPacSummary:[],priorCalificacion:null,priorRatings:[],priorContractorsSorted:[],priorGrouped:new Map(),
+      contractors:['ALFA'],grouped:new Map([['ALFA',[{activity:'Muro Piso 5',text:'Eje A',qty:'1',unit:'un'},{activity:'Placa Piso 6',text:'Losa',qty:'1',unit:'un'},{activity:'Muro Piso 5',text:'Eje B',qty:'1',unit:'un'}]]]),
+      fotosBIM:[{contratista:'ALFA',actividad:'Muro Piso 5',n:110,img:img},{contratista:'ALFA',actividad:'Placa Piso 6',n:5,img:img}]})""",IMG)
+    import re as _re
+    filas=_re.findall(r'<td>(?:<span[^>]*>C</span>)?(Muro Piso 5|Placa Piso 6)</td>|data-bim-idx="(\d)"',h)
+    seq=[a or ('img'+b) for a,b in filas]
+    ok(seq==['Muro Piso 5','Placa Piso 6','img1','Muro Piso 5','img0'] and 'bim-fotos' not in h.split('Subtotal')[1][:400],'acta: cada imagen debajo de su actividad: '+str(seq))
+    q=b.new_page(); q.set_content(h); q.screenshot(path=SP+'/acta_bim.png',full_page=True)
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

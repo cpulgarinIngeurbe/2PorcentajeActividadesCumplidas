@@ -10496,6 +10496,9 @@
           .bim-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; page-break-inside: avoid; }
           .bim-foto { page-break-inside: avoid; }
           .bim-foto img { width: 100%; display: block; border-radius: 3px; }
+          .bim-fila { page-break-inside: avoid; }
+          .bim-fila td { padding: 4px 6px 8px !important; background: #fafaf6; }
+          .bim-fila .bim-foto { width: 62%; }
           .bim-foto p { font-size: 6px; color: #4a4a3d; margin-top: 2px; }
           .bim-nar { color: #f28c28; font-weight: 700; }
           .footer-info { background: #f6f7f2; padding: 8px 9px; border-radius: 4px; border-left: 2px solid #a2c617; margin-top: 20px; }
@@ -10644,7 +10647,15 @@
             <tbody>
       `;
 
-      tasks.forEach((t) => {
+      // Imagen del modelo debajo de su actividad (tras la ultima tarea de esa
+      // actividad del contratista), no aparte al final: asi no se pierde el foco
+      const fotosContr = fotosBIM.map((f, i) => ({ f, i })).filter(x => x.f.contratista === contractor);
+      const ultimaDe = new Map();
+      tasks.forEach((t, k) => ultimaDe.set(t.activity || '', k));
+      const fotoUsada = new Set();
+      const filaFoto = ({ f, i }) => '<!--bim-img-inicio--><tr class="bim-fila"><td colspan="4"><div class="bim-foto"><img data-bim-idx="' + i + '" src="' + f.img + '" alt="Modelo BIM">' +
+        '<p><b>' + escapeHtml(f.actividad || '') + '</b> · <span class="bim-nar">■</span> ' + f.n + ' elemento(s) programados esta semana</p></div></td></tr><!--bim-img-fin-->';
+      tasks.forEach((t, k) => {
         const capituloLine = t.capitulo ? `<div style="font-size: 7px; color: #9a998c; margin-top: 2px;">${escapeHtml(t.capitulo)}</div>` : '';
         html += `
           <tr>
@@ -10654,6 +10665,7 @@
             <td>${escapeHtml(t.unit || '—')}</td>
           </tr>
         `;
+        if (ultimaDe.get(t.activity || '') === k) fotosContr.filter(x => !fotoUsada.has(x.i) && (x.f.actividad || '') === (t.activity || '')).forEach(x => { fotoUsada.add(x.i); html += filaFoto(x); });
       });
 
       html += `
@@ -10663,7 +10675,7 @@
             <strong>Subtotal:</strong> ${tasks.length} ${tasks.length === 1 ? 'tarea' : 'tareas'}
           </div>
           ${(() => {
-            const fotos = fotosBIM.map((f, i) => ({ f, i })).filter(x => x.f.contratista === contractor);
+            const fotos = fotosContr.filter(x => !fotoUsada.has(x.i)); // las que no casaron con una actividad
             if (!fotos.length) return '';
             return '<!--bim-img-inicio--><div class="bim-fotos">' + fotos.map(({ f, i }) =>
               '<div class="bim-foto"><img data-bim-idx="' + i + '" src="' + f.img + '" alt="Modelo BIM">' +

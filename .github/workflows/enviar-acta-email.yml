@@ -91,7 +91,13 @@ jobs:
           nota = ('<p style="font-size:11px; color:#5a5a4a; margin:8px 0;">📎 Las imágenes del modelo BIM '
                   '(en naranja lo programado esta semana) van en el PDF adjunto.</p>')
           html_pdf = con_imagenes(html_body)
-          html_body = re.sub(r'<!--bim-img-inicio-->.*?<!--bim-img-fin-->', nota, html_body, flags=re.S)
+          # La imagen va como fila debajo de su actividad: en el correo queda
+          # una fila corta que remite al PDF
+          fila_nota = ('<tr><td colspan="4" style="font-size:10px; color:#5a5a4a;">📎 Imagen del modelo de esta '
+                       'actividad en el PDF adjunto</td></tr>')
+          html_body = re.sub(r'<!--bim-img-inicio-->.*?<!--bim-img-fin-->',
+                             lambda m: fila_nota if m.group(0)[len('<!--bim-img-inicio-->'):].lstrip().startswith('<tr') else nota,
+                             html_body, flags=re.S)
 
           # --- PDF del acta: mismo HTML del cuerpo, sin el saludo, impreso
           # con el Chrome que trae el runner. Si falla, el correo sale igual
