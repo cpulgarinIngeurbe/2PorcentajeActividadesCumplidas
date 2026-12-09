@@ -47,8 +47,9 @@ prueba = r'''
       __t.aplicarSeleccionBIMALinea(t, idx, [{globalId:'g1',nivel:'Piso 5'},{globalId:'g2',nivel:'Piso 5'}]);
       const l=__t.qtEstado().rows; const l0={...l[0]}; __t.aplicarSeleccionBIMALinea(t, idx, []); const vacio={...__t.qtEstado().rows[0]}; return {pre, idx, n:l.filter(x=>x.text).length, l0, vacio};}""")
     print(r)
-    l0=r['l0']; ok(r['idx']==0 and r['n']==1 and l0['qty']=='2' and l0['unit']!='%' and l0['elementosBIM']==['g1','g2'] and l0['prepac']=='pr' and l0['text']=='Excavación' and l0['prepacPct']=='50','PrePAC + BIM: misma tarea, texto intacto, cantidad y unidad del modelo')
-    v=r['vacio']; ok(v['text']=='Excavación' and v['qty']=='50' and v['unit']=='%' and not v['elementosBIM'],'PrePAC + BIM: sin seleccion vuelve al % teorico')
+    l0=r['l0']; v=r['vacio']
+    ok(r['idx']==0 and r['n']==1 and l0['text']=='Excavación' and l0['qty']=='50' and l0['unit']=='%' and l0['elementosBIM']==['g1','g2'] and l0['prepac']=='pr','PrePAC + BIM: misma tarea intacta (texto, % y unidad), solo se asocian los elementos')
+    ok(v['text']=='Excavación' and v['qty']=='50' and v['unit']=='%' and not v['elementosBIM'],'PrePAC + BIM: quitar la seleccion deja la tarea igual')
     q=pag('nuevo@x.co',seed); q.add_init_script("window.GITHUB_TOKEN='t'"); q.goto('http://app.test/'); q.wait_for_timeout(2500)
     ok(len(avisos)==1 and 'aviso_registro' in avisos[0] and 'nuevo@x.co' in avisos[0],'registro sin acceso: avisa al administrador')
     q.reload(); q.wait_for_timeout(2500)

@@ -8108,20 +8108,20 @@
     }
     quickTaskBIMTargetIndex = destino;
     const linea = quickTaskDraftRows[destino];
-    // Linea de PrePAC: el texto se conserva; del modelo salen cantidad y
-    // unidad. El % teorico queda en prepacPct (y vuelve si se quita la seleccion).
-    if (linea.prepac && linea.unit === '%') linea.prepacPct = linea.qty;
-    if (!elegidos.length && linea.prepac) {
-      linea.elementosBIM = [];
-      if (linea.prepacPct != null) { linea.qty = linea.prepacPct; linea.unit = '%'; }
-    } else if (!elegidos.length) {
+    // Linea de PrePAC: queda tal cual la genero PrePAC (texto, % y unidad);
+    // el visor solo le asocia los elementos del modelo.
+    if (linea.prepac) {
+      linea.elementosBIM = elegidos.map(el => el.globalId);
+      return;
+    }
+    if (!elegidos.length) {
       linea.text = ''; linea.qty = ''; linea.elementosBIM = [];
     } else {
       const niveles = nivelesDeElementosBIM(elegidos);
-      if (!linea.prepac) linea.text = task.name + (niveles.length ? ', ' + niveles.join(', ') : '');
+      linea.text = task.name + (niveles.length ? ', ' + niveles.join(', ') : '');
       linea.qty = String(elegidos.length);
       linea.elementosBIM = elegidos.map(el => el.globalId);
-      if (!linea.unit || linea.unit === '%') linea.unit = QUICK_TASK_UNITS.find(u => /^(und|unidad)/i.test(u)) || '';
+      if (!linea.unit) linea.unit = QUICK_TASK_UNITS.find(u => /^(und|unidad)/i.test(u)) || '';
     }
     if (destino === quickTaskDraftRows.length - 1 && quickTaskLineHasContent(linea)) {
       quickTaskDraftRows.push(blankQuickTaskLine());
@@ -8805,7 +8805,7 @@
       // Origen PrePAC: LB (linea base) o PR (proyeccion), con la fecha del % teorico
       const fPre = t.prepacFecha ? parseDate(t.prepacFecha) : null;
       const origen = t.prepac ? '<span class="prepac-tag prepac-' + (t.prepac === 'pr' ? 'pr' : 'lb') + '" title="Creada por PrePAC con fechas de ' +
-        (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') + (t.prepacPct != null ? ': ' + escapeHtml(t.prepacPct) + ' %' : '') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
+        (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
       return '<div class="qt-summary-line">' + origen + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
         (t.qty ? ' — ' + escapeHtml(t.qty) + (t.unit ? ' ' + escapeHtml(t.unit) : '') : '') +
         (t.contractor ? ' · ' + escapeHtml(t.contractor) : '') + '</span>' +
@@ -9012,7 +9012,7 @@
       }
       const filled = quickTaskDraftRows
         .filter(quickTaskLineHasContent)
-        .map(d => ({ text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], prepac: d.prepac || null, prepacFecha: d.prepacFecha || null, prepacPct: d.prepacPct ?? null }));
+        .map(d => ({ text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], prepac: d.prepac || null, prepacFecha: d.prepacFecha || null }));
       // Si se borraron todas las lineas, la actividad queda sin tareas
       if (filled.length) quickTasksByTask.set(quickTaskRowId, filled);
       else quickTasksByTask.delete(quickTaskRowId);

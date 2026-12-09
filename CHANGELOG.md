@@ -7,9 +7,8 @@
 ## 2026-12-09 (hora Colombia) - Reabrir acta y PrePAC con BIM
 
 - Reabrir un acta ya no duplica las tareas cuando había un borrador local de una reapertura anterior.
-- En una tarea creada por PrePAC con elementos BIM vinculados, el visor del modelo elige los
-  elementos de esa misma tarea: el texto se conserva y del modelo salen cantidad y unidad; el
-  % teórico queda en la etiqueta PR/LB y vuelve si se quita la selección.
+- En una tarea creada por PrePAC con elementos BIM vinculados, el visor del modelo solo le asocia
+  los elementos elegidos: la tarea queda igual (texto, % teórico y unidad) y no se crea otra.
 
 ## 2026-12-09 (hora Colombia) - Imágenes del modelo en el acta
 
