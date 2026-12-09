@@ -403,6 +403,7 @@
   #mpp-root tbody tr.quick-task-summary td{padding:8px 10px; white-space:normal;}
   #mpp-root .qt-summary{display:flex; flex-direction:column; gap:3px;}
   #mpp-root .qt-summary-line{font-size:12px; color:#4a4a3d; display:flex; align-items:center; gap:8px;}
+  #mpp-root .qt-resp{flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 4px; border-radius:11px; background:#e8ecf5; color:#2f4f8a; font-size:9.5px; font-weight:800; cursor:help;}
   #mpp-root .qt-summary-line{cursor:pointer; border-radius:6px;} #mpp-root .qt-summary-line:hover{background:#eef2dc;}
   #mpp-root .qt-del-btn{
     border:1px solid #e6c9c0; background:#fff; color:#b04a32; border-radius:6px; flex:0 0 auto;
@@ -5897,12 +5898,17 @@
           aptos: task.aptos || [], elementosBIM: task.elementosBIM || [], manualId: task.manualId || null,
           orden: (task.orden === undefined || task.orden === null) ? 999999 : task.orden,
           fecha: task.fecha || '',
+          responsable: task.responsable || null, responsableNombre: task.responsableNombre || null,
         });
       });
     });
 
     const draft = await fetchPreregistro(slug);
-    const draftRatings = (draft && Array.isArray(draft.ratings)) ? draft.ratings : [];
+    const draftRatings = (draft && draft.actaTimestamp === acta.timestamp && Array.isArray(draft.ratings)) ? draft.ratings : [];
+    // Cada registrador califica sus tareas (las sin responsable, cualquiera;
+    // el administrador, todas). El avance semanal lo da el ultimo que falte.
+    const esMia = idx => esAdministrador() || !rows[idx].responsable || rows[idx].responsable === SESION.correo;
+    const nMias = rows.filter((_, i) => esMia(i)).length;
     // Filas incumplidas con elementos del modelo: lo que SI se ejecuto
     // (globalIds), elegido en el visor. key de fila -> [globalId]
     const ejecutadosBIM = new Map();
@@ -5922,7 +5928,7 @@
       };
 
       function filasOrdenadas(){
-        return rows.map((row, idx) => ({ row, idx })).sort(ordenadores[ordenActual]);
+        return rows.map((row, idx) => ({ row, idx })).filter(x => esMia(x.idx)).sort(ordenadores[ordenActual]);
       }
 
       function renderTabla(){
@@ -5974,7 +5980,7 @@
         return html;
       }
 
-      const cabecera = `<p style="color:#8e8d85; font-size:11px; margin:0 0 14px;">Proyecto: <strong>${escapeHtml(acta.project)}</strong> — Acta del ${escapeHtml(acta.actaDate || '')} (${rows.length} tareas)${draft ? ' · <span style="color:#758b29; font-weight:600;">preregistro en curso</span>' : ''}</p>
+      const cabecera = `<p style="color:#8e8d85; font-size:11px; margin:0 0 14px;">Proyecto: <strong>${escapeHtml(acta.project)}</strong> — Acta del ${escapeHtml(acta.actaDate || '')} (${nMias < rows.length ? 'calificas tus ' + nMias + ' de ' + rows.length : rows.length} tareas)${draft ? ' · <span style="color:#758b29; font-weight:600;">preregistro en curso</span>' : ''}</p>
         <p id="rating-kbd-hint">Clic en una fila y usa el teclado: ↓ marca "Cumplió" y pasa a la siguiente (↑ solo retrocede) · ← marca "Cumplió" · → marca "No Cumplió" y muestra todas las causas · con "No Cumplió", escribe letras para filtrar la causa o usa Shift+↓ / Shift+↑ para recorrerlas · escribe un número para fijar la cantidad ejecutada · Enter guarda el preregistro, Enter dos veces seguidas da el avance semanal.</p>`;
       const exigeSSTA = funcionActiva(slug, 'ssta');
       ratingContent.innerHTML = cabecera + (exigeSSTA ? '<div class="rating-ssta" id="rating-ssta">🦺 Revisando la calificación SSTA…</div>' : '') + '<div class="rating-split"><div id="rating-tabla-wrap"></div><aside id="rating-validacion" class="rv-panel" style="display:none;"></aside></div>';
@@ -6062,6 +6068,8 @@
 
       function collectRatings(){
         return rows.map((row, idx) => {
+          // Tarea de otro registrador: lo que haya guardado en su parte
+          if (!esMia(idx)) return draftRatings[idx] || { contractor: row.contractor, activity: row.activity, wbs: row.wbs || null, text: row.text, qty: row.qty, qtyProgramada: row.qty != null ? row.qty : null, unit: row.unit, aptos: row.aptos || [], elementosBIM: row.elementosBIM || [], elementosEjecutadosBIM: [], manualId: row.manualId || null, cumplio: null, reason: null, observacion: null, validacion: null, responsable: row.responsable || null, responsableNombre: row.responsableNombre || null };
           const activeBtn = ratingContent.querySelector(`[data-key="rating-${idx}"].active`);
           const cumplio = activeBtn ? activeBtn.getAttribute('data-value') === 'true' : null;
           const reasonChip = ratingContent.querySelector(`.reason-chip[data-reason-key="rating-${idx}"].active`);
@@ -6086,13 +6094,15 @@
             cumplio: cumplio,
             reason: (cumplio === false && reasonChip) ? reasonChip.getAttribute('data-reason-value') : null,
             observacion: (cumplio === false && obsInput && obsInput.value.trim()) ? obsInput.value.trim() : null,
-            validacion: (cumplio === true && validaciones.has('rating-' + idx)) ? validaciones.get('rating-' + idx) : null
+            validacion: (cumplio === true && validaciones.has('rating-' + idx)) ? validaciones.get('rating-' + idx) : null,
+            responsable: row.responsable || null,
+            responsableNombre: row.responsableNombre || null
           };
         });
       }
 
       function updateFinalBtnState(){
-        const pending = collectRatings().filter(r => r.cumplio === null).length;
+        const pending = collectRatings().filter((r, i) => esMia(i) && r.cumplio === null).length;
         finalBtn.disabled = pending > 0;
         finalHint.textContent = pending > 0 ? `Faltan ${pending} tarea(s) por calificar para dar el avance semanal` : '';
       }
@@ -6318,7 +6328,7 @@
       tablaWrap.innerHTML = renderTabla();
       wireTabla();
       updateFinalBtnState();
-      rows.forEach((_, idx) => pintarBadgeValidacion('rating-' + idx));
+      rows.forEach((_, idx) => { if (esMia(idx)) pintarBadgeValidacion('rating-' + idx); });
 
       // Enter una vez = preregistro; Enter dos veces seguidas (dentro de
       // 350ms) = dar el avance semanal. El primer Enter se retrasa ese
@@ -6361,7 +6371,7 @@
           caja.querySelectorAll('[data-ssta-act]').forEach(b => b.addEventListener('click', async () => {
             b.disabled = true;
             if (b.getAttribute('data-ssta-act') === 'revisar') { revisarSSTA(); return; }
-            if (!await guardarPreregistroEnGitHub(slug, datosPreregistro())) { b.disabled = false; return; }
+            if (!await guardarParteCalificacion(slug, datosPreregistro(), esMia, false)) { b.disabled = false; return; }
             try { localStorage.setItem('pac_ssta_proyecto', slug); } catch (e) {}
             irAVista('ssta');
           }));
@@ -6391,7 +6401,7 @@
 
       async function onPrereg(){
         preregBtn.disabled = true;
-        const ok = await guardarPreregistroEnGitHub(slug, datosPreregistro());
+        const ok = await guardarParteCalificacion(slug, datosPreregistro(), esMia, false);
         preregBtn.disabled = false;
         if (ok) finish(false);
       }
@@ -6407,13 +6417,23 @@
           updateFinalBtnState();
           if (!ssta) { mostrarToast('Antes del avance semanal hay que completar la calificación SSTA de todos los contratistas.', 'error'); return; }
         }
-        const ratings = collectRatings();
-        if (ratings.some(r => r.cumplio === null)) {
+        if (collectRatings().some((r, i) => esMia(i) && r.cumplio === null)) {
           updateFinalBtnState();
           return;
         }
-
+        // Se guarda la parte propia como terminada y se une con las de los
+        // demas; si a alguien le faltan tareas, no se da el avance todavia.
         finalBtn.disabled = true;
+        const unido = await guardarParteCalificacion(slug, datosPreregistro(), esMia, true);
+        if (!unido) { finalBtn.disabled = false; return; }
+        const ratings = unido.ratings;
+        const faltan = Array.from(new Set(ratings.map((r, i) => r && r.cumplio !== null ? null : (rows[i].responsableNombre || rows[i].responsable || 'Sin responsable')).filter(Boolean)));
+        if (faltan.length) {
+          alert('Tu calificación quedó guardada. Para dar el avance semanal es necesario que terminen de calificar: ' + faltan.join(', ') + '.');
+          finish(false);
+          return;
+        }
+
         const ok = await guardarCalificacionEnGitHub({
           timestamp: new Date().toISOString(),
           project: acta.project,
@@ -6459,17 +6479,23 @@
           }
 
           const pacSummary = computePacSummary(ratings, ssta);
+          // PAC de cada registrador (sobre sus tareas), ademas del total
+          const porRegistrador = Array.from(new Set(ratings.map(r => r.responsable).filter(Boolean))).map(correo => {
+            const suyas = ratings.filter(r => r.responsable === correo);
+            return { correo, nombre: suyas[0].responsableNombre || correo, contractors: computePacSummary(suyas, ssta) };
+          });
           await guardarPacEnGitHub({
             timestamp: new Date().toISOString(),
             project: acta.project,
             slug: slug,
             actaTimestamp: acta.timestamp,
             actaDate: acta.actaDate,
-            contractors: pacSummary
+            contractors: pacSummary,
+            ...(porRegistrador.length ? { porRegistrador } : {})
           });
 
           ratingOverlay.classList.remove('active');
-          await showPacSummaryModal(pacSummary);
+          await showPacSummaryModal(pacSummary, porRegistrador);
 
           finish(true, ratings);
         } else {
@@ -7342,7 +7368,7 @@
       const btnProgramar = card.querySelector('.manual-act-programar');
       const btnEditar = card.querySelector('.manual-act-editar');
       const abrirEditor = () => {
-        const base = (quickTasksByTask.get(taskId) || []).map(d => ({ ...d }));
+        const base = (quickTasksByTask.get(taskId) || []).map(d => ({ ...d, _firma: firmaLinea(d) }));
         base.push(blankQuickTaskLine());
         manualActivityEditState.set(taskId, base);
         renderManualActivitiesSection();
@@ -7431,7 +7457,7 @@
           mostrarToast('Lo programado (' + programado + ' ' + act.unidad + ') supera lo pendiente del total de la actividad (' + pendiente + ' ' + act.unidad + ').', 'error');
           return;
         }
-        const filled = lineas.filter(quickTaskLineHasContent).map(d => ({ text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: [] }));
+        const filled = lineas.filter(quickTaskLineHasContent).map(d => conResponsable(d, { text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: [] }));
         if (filled.length) quickTasksByTask.set(taskId, filled);
         else quickTasksByTask.delete(taskId);
         manualActivityEditState.delete(taskId);
@@ -7528,7 +7554,7 @@
     return 'pac-low';
   }
 
-  function showPacSummaryModal(summary){
+  function showPacSummaryModal(summary, porRegistrador){
     return new Promise((resolve) => {
       const overlay = document.getElementById('pac-modal-overlay');
       const content = document.getElementById('pac-summary-content');
@@ -7564,6 +7590,13 @@
       '</tr>';
 
       html += '</tbody></table>';
+      if (porRegistrador && porRegistrador.length > 1) {
+        html += '<h3 style="margin:16px 0 6px; font-size:13px;">PAC por registrador</h3><table class="acta-rating-table pac-table"><thead><tr><th>Registrador</th><th>Cumplidas</th><th>Total</th><th>PAC</th></tr></thead><tbody>' +
+          porRegistrador.map(r => {
+            const c = r.contractors.reduce((s, x) => s + x.cumplidas, 0), t = r.contractors.reduce((s, x) => s + x.cumplidas + x.noCumplidas, 0), v = t ? c / t : 0;
+            return '<tr><td>' + escapeHtml(r.nombre) + '</td><td>' + c + '</td><td>' + t + '</td><td><span class="pac-value ' + pacClass(v) + '">' + (v * 100).toFixed(0) + '%</span></td></tr>';
+          }).join('') + '</tbody></table>';
+      }
       content.innerHTML = html;
 
       function onContinue(){
@@ -7589,6 +7622,29 @@
       overlay.classList.add('active');
       continueBtn.focus();
     });
+  }
+
+  // Guarda la parte de calificacion de quien esta en sesion sin pisar la de
+  // los demas: las filas que no son suyas conservan lo ya guardado. Devuelve
+  // el preregistro unido (o null si fallo).
+  async function guardarParteCalificacion(slug, datos, esMia, terminado){
+    try {
+      const ref = dbFb.doc('preregistros/' + slug);
+      const d = await ref.get();
+      const prev = d.exists ? d.data() : {};
+      const misma = prev.actaTimestamp === datos.actaTimestamp;
+      const viejos = misma && Array.isArray(prev.ratings) ? prev.ratings : [];
+      const ratings = datos.ratings.map((r, i) => esMia(i) ? r : (viejos[i] || r));
+      const partes = Object.assign({}, misma && prev.partes ? prev.partes : {});
+      partes[String(SESION.correo || 'sin-sesion').replace(/[.\/]/g, '_')] = { correo: SESION.correo || '', nombre: SESION.nombre || '', terminado: !!terminado, fecha: new Date().toISOString() };
+      const unido = Object.assign({}, datos, { ratings, partes });
+      await ref.set(unido);
+      if (!terminado) mostrarToast('Información guardada con éxito');
+      return unido;
+    } catch (e) {
+      alert('❌ Error al guardar la calificación: ' + e.message);
+      return null;
+    }
   }
 
   async function guardarPreregistroEnGitHub(slug, data){
@@ -8129,6 +8185,27 @@
     }
   }
 
+  // Responsable de una linea: quien la creo o la edito por ultima vez. Al
+  // abrir un editor cada linea guarda su firma (_firma); al guardar, si la
+  // linea es nueva o cambio, pasa a ser de quien esta en sesion.
+  function firmaLinea(l){
+    return JSON.stringify([String(l.text || '').trim(), String(l.qty ?? ''), l.unit || '', l.contractor || '', l.elementosBIM || [], l.aptos || []]);
+  }
+  function marcarResponsable(l){
+    if (SESION.correo) { l.responsable = SESION.correo; l.responsableNombre = SESION.nombre || SESION.correo; }
+    return l;
+  }
+  function conResponsable(original, nueva){
+    if (original._firma && original._firma === firmaLinea(nueva) && original.responsable) {
+      nueva.responsable = original.responsable; nueva.responsableNombre = original.responsableNombre || original.responsable;
+      return nueva;
+    }
+    return marcarResponsable(nueva);
+  }
+  function inicialesDe(nombre){
+    const p = String(nombre || '').split('@')[0].split(/[\s._-]+/).filter(Boolean);
+    return ((p[0] || '?').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
+  }
   function blankQuickTaskLine(){
     // "elementosBIM": globalId de los elementos del modelo que dejo la
     // seleccion de Programacion visual en esta linea, si aplica. Se guarda
@@ -8807,7 +8884,8 @@
       const fPre = t.prepacFecha ? parseDate(t.prepacFecha) : null;
       const origen = t.prepac ? '<span class="prepac-tag prepac-' + (t.prepac === 'pr' ? 'pr' : 'lb') + '" title="Creada por PrePAC con fechas de ' +
         (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
-      return '<div class="qt-summary-line">' + origen + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
+      const resp = t.responsable ? '<span class="qt-resp" title="Responsable: ' + escapeHtml(t.responsableNombre || t.responsable) + '">' + escapeHtml(inicialesDe(t.responsableNombre || t.responsable)) + '</span>' : '';
+      return '<div class="qt-summary-line">' + origen + resp + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
         (t.qty ? ' — ' + escapeHtml(t.qty) + (t.unit ? ' ' + escapeHtml(t.unit) : '') : '') +
         (t.contractor ? ' · ' + escapeHtml(t.contractor) : '') + '</span>' +
         (nBIM ? '<span class="qt-bim-tag" title="Programada sobre el modelo BIM">🧊 ' + nBIM + ' elem.</span>' : '') +
@@ -8983,7 +9061,7 @@
     // Las tareas ya programadas conservan su propio contratista guardado;
     // siempre se agrega al final una linea en blanco lista para seguir
     // programando, prellenada con el contratista seleccionado para autocompletar.
-    quickTaskDraftRows = existing ? existing.map(e => ({ ...e })) : [];
+    quickTaskDraftRows = existing ? existing.map(e => ({ ...e, _firma: firmaLinea(e) })) : [];
     // Si ya hay una linea programada sobre el modelo, el visor la edita
     // (o, si no hay, la creada por PrePAC: se le eligen elementos, no se crea otra)
     let lineaBIM = quickTaskDraftRows.findIndex(l => l.elementosBIM && l.elementosBIM.length);
@@ -9013,7 +9091,7 @@
       }
       const filled = quickTaskDraftRows
         .filter(quickTaskLineHasContent)
-        .map(d => ({ text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], prepac: d.prepac || null, prepacFecha: d.prepacFecha || null }));
+        .map(d => conResponsable(d, { text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], prepac: d.prepac || null, prepacFecha: d.prepacFecha || null }));
       // Si se borraron todas las lineas, la actividad queda sin tareas
       if (filled.length) quickTasksByTask.set(quickTaskRowId, filled);
       else quickTasksByTask.delete(quickTaskRowId);
@@ -9172,7 +9250,7 @@
         ev.stopPropagation();
         const idEd = parseInt(btn.getAttribute('data-edit-programmed-task'));
         if (actividadManualIdPorTaskId.has(idEd)) {
-          const base = (quickTasksByTask.get(idEd) || []).map(d => ({ ...d }));
+          const base = (quickTasksByTask.get(idEd) || []).map(d => ({ ...d, _firma: firmaLinea(d) }));
           base.push(blankQuickTaskLine());
           manualActivityEditState.set(idEd, base);
           renderManualActivitiesSection();
@@ -10288,6 +10366,8 @@
     }
   }
 
+  // Acta reabierta en la sesion (para reenviar solo a quien cambio su parte)
+  let actaReabierta = null;
   async function reabrirActaDeProyecto(slug, label){
     showProjectLoading('Buscando última acta de ' + label + '...');
     try {
@@ -10344,6 +10424,7 @@
           // tambien en cada tarea. Sin este respaldo se perdia al reabrir.
           const contr = t.contractor || (c.name && c.name !== 'Sin contratista' ? c.name : '');
           const nueva = { text: t.text, qty: t.qty, unit: t.unit, contractor: contr, aptos: t.aptos || [], elementosBIM: t.elementosBIM || [] };
+          if (t.responsable) { nueva.responsable = t.responsable; nueva.responsableNombre = t.responsableNombre || t.responsable; }
           const ya = previas.get(taskId) || [], k = ya.indexOf(clave(nueva));
           if (k >= 0) { ya.splice(k, 1); return; }
           existentes.push(nueva);
@@ -10351,6 +10432,7 @@
         });
       });
 
+      actaReabierta = acta;
       updateActaButton();
       renderBody();
       renderManualActivitiesSection();
@@ -10427,9 +10509,27 @@
   // Toda acta finalizada llega tambien a esta copia fija, ademas del correo
   // registrado para el proyecto (si lo tiene), sin que nadie lo notifique.
   const CORREO_COPIA_ACTAS = 'cpulgarin@construccion.com.co';
-  async function enviarActaPorCorreo(slug, project, actaDate, htmlBody){
-    const correos = String(NOTIFICATION_EMAILS[slug] || '').split(/[,;]/).map(c => c.trim()).filter(Boolean);
-    if (!correos.some(c => c.toLowerCase() === CORREO_COPIA_ACTAS)) correos.push(CORREO_COPIA_ACTAS);
+  // Registradores (correo, nombre) con tareas en el acta cuya parte cambio
+  // respecto al acta reabierta (sin acta reabierta: todos).
+  function registradoresConCambios(grouped, previa){
+    const firma = new Map(), nombres = new Map();
+    grouped.forEach((ts, c) => ts.forEach(t => {
+      if (!t.responsable) return;
+      nombres.set(t.responsable, t.responsableNombre || t.responsable);
+      firma.set(t.responsable, (firma.get(t.responsable) || []).concat(firmaLinea({ ...t, contractor: c })));
+    }));
+    const antes = new Map();
+    if (previa) (previa.contractors || []).forEach(c => (c.tasks || []).forEach(t => {
+      if (t.responsable) antes.set(t.responsable, (antes.get(t.responsable) || []).concat(firmaLinea({ ...t, contractor: c.name })));
+    }));
+    return Array.from(firma.keys())
+      .filter(k => !previa || JSON.stringify(firma.get(k).sort()) !== JSON.stringify((antes.get(k) || []).sort()))
+      .map(k => ({ correo: k, nombre: nombres.get(k) }));
+  }
+  // destinoUnico: acta de un registrador, solo a su correo.
+  async function enviarActaPorCorreo(slug, project, actaDate, htmlBody, destinoUnico){
+    const correos = destinoUnico ? [destinoUnico] : String(NOTIFICATION_EMAILS[slug] || '').split(/[,;]/).map(c => c.trim()).filter(Boolean);
+    if (!destinoUnico && !correos.some(c => c.toLowerCase() === CORREO_COPIA_ACTAS)) correos.push(CORREO_COPIA_ACTAS);
     const destino = correos.join(',');
     if (!window.GITHUB_TOKEN) { console.warn('No hay GITHUB_TOKEN embebido: no se puede enviar el correo del acta.'); return; }
     try {
@@ -10459,15 +10559,20 @@
     }
   }
 
-  function mostrarConfirmacion(mensaje, titulo){
+  // textos opcional: { aceptar, cancelar } para otros rotulos de los botones
+  function mostrarConfirmacion(mensaje, titulo, textos){
     return new Promise((resolve) => {
       const overlay = document.getElementById('confirm-modal-overlay');
       const acceptBtn = document.getElementById('confirm-modal-accept');
       const cancelBtn = document.getElementById('confirm-modal-cancel');
       document.getElementById('confirm-modal-title').textContent = titulo || 'Confirmar';
       document.getElementById('confirm-modal-msg').textContent = mensaje;
+      const rotulos = [acceptBtn.textContent, cancelBtn.textContent];
+      if (textos && textos.aceptar) acceptBtn.textContent = textos.aceptar;
+      if (textos && textos.cancelar) cancelBtn.textContent = textos.cancelar;
 
       function cerrar(resultado){
+        acceptBtn.textContent = rotulos[0]; cancelBtn.textContent = rotulos[1];
         overlay.classList.remove('active');
         acceptBtn.removeEventListener('click', onAccept);
         cancelBtn.removeEventListener('click', onCancel);
@@ -10504,7 +10609,7 @@
 
   // HTML del acta (PDF y correo). Se usa al finalizar la reunion y para
   // regenerar el PDF de cualquier acta desde el historial.
-  function construirHtmlActa({ currentProjectName, totalTasks, actaDate, closureDate, priorPacSummary, priorCalificacion, priorRatings, priorContractorsSorted, priorGrouped, contractors, grouped, fotosBIM }){
+  function construirHtmlActa({ currentProjectName, totalTasks, actaDate, closureDate, priorPacSummary, priorCalificacion, priorRatings, priorContractorsSorted, priorGrouped, contractors, grouped, fotosBIM, registrador }){
     let html = `
       <!DOCTYPE html>
       <html>
@@ -10592,6 +10697,9 @@
           </div>
     `;
 
+    if (registrador) {
+      html += '<div style="margin: 0 0 14px; padding: 8px 12px; background: #eef2fb; border-radius: 8px; font-size: 11px; color: #2f4f8a;">Acta de <b>' + escapeHtml(registrador) + '</b>: contiene solo las tareas que registró.</div>';
+    }
     if (priorPacSummary.length){
       const totalCumplidas = priorPacSummary.reduce((s, c) => s + c.cumplidas, 0);
       const totalNoCumplidas = priorPacSummary.reduce((s, c) => s + c.noCumplidas, 0);
@@ -10691,7 +10799,7 @@
 
       // Imagen del modelo debajo de su actividad (tras la ultima tarea de esa
       // actividad del contratista), no aparte al final: asi no se pierde el foco
-      const fotosContr = fotosBIM.map((f, i) => ({ f, i })).filter(x => x.f.contratista === contractor);
+      const fotosContr = fotosBIM.map((f, i) => ({ f, i })).filter(x => x.f && x.f.contratista === contractor);
       const ultimaDe = new Map();
       tasks.forEach((t, k) => ultimaDe.set(t.activity || '', k));
       const fotoUsada = new Set();
@@ -10702,7 +10810,7 @@
         html += `
           <tr>
             <td>${t.manualId ? '<span style="display:inline-block; width:9px; height:9px; line-height:9px; border-radius:50%; background:#1f5f9e; color:#fff; font-size:6px; font-weight:800; text-align:center; margin-right:4px; vertical-align:middle; font-family:Arial,sans-serif;">C</span>' : ''}${escapeHtml(t.activity || '—')}${capituloLine}</td>
-            <td>${escapeHtml(t.text || '—')}</td>
+            <td>${escapeHtml(t.text || '—')}${!registrador && t.responsableNombre ? `<div style="font-size: 7px; color: #6b7a99; margin-top: 2px;">Registró: ${escapeHtml(t.responsableNombre)}</div>` : ''}</td>
             <td style="text-align: center; font-weight: 600;">${escapeHtml(t.qty || '—')}</td>
             <td>${escapeHtml(t.unit || '—')}</td>
           </tr>
@@ -10870,9 +10978,12 @@
           elementosBIM: t.elementosBIM || [],
           manualId: t.manualId || null,
           orden: t.orden,
-          fecha: t.fecha || ''
+          fecha: t.fecha || '',
+          responsable: t.responsable || null,
+          responsableNombre: t.responsableNombre || null
         }))
-      }))
+      })),
+      registradores: Array.from(new Set(contractors.flatMap(c => grouped.get(c).map(t => t.responsable).filter(Boolean))))
     };
 
     const pdfWorker = html2pdf().set(opt).from(element).toPdf();
@@ -10888,6 +10999,17 @@
     // quedaria duplicada).
     borrarBorradorLocal(currentSlug);
     await enviarActaPorCorreo(currentSlug, currentProjectName, actaDate, html);
+    // Cada registrador recibe solo su parte (todo lo general + sus tareas). Si
+    // se finaliza tras reabrir, solo a quienes cambio su parte.
+    for (const reg of registradoresConCambios(grouped, actaReabierta)) {
+      const g2 = new Map();
+      contractors.forEach(c => { const ts = grouped.get(c).filter(t => t.responsable === reg.correo); if (ts.length) g2.set(c, ts); });
+      const c2 = Array.from(g2.keys());
+      const fotos2 = fotosBIM.map(f => c2.some(c => c === f.contratista && g2.get(c).some(t => (t.activity || '') === (f.actividad || ''))) ? f : null);
+      const html2 = construirHtmlActa({ currentProjectName, totalTasks: c2.reduce((n, c) => n + g2.get(c).length, 0), actaDate, closureDate, priorPacSummary, priorCalificacion, priorRatings, priorContractorsSorted, priorGrouped, contractors: c2, grouped: g2, fotosBIM: fotos2, registrador: reg.nombre });
+      await enviarActaPorCorreo(currentSlug, currentProjectName + ' · ' + reg.nombre, actaDate, html2, reg.correo);
+    }
+    actaReabierta = null;
     // Varias lineas (de distintos contratistas) pueden programar la misma
     // actividad manual en la misma semana; se suman antes de guardar.
     const programadoPorManualId = new Map();
@@ -11694,7 +11816,7 @@
       if (!inicio || !fin) return;
       if (hoy < inicio || hoy > fin) return;
       const pct = calcularPorcentajeEsperado(inicio, fin, hoy);
-      quickTasksByTask.set(task.id, [{ text: task.name, qty: String(pct), unit: '%', contractor: contratistaDeActividad(task.wbs) || '', aptos: [], prepac: modo, prepacFecha: hoy.toISOString().slice(0, 10) }]);
+      quickTasksByTask.set(task.id, [marcarResponsable({ text: task.name, qty: String(pct), unit: '%', contractor: contratistaDeActividad(task.wbs) || '', aptos: [], prepac: modo, prepacFecha: hoy.toISOString().slice(0, 10) })]);
       agregadas++;
     });
     updateActaButton();
@@ -12420,6 +12542,7 @@
   });
 
   async function selectProject(slug, label){
+    actaReabierta = null;
     projectStatus.textContent = 'Buscando acta previa...';
     showProjectLoading('Buscando acta previa...');
     try {
@@ -12434,6 +12557,11 @@
           // Se oculta el circulo de carga mientras se muestra el modal de
           // calificacion: esa parte es interactiva, no una espera.
           hideProjectLoading();
+          // Otro registrador pudo haber finalizado: se puede reabrir para
+          // agregar la programacion propia, o pasar a calificar.
+          const reabrir = await mostrarConfirmacion('La última acta de este proyecto (' + (acta.actaDate || '') + ') aún no está calificada. ¿Quieres reabrirla para agregar tu programación, o calificar?',
+            'Acta sin calificar', { aceptar: 'Reabrir la última acta', cancelar: 'Calificar' });
+          if (reabrir) { await reabrirActaDeProyecto(slug, label); return; }
           const result = await showComplianceModal(acta, slug);
           if (!result.proceed) {
             // Preregistro guardado: se queda en la cuadrícula, sin abrir la programación.
@@ -12575,7 +12703,7 @@
       // Es la misma tarea que se esta programando por voz: se agrega a la
       // lista de borrador en memoria (no al mapa final todavia), para que
       // el editor abierto la muestre y un "Guardar" posterior no la pierda.
-      const nuevaLinea = { text: texto, qty: String(cantidad), unit: unidad, contractor: contratista, aptos: [] };
+      const nuevaLinea = marcarResponsable({ text: texto, qty: String(cantidad), unit: unidad, contractor: contratista, aptos: [] });
       // Se inserta antes de la ultima linea (la en blanco, lista para seguir
       // escribiendo a mano) en vez de reemplazarla, para no perder lo que el
       // usuario ya tenia abierto en el editor.
@@ -12588,7 +12716,7 @@
     } else {
       if (quickTaskRowId !== null) closeQuickTask(true);
       const existentes = quickTasksByTask.get(task.id) || [];
-      existentes.push({ text: texto, qty: String(cantidad), unit: unidad, contractor: contratista, aptos: [] });
+      existentes.push(marcarResponsable({ text: texto, qty: String(cantidad), unit: unidad, contractor: contratista, aptos: [] }));
       quickTasksByTask.set(task.id, existentes);
     }
     updateActaButton();

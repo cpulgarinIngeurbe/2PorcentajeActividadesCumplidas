@@ -4,6 +4,16 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-09 (hora Colombia) - Actas por registrador
+
+- Cada tarea queda con su responsable: quien la creó o la editó por última vez (iniciales en la tarea).
+- Al finalizar la reunión, cada registrador recibe por correo solo su acta (lo general + sus tareas);
+  el consolidado va a los correos del proyecto y a la copia fija. El PDF local es el consolidado.
+  Si se finaliza tras reabrir, solo se reenvía a quien cambió su parte.
+- Al entrar a un proyecto con el acta sin calificar se pregunta si reabrirla o calificar.
+- Cada registrador califica sus tareas; el avance semanal lo da el último que falte (si faltan otros,
+  alerta con sus nombres). El PAC guarda además el PAC de cada registrador.
+
 ## 2026-12-09 (hora Colombia) - Reabrir acta y PrePAC con BIM
 
 - Reabrir un acta ya no duplica las tareas cuando había un borrador local de una reapertura anterior.

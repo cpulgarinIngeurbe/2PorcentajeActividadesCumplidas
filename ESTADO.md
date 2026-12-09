@@ -24,7 +24,8 @@ Actualizado: 2026-12-07
 - Tarjetas de proyectos: hover con Fecha PAC y Sincronización ACC (`CARGUES_PROYECTO`, `htmlCarguesProyecto`).
 - Probado con `probar_reabrir.py` (7 OK) y regresión (21/13/14 OK).
 
-**Imágenes BIM del acta nítidas (en desarrollo, sin publicar, sin cambiar reglas):** render 3840×2160, reducción con suavizado alto y WebP adaptativo (`codificarFotoAjustada`: 2560→960 px, calidad 0.92→0.7) dentro del cupo del acta (~850 KB repartido entre imágenes; 6 imágenes ≈ 2560 px). Imagen a ancho completo bajo su actividad. Correo: Ghostscript `/printer` sin submuestreo y sesión de carga de Graph para PDF de 3-25 MB. El PDF de finalizar en la app sigue limitado por html2canvas (escala 2).
+**Imágenes BIM del acta nítidas (publicado 2026-12-09):** render 4K → WebP adaptativo dentro de ~850 KB (`codificarFotoAjustada`), sin cambiar reglas.
+**Actas por registrador (en desarrollo, sin publicar; spec `docs/actas-por-registrador/spec.md`):** cada línea guarda `responsable`/`responsableNombre` (`conResponsable`, `_firma` al abrir editor). Finalizar: consolidado al proyecto + copia; a cada registrador su parte (`registradoresConCambios`, tras reabrir solo a quien cambió; `construirHtmlActa({registrador})`). Al entrar con acta sin calificar pregunta Reabrir/Calificar. Calificación por partes (`esMia`, `guardarParteCalificacion` en `preregistros/{slug}.partes`); el avance lo da el último, si faltan alerta con nombres; PAC guarda `porRegistrador`. Prueba: `probar_registradores.py` (15 OK).
 
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

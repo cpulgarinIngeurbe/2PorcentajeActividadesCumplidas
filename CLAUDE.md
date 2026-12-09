@@ -10,7 +10,7 @@ App web de programación semanal de obra y PAC (porcentaje de actividades cumpli
 - En heredocs de bash, `\\` puede llegar como `\`: código con barras invertidas, escribirlo con Python usando `chr(92)` o revisar con grep después.
 
 ## Mapa de la app web
-- `template/visualizador.html`: toda la app. Buscar por función: `showComplianceModal` (calificar), `construirHtmlActa` (PDF y correo), `sstaFormulario`, `descargarModeloBIM`, `vsCumplePestana` (vista sencilla), `trasSesion` (login y roles), `computePacSummary`, `unidadesDeNombre` (unidades estructurales de PrePAC), `funcionActiva` (SSTA solo si `=== true`), `abrirReuniones` (Calendario de reuniones, solo admin: horarios en `config/reuniones` = slug → {dia 1-6, hora} y cumplimiento de cierre de actas `evaluarReuniones`; informe mensual por correo: `scripts/informe_reuniones.py` + workflow `informe-reuniones.yml`).
+- `template/visualizador.html`: toda la app. Buscar por función: `showComplianceModal` (calificar), `construirHtmlActa` (PDF y correo), `sstaFormulario`, `descargarModeloBIM`, `vsCumplePestana` (vista sencilla), `trasSesion` (login y roles), `computePacSummary`, `unidadesDeNombre` (unidades estructurales de PrePAC), `conResponsable`/`guardarParteCalificacion` (actas por registrador: responsable por línea, correo por registrador, calificación por partes), `funcionActiva` (SSTA solo si `=== true`), `abrirReuniones` (Calendario de reuniones, solo admin: horarios en `config/reuniones` = slug → {dia 1-6, hora} y cumplimiento de cierre de actas `evaluarReuniones`; informe mensual por correo: `scripts/informe_reuniones.py` + workflow `informe-reuniones.yml`).
 - `firestore.rules`: se publica a mano en la consola de Firebase, no con el deploy.
 - Firestore: `cronogramasGenerales/{slug}` (+`trozos` gzip), `proyectos/{slug}` (`entornos`, `funciones`), `accesos/{correo}`, `config/*` (mapas slug→valor, p. ej. `contractors`), historiales en `actas|calificaciones|pac|restricciones|evaluacionesSSTA/{slug}/historial`, `estadoEjecucion`, `preregistros`, `modelosBIM/{slug}/vinculos`.
 - Slugs: `Alcazar`, `Nativa`, `Parkview`, `Piazza`, `Terra`, `Treze`, `proyectoalbura`, `proyectocortezza`; de prueba: `pruebas`, `demoparkview`.
@@ -30,7 +30,7 @@ Un clic descarga la última versión de las programaciones de construcción desd
 
 ## Comandos
 - Revisar sintaxis del HTML: `bash scripts/publicar.sh --revisar`
-- Probar app con datos simulados: `python scripts/pruebas/probar_ssta.py` (reutilizar su base simulada). Reuniones: `probar_reuniones.py`. Complementarias: `probar_complementarias.py` (abre un proyecto simulado). Reabrir acta, eliminar, tarjetas y aviso de registro: `probar_reabrir.py`.
+- Probar app con datos simulados: `python scripts/pruebas/probar_ssta.py` (reutilizar su base simulada). Reuniones: `probar_reuniones.py`. Complementarias: `probar_complementarias.py` (abre un proyecto simulado). Reabrir acta, eliminar, tarjetas y aviso de registro: `probar_reabrir.py`. Registradores: `probar_registradores.py`.
 - Probar extensión: `python scripts/pruebas/probar_extension.py --rapido` (ACC simulado; sin `--rapido` incluye ACC real sin sesión) y `node scripts/pruebas/probar_fondo.mjs` (pestaña oculta real, Chromium de Playwright).
 - Publicar a producción: `bash scripts/publicar.sh "mensaje"` (antes, anotar en `CHANGELOG.md`). Tag: `bash scripts/publicar.sh --tag` (sobre main).
 

@@ -1,0 +1,61 @@
+"""Prueba con la base simulada de probar_ssta.py: responsable por tarea, acta por
+registrador, calificacion por partes (el avance lo da el ultimo) y la pregunta
+reabrir/calificar. Uso: python scripts/pruebas/probar_registradores.py"""
+import os, json
+base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
+base = base[:base.index('    # --- formulario')]
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion")
+R1, R2 = 'reg1@x.co', 'reg2@x.co'
+ACTA = {'timestamp': '2026-12-01T10:00:00Z', 'actaDate': '1 de diciembre de 2026', 'project': 'Sin SSTA', 'contractors': [
+    {'name': 'ALFA SAS', 'tasks': [
+        {'activity': 'Muros', 'wbs': '1', 'text': 'Piso 1', 'qty': '10', 'unit': 'm2', 'contractor': 'ALFA SAS', 'responsable': R1, 'responsableNombre': 'Ana Uno'},
+        {'activity': 'Placa', 'wbs': '2', 'text': 'Piso 2', 'qty': '5', 'unit': 'm2', 'contractor': 'ALFA SAS', 'responsable': R2, 'responsableNombre': 'Beto Dos'}]},
+    {'name': 'BETA SAS', 'tasks': [
+        {'activity': 'Redes', 'wbs': '3', 'text': 'Apto 1', 'qty': '4', 'unit': 'un', 'contractor': 'BETA SAS', 'responsable': R1, 'responsableNombre': 'Ana Uno'}]}]}
+base = base.replace("'actas/con/historial/a':acta,'actas/sin/historial/a':acta}",
+    "'actas/con/historial/a':acta,'actas/sin/historial/a':" + repr(ACTA) + ",'accesos/" + R1 + "':{'rol':'registrador','activo':True,'nombre':'Ana Uno','entornos':['e']},"
+    "'accesos/" + R2 + "':{'rol':'registrador','activo':True,'nombre':'Beto Dos','entornos':['e']}}")
+prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
+    def calificar(user, s):
+        pg=pag(user,s); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().sin")
+        pg.evaluate("()=>{window.__r=null;__t.showComplianceModal(__D['actas/sin/historial/a'],'sin').then(r=>window.__r=r)}"); pg.wait_for_selector('#rating-modal-overlay.active')
+        return pg
+    # 1. Ana califica sus 2 tareas: queda guardada, falta Beto
+    pg=calificar(R1,seed); n=pg.locator('#rating-tabla-wrap tbody tr').count()
+    ok(n==2 and 'calificas tus 2 de 3' in pg.inner_text('#rating-content'),'registrador ve solo sus tareas ('+str(n)+')')
+    pg.locator('.rating-btn[data-value="true"]').nth(0).click(); pg.locator('.rating-btn[data-value="true"]').nth(1).click()
+    pg.click('#rating-final-btn'); pg.wait_for_function("window.__r"); pre=db(pg,'preregistros/')
+    al=[e for e in errs if e.startswith('alert')]
+    ok(al and 'Beto Dos' in al[-1] and not db(pg,'calificaciones/'),'avance bloqueado: falta Beto ('+(al[-1][:90] if al else '')+')')
+    ok(len(pre)==1 and pre[0]['ratings'][0]['cumplio'] is True and pre[0]['ratings'][1]['cumplio'] is None and list(pre[0]['partes'].values())[0]['terminado'],'parte de Ana guardada y terminada')
+    # 2. Beto (ultimo) califica la suya: avance con PAC total y por registrador
+    s2=dict(seed); s2['preregistros/sin']=pre[0]; errs.clear()
+    pg=calificar(R2,s2); ok(pg.locator('#rating-tabla-wrap tbody tr').count()==1,'Beto ve solo su tarea')
+    pg.locator('.rating-btn[data-value="false"]').nth(0).click(); pg.click('#rating-final-btn'); pg.wait_for_selector('#pac-modal-overlay.active')
+    c=db(pg,'calificaciones/'); p=db(pg,'pac/')
+    ok(len(c)==1 and [r['cumplio'] for r in c[0]['ratings']]==[True,False,True] and c[0]['ratings'][1]['responsable']==R2,'ultimo une las partes y da el avance')
+    pr={x['nombre']:x for x in p[0].get('porRegistrador',[])}; ok(set(pr)=={'Ana Uno','Beto Dos'} and 'PAC por registrador' in pg.inner_text('#pac-summary-content'),'PAC por registrador guardado y mostrado')
+    ok(not db(pg,'preregistros/'),'preregistro borrado tras el avance')
+    # 3. Responsable de linea, cambios y acta filtrada
+    pg=pag(R1,seed); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().sin")
+    r=pg.evaluate("""()=>{const o={text:'A',qty:'1',unit:'m',contractor:'X',responsable:'reg2@x.co',responsableNombre:'Beto Dos'}; o._firma=__t.firmaLinea(o);
+      const igual=__t.conResponsable(o,{text:'A',qty:'1',unit:'m',contractor:'X'}), cambio=__t.conResponsable(o,{text:'A',qty:'2',unit:'m',contractor:'X'}), nueva=__t.conResponsable({},{text:'B',qty:'1',unit:'m',contractor:'X'});
+      const g=new Map([['ALFA SAS',[{activity:'Muros',text:'Piso 1',qty:'10',unit:'m2',responsable:'reg1@x.co',responsableNombre:'Ana Uno'},{activity:'Placa',text:'Piso 2',qty:'6',unit:'m2',responsable:'reg2@x.co',responsableNombre:'Beto Dos'}]],['BETA SAS',[{activity:'Redes',text:'Apto 1',qty:'4',unit:'un',responsable:'reg1@x.co',responsableNombre:'Ana Uno'}]]]);
+      const cambios=__t.registradoresConCambios(g,__D['actas/sin/historial/a']).map(x=>x.nombre), todos=__t.registradoresConCambios(g,null).map(x=>x.nombre);
+      const h=__t.construirHtmlActa({currentProjectName:'P',totalTasks:1,actaDate:'x',closureDate:'y',priorPacSummary:[],priorCalificacion:null,priorRatings:[],priorContractorsSorted:[],priorGrouped:new Map(),contractors:['ALFA SAS'],grouped:new Map([['ALFA SAS',[g.get('ALFA SAS')[1]]]]),fotosBIM:[null,{contratista:'ALFA SAS',actividad:'Placa',n:2,img:'data:x'}],registrador:'Beto Dos'});
+      const hc=__t.construirHtmlActa({currentProjectName:'P',totalTasks:3,actaDate:'x',closureDate:'y',priorPacSummary:[],priorCalificacion:null,priorRatings:[],priorContractorsSorted:[],priorGrouped:new Map(),contractors:['ALFA SAS','BETA SAS'],grouped:g,fotosBIM:[]});
+      return {igual:igual.responsable, cambio:cambio.responsable, nueva:nueva.responsable, cambios, todos, filtrada:h.includes('Acta de <b>Beto Dos</b>') && !h.includes('Piso 1') && h.includes('data-bim-idx="1"'), consolidado:hc.includes('Registró: Ana Uno') && hc.includes('Registró: Beto Dos')};}""")
+    print(r)
+    ok(r['igual']==R2 and r['cambio']==R1 and r['nueva']==R1,'responsable: sin cambios se conserva; al editar o crear pasa a quien esta en sesion')
+    ok(r['cambios']==['Beto Dos'] and sorted(r['todos'])==['Ana Uno','Beto Dos'],'correo por registrador: tras reabrir, solo a quien cambio su parte')
+    ok(r['filtrada'] and r['consolidado'],'acta del registrador filtrada (con su imagen BIM) y consolidado con quien registro')
+    # 4. Entrar a un proyecto con acta sin calificar: pregunta reabrir o calificar
+    pg.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove())")
+    pg.click('.project-card[data-slug="sin"]'); pg.wait_for_selector('#confirm-modal-overlay.active')
+    ok('Reabrir la última acta' in pg.inner_text('#confirm-modal-accept') and 'Calificar' in pg.inner_text('#confirm-modal-cancel'),'pregunta reabrir o calificar')
+    pg.click('#confirm-modal-cancel'); pg.wait_for_selector('#rating-modal-overlay.active'); ok(True,'Calificar abre la calificacion')
+    ok(pg.inner_text('#confirm-modal-accept').strip()!='Reabrir la última acta','los rotulos del dialogo se restauran')
+    ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
+    b.close()
+'''
+exec(compile(base + prueba, 'probar_registradores', 'exec'), {'__file__': os.path.abspath(__file__)})
