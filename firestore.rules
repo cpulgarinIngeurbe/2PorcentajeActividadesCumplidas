@@ -124,6 +124,13 @@ service cloud.firestore {
       // Solo un administrador puede borrar (no hay boton en la app: se hace
       // por solicitud expresa, p. ej. para reiniciar un proyecto de pruebas)
       allow delete: if esAdmin();
+      // Imagenes del modelo en 4K del acta, partidas (no caben en el acta)
+      match /imagenes/{parte} {
+        allow read: if conAcceso();
+        allow create: if escribeProyecto(slug);
+        allow update: if false;
+        allow delete: if esAdmin();
+      }
     }
     match /calificaciones/{slug}/historial/{id} {
       allow read: if noEsContratista();

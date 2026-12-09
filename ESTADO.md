@@ -24,8 +24,7 @@ Actualizado: 2026-12-07
 - Tarjetas de proyectos: hover con Fecha PAC y Sincronización ACC (`CARGUES_PROYECTO`, `htmlCarguesProyecto`).
 - Probado con `probar_reabrir.py` (7 OK) y regresión (21/13/14 OK).
 
-**Imágenes BIM del acta (publicado 2026-12-09):** antes 640×360 JPEG 0.62 y el PDF del correo las recomprimía a 100 ppp (/screen) → pixeladas. Ahora resolución según cuántas van (≤3: 1600×900, ≤5: 1280×720, ≤9: 960×540, más: 640×360), JPEG 0.85 (0.7 si se pasa de su parte del tope de 850 KB) y Ghostscript /ebook a 220 ppp (`enviar-acta-email.yml`).
-- Cada imagen va como fila debajo de su actividad en la tabla del contratista (tras su última tarea); en el cuerpo del correo esa fila dice "Imagen … en el PDF adjunto". Probado en `probar_reabrir.py` (8 OK).
+**Imágenes BIM del acta en 4K (en desarrollo, sin publicar):** se generan a 3840×2160 JPEG 0.92 y se guardan partidas en `actas/{slug}/historial/{id}/imagenes/{i-k}` (`guardarImagenesHD`/`leerImagenesHD`, partes de 900 K); el acta guarda copia liviana 960 px (`copiaLivianaFotos`) e `imagenesHD`. Cada imagen va a todo el ancho debajo de su actividad. Correo: usa las 4K, Ghostscript /printer sin reducir imágenes y PDF > 3 MB por sesión de carga de Graph (hasta 25 MB). PDF de "Historial de actas" usa las 4K. **Requiere publicar `firestore.rules` (match `imagenes`) en la consola**; sin la regla queda la copia liviana. El PDF que se descarga al finalizar la reunión sigue a escala 2 de html2canvas.
 
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

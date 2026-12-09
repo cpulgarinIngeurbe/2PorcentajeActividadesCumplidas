@@ -10238,7 +10238,11 @@
     const html = construirHtmlActa({
       currentProjectName: acta.project || label, totalTasks: acta.totalTasks || Array.from(grouped.values()).reduce((s, l) => s + l.length, 0),
       actaDate: acta.actaDate || fechaIsoActa(acta), closureDate: acta.closureDate || '', priorPacSummary, priorCalificacion, priorRatings,
-      priorContractorsSorted: Array.from(priorGrouped.keys()).sort(), priorGrouped, contractors, grouped, fotosBIM: acta.imagenesBIM || [],
+      priorContractorsSorted: Array.from(priorGrouped.keys()).sort(), priorGrouped, contractors, grouped, fotosBIM: await (async () => {
+        const fotos = (acta.imagenesBIM || []).map(f => Object.assign({}, f));
+        if (acta.imagenesHD && acta._id) { const hd = await leerImagenesHD(slug, acta._id); fotos.forEach((f, i) => { if (hd.has(i)) f.img = hd.get(i); }); }
+        return fotos;
+      })(),
     });
     const element = document.createElement('div');
     element.innerHTML = html;
@@ -10328,6 +10332,45 @@
     }
   }
 
+  // Imagenes del modelo en alta (4K): no caben en el documento del acta
+  // (tope 1 MB), van partidas en actas/{slug}/historial/{id}/imagenes.
+  const BIM_PARTE = 900000;
+  async function guardarImagenesHD(slug, actaId, fotos){
+    const ref = dbFb.collection('actas/' + slug + '/historial/' + actaId + '/imagenes');
+    for (let i = 0; i < fotos.length; i++) {
+      const img = fotos[i].img || '', partes = Math.max(1, Math.ceil(img.length / BIM_PARTE));
+      for (let k = 0; k < partes; k++) await ref.doc(i + '-' + k).set({ i: i, k: k, partes: partes, dato: img.slice(k * BIM_PARTE, (k + 1) * BIM_PARTE) });
+    }
+  }
+  async function leerImagenesHD(slug, actaId){
+    const out = new Map();
+    try {
+      const snap = await dbFb.collection('actas/' + slug + '/historial/' + actaId + '/imagenes').get();
+      const por = new Map();
+      snap.docs.forEach(d => { const x = d.data(); if (!por.has(x.i)) por.set(x.i, { partes: x.partes, p: [] }); por.get(x.i).p[x.k] = x.dato; });
+      por.forEach((v, i) => { if (v.p.filter(Boolean).length === v.partes) out.set(i, v.p.join('')); });
+    } catch (e) { console.warn('No se pudieron leer las imágenes en alta del acta:', e); }
+    return out;
+  }
+  function reducirImagen(url, ancho, calidad){
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => { const c = document.createElement('canvas'); c.width = ancho; c.height = Math.round(ancho * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', calidad)); };
+      im.onerror = () => res('');
+      im.src = url;
+    });
+  }
+  // Copia liviana para el documento del acta (respaldo si faltan las HD)
+  async function copiaLivianaFotos(fotos){
+    let total = 0;
+    const out = [];
+    for (const f of fotos) {
+      const img = total > 850000 ? '' : await reducirImagen(f.img, 960, 0.8);
+      total += img.length;
+      out.push(Object.assign({}, f, { img: img }));
+    }
+    return out;
+  }
   let idUltimaActa = null;
   async function guardarActaEnGitHub(actaData){
     const result = await dbAgregarHistorial('actas', currentSlug, actaData);
@@ -10498,7 +10541,7 @@
           .bim-foto img { width: 100%; display: block; border-radius: 3px; }
           .bim-fila { page-break-inside: avoid; }
           .bim-fila td { padding: 4px 6px 8px !important; background: #fafaf6; }
-          .bim-fila .bim-foto { width: 62%; }
+          .bim-fila .bim-foto { width: 100%; }
           .bim-foto p { font-size: 6px; color: #4a4a3d; margin-top: 2px; }
           .bim-nar { color: #f28c28; font-weight: 700; }
           .footer-info { background: #f6f7f2; padding: 8px 9px; border-radius: 4px; border-left: 2px solid #a2c617; margin-top: 20px; }
@@ -10767,21 +10810,13 @@
         const dataBIM = await cargarModeloBIM(currentSlug);
         const els = (dataBIM && dataBIM.elements) || [];
         if (els.length) {
-          // Resolucion segun cuantas imagenes van, para que todas quepan en
-          // el tope (~850 KB) sin verse pixeladas: pocas = mas grandes. Si una
-          // imagen se pasa de su parte del tope, se repite con menos calidad.
-          const nFotos = porContratistaAct.size;
-          const [anchoF, altoF] = nFotos <= 3 ? [1600, 900] : nFotos <= 5 ? [1280, 720] : nFotos <= 9 ? [960, 540] : [640, 360];
-          const cupo = 850000 / nFotos;
-          const fotografo = crearFotografoBIM(els, anchoF, altoF);
-          let total = 0;
+          // En 4K (3840x2160): van en el PDF y se guardan aparte, partidas
+          // (guardarImagenesHD); en el acta queda una copia liviana.
+          const fotografo = crearFotografoBIM(els, 3840, 2160);
           porContratistaAct.forEach(v => {
-            if (total > 850000) return;
             const idsAct = v.wbs ? new Set(els.filter(e => e.wbsVinculado === v.wbs).map(e => e.globalId)) : null;
-            let img = fotografo.foto(v.ids, idsAct, 0.85);
-            if (img && img.length > cupo) img = fotografo.foto(v.ids, idsAct, 0.7);
+            const img = fotografo.foto(v.ids, idsAct, 0.92);
             if (!img) return;
-            total += img.length;
             fotosBIM.push({ contratista: v.contratista, actividad: v.actividad, n: v.ids.size, img });
           });
           fotografo.cerrar();
@@ -10818,7 +10853,8 @@
       totalTasks: totalTasks,
       // Imagenes del modelo (gris + naranja lo programado); la Action del
       // correo las pone en el PDF adjunto.
-      imagenesBIM: fotosBIM,
+      imagenesBIM: await copiaLivianaFotos(fotosBIM),
+      imagenesHD: fotosBIM.length,
       contractors: contractors.map(contractor => ({
         name: contractor,
         tasks: grouped.get(contractor).map(t => ({
@@ -10844,6 +10880,10 @@
     document.body.style.zoom = previousBodyZoom;
     document.body.removeChild(element);
     await guardarActaEnGitHub(actaData);
+    if (idUltimaActa && fotosBIM.length) {
+      try { await guardarImagenesHD(currentSlug, idUltimaActa, fotosBIM); }
+      catch (e) { console.warn('No se guardaron las imágenes en alta; el correo usa la copia liviana:', e); }
+    }
     // Ya quedo guardado en Firestore: el borrador local en el navegador deja
     // de ser necesario (si no se borrara, la proxima vez que se abra este
     // proyecto se "recuperaria" como si fuera programacion sin guardar y
