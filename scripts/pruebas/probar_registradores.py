@@ -55,6 +55,10 @@ prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
     ok('Reabrir la última acta' in pg.inner_text('#confirm-modal-accept') and 'Calificar' in pg.inner_text('#confirm-modal-cancel'),'pregunta reabrir o calificar')
     pg.click('#confirm-modal-cancel'); pg.wait_for_selector('#rating-modal-overlay.active'); ok(True,'Calificar abre la calificacion')
     ok(pg.inner_text('#confirm-modal-accept').strip()!='Reabrir la última acta','los rotulos del dialogo se restauran')
+    q=pag(R1,seed); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+    r=q.evaluate("""async()=>{let n=0; const a=firebase.auth(); const o=a.signOut.bind(a); a.signOut=()=>{n++; return o();};
+      document.getElementById('btn-cerrar-sesion').click(); await new Promise(r=>setTimeout(r,300)); return [n, getComputedStyle(document.getElementById('btn-cerrar-sesion')).marginLeft];}""")
+    ok(r[0]==1,'Cerrar sesion sin programacion: sale de una vez')
     ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
     b.close()
 '''

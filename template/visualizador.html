@@ -1578,7 +1578,8 @@
     <button id="btn-ver-lecciones" style="display:none;">📘 Lecciones aprendidas</button>
     <button id="btn-ver-fotos" style="display:none;">📷 Fotos</button>
     <button id="btn-crear-prepac" style="display:none;" title="Programa de un clic las actividades en ejecución con su % teórico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20c2.2-6.5 4.3-9.5 6-9.5 2.1 0-.9 7 1.2 7 1.6 0 3.4-5.3 5.4-5.3 1.4 0 .6 3.6 2.4 3.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 4.5l1 2.2 2.3.4-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.4z" fill="currentColor"/></svg>PrePAC</button>
-    <button id="btn-generate-acta" style="display:none; margin-left:auto; background:linear-gradient(135deg, #ffd700, #ffb300); color:#16180f; border:none; padding:9px 18px; border-radius:10px; font-weight:700; cursor:pointer; font-size:12.5px; box-shadow:0 4px 12px rgba(255,183,0,.3);">📄 Finalizar reunión</button>
+    <button id="btn-cerrar-sesion" type="button" title="Salir sin finalizar: lo programado queda guardado en este navegador para tu cuenta" style="margin-left:auto; background:#fff; color:#4a4a3d; border:1.5px solid #dfe3d2; padding:8px 16px; border-radius:10px; font-weight:700; cursor:pointer; font-size:12.5px;">🚪 Cerrar sesión</button>
+    <button id="btn-generate-acta" style="display:none; margin-left:8px; background:linear-gradient(135deg, #ffd700, #ffb300); color:#16180f; border:none; padding:9px 18px; border-radius:10px; font-weight:700; cursor:pointer; font-size:12.5px; box-shadow:0 4px 12px rgba(255,183,0,.3);">📄 Finalizar reunión</button>
     <div id="user-badge" style="display:none;">
       <span><span id="ub-nombre"></span> · <span class="ub-rol" id="ub-rol"></span></span>
       <button type="button" id="user-menu-btn" class="ghost-link-btn" style="padding:6px 12px;">⚙️ ▾</button>
@@ -10606,6 +10607,17 @@
   }
 
   btnGenerateActa.addEventListener('click', confirmarYFinalizarReunion);
+  // Salir sin finalizar: la programacion queda en el borrador local de la
+  // cuenta (se recupera al volver a entrar en este navegador).
+  document.getElementById('btn-cerrar-sesion').addEventListener('click', async () => {
+    if (quickTasksByTask.size) {
+      guardarBorradorLocal();
+      const ok = await mostrarConfirmacion('La reunión no se ha finalizado. Lo programado queda guardado en este navegador y lo recuperas al volver a entrar con tu cuenta. ¿Cerrar sesión?', 'Cerrar sesión', { aceptar: 'Cerrar sesión' });
+      if (!ok) return;
+    }
+    openProjectSelect();
+    authFb.signOut();
+  });
 
   // HTML del acta (PDF y correo). Se usa al finalizar la reunion y para
   // regenerar el PDF de cualquier acta desde el historial.

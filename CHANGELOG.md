@@ -13,6 +13,8 @@
 - Al entrar a un proyecto con el acta sin calificar se pregunta si reabrirla o calificar.
 - Cada registrador califica sus tareas; el avance semanal lo da el último que falte (si faltan otros,
   alerta con sus nombres). El PAC guarda además el PAC de cada registrador.
+- Botón "Cerrar sesión" junto a "Finalizar reunión": sale sin finalizar; lo programado queda en el
+  navegador para esa cuenta (pide confirmar si hay tareas).
 
 ## 2026-12-09 (hora Colombia) - Reabrir acta y PrePAC con BIM
 
