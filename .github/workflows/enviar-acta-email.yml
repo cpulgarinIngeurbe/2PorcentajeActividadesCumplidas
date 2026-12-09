@@ -75,20 +75,9 @@ jobs:
                   import firebase_admin
                   from firebase_admin import credentials, firestore
                   firebase_admin.initialize_app(credentials.Certificate(json.loads(os.environ['FIREBASE_SERVICE_ACCOUNT_JSON'])))
-                  ref = firestore.client().document(f"actas/{payload['slug']}/historial/{payload['actaId']}")
-                  doc = ref.get()
+                  doc = firestore.client().document(f"actas/{payload['slug']}/historial/{payload['actaId']}").get()
                   imagenes = ((doc.to_dict() or {}).get('imagenesBIM') or []) if doc.exists else []
-                  # Las 4K van partidas en la subcoleccion "imagenes"; si estan
-                  # completas reemplazan la copia liviana del acta
-                  partes = {}
-                  for d in ref.collection('imagenes').stream():
-                      x = d.to_dict() or {}
-                      partes.setdefault(x.get('i'), {'n': x.get('partes'), 'p': {}})['p'][x.get('k')] = x.get('dato') or ''
-                  hd = 0
-                  for i, v in partes.items():
-                      if isinstance(i, int) and i < len(imagenes) and len(v['p']) == v['n']:
-                          imagenes[i]['img'] = ''.join(v['p'][k] for k in range(v['n'])); hd += 1
-                  print(f'[+] {len(imagenes)} imagen(es) del modelo BIM ({hd} en 4K)')
+                  print(f'[+] {len(imagenes)} imagen(es) del modelo BIM')
               except Exception as e:
                   print(f'[!] No se pudieron leer las imagenes del acta: {e}')
 
@@ -144,7 +133,7 @@ jobs:
                   return f.read()
 
           # Compresion con Ghostscript: las imagenes a color NO se reducen (las
-          # del modelo van en 4K y deben verse nitidas), en JPEG de buena calidad,
+          # del modelo ya vienen al tamaño justo y deben verse nitidas), en JPEG de buena calidad,
           # fuentes en subconjunto y comprimidas, imagenes repetidas una
           # sola vez. Se queda con el resultado solo si de verdad pesa menos.
           def comprimir_pdf(pdf):

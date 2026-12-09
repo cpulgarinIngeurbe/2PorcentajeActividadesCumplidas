@@ -5,7 +5,7 @@ registro pendiente. Uso: python scripts/pruebas/probar_reabrir.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,guardarImagenesHD,leerImagenesHD,copiaLivianaFotos,crearFotografoBIM,cargarScriptThree")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,crearFotografoBIM,cargarScriptThree")
 ACTA = "dict(acta,contractors=[{'name':'ALFA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje A','qty':'5','unit':'m3'}]}," \
        "{'name':'GAMMA RETIRADO','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje C','qty':'2','unit':'m3'}]}," \
        "{'name':'BETA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje B','qty':'3','unit':'m3','contractor':'BETA SAS'}]}])"
@@ -53,16 +53,14 @@ prueba = r'''
     r=pg.evaluate("""async()=>{await __t.cargarScriptThree();
       const caja=(id,x,y,z,w,h,d)=>({globalId:id,vertices:[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],
         faces:[[0,1,2],[0,2,3],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]});
-      const els=[]; for(let p=0;p<20;p++) for(let i=0;i<12;i++) els.push(caja('e'+p+'_'+i,i*2,0,p*3,0.3,2.8,8));
-      const f=__t.crearFotografoBIM(els,3840,2160); const img=f.foto(new Set(els.filter(e=>e.globalId.startsWith('e5_')).map(e=>e.globalId)),null,0.92); f.cerrar();
-      const grande=img+'A'.repeat(2000000-img.length%4);
-      const fotos=[{contratista:'A',actividad:'Muro',n:3,img:img},{contratista:'A',actividad:'Placa',n:1,img:grande}];
-      await __t.guardarImagenesHD('sin','acta1',fotos); const hd=await __t.leerImagenesHD('sin','acta1');
-      const liv=await __t.copiaLivianaFotos(fotos);
-      return {len4k:img.length, partes:Object.keys(__D).filter(k=>k.startsWith('actas/sin/historial/acta1/imagenes/')).length, ok0:hd.get(0)===img, ok1:hd.get(1)===grande, liv:liv.map(x=>x.img.length)};}""")
+      const els=[]; for(let p=0;p<25;p++){ for(let i=0;i<30;i++) els.push(caja('m'+p+'_'+i,(i%10)*2.1,Math.floor(i/10)*6,p*3,0.2,2.8,5)); els.push(caja('l'+p,0,0,p*3+2.8,21,0.2,18)); }
+      const f=__t.crearFotografoBIM(els,3840,2160); const out=[]; let total=0, quedan=6;
+      for(let k=0;k<6;k++){ const cupo=Math.floor((850000-total)/quedan--); const ids=new Set(els.filter(e=>e.globalId.startsWith('m'+(5+k)+'_')).map(e=>e.globalId));
+        const img=f.foto(ids,null,{cupo}); total+=img.length; const im=new Image(); await new Promise(r=>{im.onload=r; im.src=img;}); out.push([im.naturalWidth,img.length,img.slice(5,15)]); if(k===0) window.__img=img; }
+      f.cerrar(); return {out,total};}""")
     print(r)
-    ok(r['ok0'] and r['ok1'] and r['partes']>=4,'imagenes 4K: se guardan partidas y se leen completas')
-    ok(0<r['liv'][0]<250000,'copia liviana para el acta (960 px)')
+    ok(r['total']<=850000 and all(w>=1600 for w,_,_ in r['out']) and r['out'][0][2]=='image/webp','6 imagenes caben en el acta, en WebP y al menos 1600 px')
+    q=b.new_page(viewport={'width':1600,'height':900}); q.set_content('<img style="width:1600px" src="'+pg.evaluate('window.__img')+'">'); q.screenshot(path=SP+'/foto_ajustada.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

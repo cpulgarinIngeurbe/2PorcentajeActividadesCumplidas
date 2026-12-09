@@ -24,7 +24,7 @@ Actualizado: 2026-12-07
 - Tarjetas de proyectos: hover con Fecha PAC y Sincronización ACC (`CARGUES_PROYECTO`, `htmlCarguesProyecto`).
 - Probado con `probar_reabrir.py` (7 OK) y regresión (21/13/14 OK).
 
-**Imágenes BIM del acta en 4K (en desarrollo, sin publicar):** se generan a 3840×2160 JPEG 0.92 y se guardan partidas en `actas/{slug}/historial/{id}/imagenes/{i-k}` (`guardarImagenesHD`/`leerImagenesHD`, partes de 900 K); el acta guarda copia liviana 960 px (`copiaLivianaFotos`) e `imagenesHD`. Cada imagen va a todo el ancho debajo de su actividad. Correo: usa las 4K, Ghostscript /printer sin reducir imágenes y PDF > 3 MB por sesión de carga de Graph (hasta 25 MB). PDF de "Historial de actas" usa las 4K. **Requiere publicar `firestore.rules` (match `imagenes`) en la consola**; sin la regla queda la copia liviana. El PDF que se descarga al finalizar la reunión sigue a escala 2 de html2canvas.
+**Imágenes BIM del acta nítidas (en desarrollo, sin publicar, sin cambiar reglas):** render 3840×2160, reducción con suavizado alto y WebP adaptativo (`codificarFotoAjustada`: 2560→960 px, calidad 0.92→0.7) dentro del cupo del acta (~850 KB repartido entre imágenes; 6 imágenes ≈ 2560 px). Imagen a ancho completo bajo su actividad. Correo: Ghostscript `/printer` sin submuestreo y sesión de carga de Graph para PDF de 3-25 MB. El PDF de finalizar en la app sigue limitado por html2canvas (escala 2).
 
 **Pendiente del usuario**
 - Activar SSTA en cada proyecto que la use (Gestionar entornos). Está apagada por defecto.

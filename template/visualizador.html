@@ -5104,6 +5104,22 @@
   // apenas como silueta. La camara encuadra la actividad (no todo el
   // edificio), para que lo programado no quede oculto ni diminuto.
   // La silueta del modelo se arma una sola vez. Devuelve JPEG en data URL.
+  // La imagen del modelo debe caber en el acta (tope ~850 KB entre todas):
+  // se renderiza en 4K y se busca la mayor resolucion y calidad que quepan
+  // en su cupo. La reduccion con suavizado de alta calidad deja bordes
+  // limpios (sin "dientes") y WebP pesa 30-50 % menos que JPEG.
+  function codificarFotoAjustada(src, cupo){
+    const tipo = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+    let ultimo = '';
+    for (const ancho of [2560, 1920, 1600, 1280, 960]) {
+      const c = document.createElement('canvas');
+      c.width = Math.min(ancho, src.width); c.height = Math.round(c.width * src.height / src.width);
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(src, 0, 0, c.width, c.height);
+      for (const q of [0.92, 0.85, 0.78, 0.7]) { ultimo = c.toDataURL(tipo, q); if (ultimo.length <= cupo) return ultimo; }
+    }
+    return ultimo;
+  }
   function crearFotografoBIM(elementos, ancho, alto){
     const canvas = document.createElement('canvas');
     canvas.width = ancho; canvas.height = alto;
@@ -5150,7 +5166,7 @@
         camara.near = dist / 200; camara.far = dist * 20; camara.updateProjectionMatrix();
         camara.lookAt(centro);
         renderer.render(scene, camara);
-        const url = canvas.toDataURL('image/jpeg', calidad || 0.62);
+        const url = typeof calidad === 'object' && calidad ? codificarFotoAjustada(canvas, calidad.cupo) : canvas.toDataURL('image/jpeg', calidad || 0.62);
         scene.children.filter(o => o !== ctx && !o.isLight).forEach(o => scene.remove(o));
         temporales.forEach(g => g.dispose());
         return url;
@@ -10238,11 +10254,7 @@
     const html = construirHtmlActa({
       currentProjectName: acta.project || label, totalTasks: acta.totalTasks || Array.from(grouped.values()).reduce((s, l) => s + l.length, 0),
       actaDate: acta.actaDate || fechaIsoActa(acta), closureDate: acta.closureDate || '', priorPacSummary, priorCalificacion, priorRatings,
-      priorContractorsSorted: Array.from(priorGrouped.keys()).sort(), priorGrouped, contractors, grouped, fotosBIM: await (async () => {
-        const fotos = (acta.imagenesBIM || []).map(f => Object.assign({}, f));
-        if (acta.imagenesHD && acta._id) { const hd = await leerImagenesHD(slug, acta._id); fotos.forEach((f, i) => { if (hd.has(i)) f.img = hd.get(i); }); }
-        return fotos;
-      })(),
+      priorContractorsSorted: Array.from(priorGrouped.keys()).sort(), priorGrouped, contractors, grouped, fotosBIM: acta.imagenesBIM || [],
     });
     const element = document.createElement('div');
     element.innerHTML = html;
@@ -10332,45 +10344,6 @@
     }
   }
 
-  // Imagenes del modelo en alta (4K): no caben en el documento del acta
-  // (tope 1 MB), van partidas en actas/{slug}/historial/{id}/imagenes.
-  const BIM_PARTE = 900000;
-  async function guardarImagenesHD(slug, actaId, fotos){
-    const ref = dbFb.collection('actas/' + slug + '/historial/' + actaId + '/imagenes');
-    for (let i = 0; i < fotos.length; i++) {
-      const img = fotos[i].img || '', partes = Math.max(1, Math.ceil(img.length / BIM_PARTE));
-      for (let k = 0; k < partes; k++) await ref.doc(i + '-' + k).set({ i: i, k: k, partes: partes, dato: img.slice(k * BIM_PARTE, (k + 1) * BIM_PARTE) });
-    }
-  }
-  async function leerImagenesHD(slug, actaId){
-    const out = new Map();
-    try {
-      const snap = await dbFb.collection('actas/' + slug + '/historial/' + actaId + '/imagenes').get();
-      const por = new Map();
-      snap.docs.forEach(d => { const x = d.data(); if (!por.has(x.i)) por.set(x.i, { partes: x.partes, p: [] }); por.get(x.i).p[x.k] = x.dato; });
-      por.forEach((v, i) => { if (v.p.filter(Boolean).length === v.partes) out.set(i, v.p.join('')); });
-    } catch (e) { console.warn('No se pudieron leer las imágenes en alta del acta:', e); }
-    return out;
-  }
-  function reducirImagen(url, ancho, calidad){
-    return new Promise(res => {
-      const im = new Image();
-      im.onload = () => { const c = document.createElement('canvas'); c.width = ancho; c.height = Math.round(ancho * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', calidad)); };
-      im.onerror = () => res('');
-      im.src = url;
-    });
-  }
-  // Copia liviana para el documento del acta (respaldo si faltan las HD)
-  async function copiaLivianaFotos(fotos){
-    let total = 0;
-    const out = [];
-    for (const f of fotos) {
-      const img = total > 850000 ? '' : await reducirImagen(f.img, 960, 0.8);
-      total += img.length;
-      out.push(Object.assign({}, f, { img: img }));
-    }
-    return out;
-  }
   let idUltimaActa = null;
   async function guardarActaEnGitHub(actaData){
     const result = await dbAgregarHistorial('actas', currentSlug, actaData);
@@ -10810,13 +10783,17 @@
         const dataBIM = await cargarModeloBIM(currentSlug);
         const els = (dataBIM && dataBIM.elements) || [];
         if (els.length) {
-          // En 4K (3840x2160): van en el PDF y se guardan aparte, partidas
-          // (guardarImagenesHD); en el acta queda una copia liviana.
+          // Render en 4K; cada imagen usa su parte del tope de ~850 KB del
+          // acta (lo que una no gaste queda para las siguientes)
           const fotografo = crearFotografoBIM(els, 3840, 2160);
+          let total = 0, quedan = porContratistaAct.size;
           porContratistaAct.forEach(v => {
+            const cupo = Math.floor((850000 - total) / Math.max(1, quedan--));
+            if (cupo < 20000) return;
             const idsAct = v.wbs ? new Set(els.filter(e => e.wbsVinculado === v.wbs).map(e => e.globalId)) : null;
-            const img = fotografo.foto(v.ids, idsAct, 0.92);
+            const img = fotografo.foto(v.ids, idsAct, { cupo: cupo });
             if (!img) return;
+            total += img.length;
             fotosBIM.push({ contratista: v.contratista, actividad: v.actividad, n: v.ids.size, img });
           });
           fotografo.cerrar();
@@ -10853,8 +10830,7 @@
       totalTasks: totalTasks,
       // Imagenes del modelo (gris + naranja lo programado); la Action del
       // correo las pone en el PDF adjunto.
-      imagenesBIM: await copiaLivianaFotos(fotosBIM),
-      imagenesHD: fotosBIM.length,
+      imagenesBIM: fotosBIM,
       contractors: contractors.map(contractor => ({
         name: contractor,
         tasks: grouped.get(contractor).map(t => ({
@@ -10880,10 +10856,6 @@
     document.body.style.zoom = previousBodyZoom;
     document.body.removeChild(element);
     await guardarActaEnGitHub(actaData);
-    if (idUltimaActa && fotosBIM.length) {
-      try { await guardarImagenesHD(currentSlug, idUltimaActa, fotosBIM); }
-      catch (e) { console.warn('No se guardaron las imágenes en alta; el correo usa la copia liviana:', e); }
-    }
     // Ya quedo guardado en Firestore: el borrador local en el navegador deja
     // de ser necesario (si no se borrara, la proxima vez que se abra este
     // proyecto se "recuperaria" como si fuera programacion sin guardar y
