@@ -403,6 +403,7 @@
   #mpp-root tbody tr.quick-task-summary td{padding:8px 10px; white-space:normal;}
   #mpp-root .qt-summary{display:flex; flex-direction:column; gap:3px;}
   #mpp-root .qt-summary-line{font-size:12px; color:#4a4a3d; display:flex; align-items:center; gap:8px;}
+  #mpp-root .qt-summary-line{cursor:pointer; border-radius:6px;} #mpp-root .qt-summary-line:hover{background:#eef2dc;}
   #mpp-root .qt-del-btn{
     border:1px solid #e6c9c0; background:#fff; color:#b04a32; border-radius:6px; flex:0 0 auto;
     font-size:11px; padding:2px 8px; cursor:pointer; line-height:1.4;
@@ -9180,6 +9181,15 @@
           return;
         }
         openQuickTask(idEd);
+      });
+    });
+    // Clic sobre la tarea (no sobre sus botones) = Editar
+    bodyEl.querySelectorAll('.qt-summary-line').forEach(linea => {
+      linea.addEventListener('click', (ev) => {
+        if (ev.target.closest('button')) return;
+        ev.stopPropagation();
+        const btn = linea.closest('.qt-summary') && linea.closest('.qt-summary').querySelector('[data-edit-programmed-task]');
+        if (btn) btn.click();
       });
     });
 

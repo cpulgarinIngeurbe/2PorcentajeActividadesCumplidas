@@ -9,6 +9,7 @@
 - Reabrir un acta ya no duplica las tareas cuando había un borrador local de una reapertura anterior.
 - En una tarea creada por PrePAC con elementos BIM vinculados, el visor del modelo solo le asocia
   los elementos elegidos: la tarea queda igual (texto, % teórico y unidad) y no se crea otra.
+- Una tarea programada se puede editar con el botón Editar o con un clic sobre la tarea.
 
 ## 2026-12-09 (hora Colombia) - Imágenes del modelo en el acta
 
