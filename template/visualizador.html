@@ -10755,12 +10755,19 @@
         const dataBIM = await cargarModeloBIM(currentSlug);
         const els = (dataBIM && dataBIM.elements) || [];
         if (els.length) {
-          const fotografo = crearFotografoBIM(els, 640, 360);
+          // Resolucion segun cuantas imagenes van, para que todas quepan en
+          // el tope (~850 KB) sin verse pixeladas: pocas = mas grandes. Si una
+          // imagen se pasa de su parte del tope, se repite con menos calidad.
+          const nFotos = porContratistaAct.size;
+          const [anchoF, altoF] = nFotos <= 3 ? [1600, 900] : nFotos <= 5 ? [1280, 720] : nFotos <= 9 ? [960, 540] : [640, 360];
+          const cupo = 850000 / nFotos;
+          const fotografo = crearFotografoBIM(els, anchoF, altoF);
           let total = 0;
           porContratistaAct.forEach(v => {
             if (total > 850000) return;
             const idsAct = v.wbs ? new Set(els.filter(e => e.wbsVinculado === v.wbs).map(e => e.globalId)) : null;
-            const img = fotografo.foto(v.ids, idsAct, 0.62);
+            let img = fotografo.foto(v.ids, idsAct, 0.85);
+            if (img && img.length > cupo) img = fotografo.foto(v.ids, idsAct, 0.7);
             if (!img) return;
             total += img.length;
             fotosBIM.push({ contratista: v.contratista, actividad: v.actividad, n: v.ids.size, img });

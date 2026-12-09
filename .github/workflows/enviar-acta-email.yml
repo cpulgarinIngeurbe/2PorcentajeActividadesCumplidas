@@ -126,7 +126,8 @@ jobs:
               with open(ruta_pdf, 'rb') as f:
                   return f.read()
 
-          # Compresion maxima con Ghostscript: imagenes a 72 ppp en JPEG,
+          # Compresion con Ghostscript: imagenes a color a 220 ppp (las del modelo BIM
+          # se ven nitidas; a 100 ppp quedaban pixeladas), en JPEG,
           # fuentes en subconjunto y comprimidas, imagenes repetidas una
           # sola vez. Se queda con el resultado solo si de verdad pesa menos.
           def comprimir_pdf(pdf):
@@ -138,11 +139,11 @@ jobs:
               with open(ent, 'wb') as f:
                   f.write(pdf)
               try:
-                  subprocess.run([gs, '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5', '-dPDFSETTINGS=/screen',
+                  subprocess.run([gs, '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5', '-dPDFSETTINGS=/ebook',
                                   '-dNOPAUSE', '-dQUIET', '-dBATCH', '-dSAFER',
                                   '-dDetectDuplicateImages=true', '-dCompressFonts=true', '-dSubsetFonts=true',
                                   '-dEmbedAllFonts=true', '-dCompressPages=true',
-                                  '-dDownsampleColorImages=true', '-dColorImageDownsampleType=/Bicubic', '-dColorImageResolution=100',
+                                  '-dDownsampleColorImages=true', '-dColorImageDownsampleType=/Bicubic', '-dColorImageResolution=220',
                                   '-dDownsampleGrayImages=true', '-dGrayImageDownsampleType=/Bicubic', '-dGrayImageResolution=72',
                                   '-dDownsampleMonoImages=true', '-dMonoImageResolution=150',
                                   '-dAutoFilterColorImages=false', '-dColorImageFilter=/DCTEncode',
