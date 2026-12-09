@@ -17,7 +17,7 @@ Actualizado: 2026-12-07
 
 **Actividades complementarias (publicado 2026-12-07):** antes "adicionales" (`actividadesManuales`). Al programar no se pide unidad (usa la de la actividad) y no se puede pasar de lo pendiente del total; barra de avance ejecutado/total en la tarjeta y en la tabla (`avanceComplementaria`); salen en "Solo programadas" con su detalle (`filasComplementariasProgramadas`); en la tabla, el historial y el acta se marcan con un logo "C" pequeño (sin la palabra, para no confundir al contratista). Completada (ejecutado ≥ total): no se puede programar más, barra al 100 %. Hover en la tarjeta o la fila: histórico de ejecución con acumulado (`construirTooltipTraza`). Probado con `probar_complementarias.py` (14 OK).
 
-**Correcciones 2026-12-09 (en desarrollo, sin publicar):** tag `produccion-2026-12-09_0856-EstableVelitas`.
+**Correcciones 2026-12-09 (publicadas):** tag `produccion-2026-12-09_0856-EstableVelitas`.
 - Aviso de registro: correo validado sin acceso → `avisarRegistroPendiente` dispara `aviso_registro` → `.github/workflows/aviso-registro.yml` (destino fijo cpulgarin@construccion.com.co; una vez por navegador). Solo funciona desde main.
 - Reabrir acta: espera la configuración (contratistas) antes de `loadProject`; el editor agrega como opción el contratista/unidad que traiga la línea aunque ya no esté en la lista.
 - Eliminar tarea programada: sin confirmación.

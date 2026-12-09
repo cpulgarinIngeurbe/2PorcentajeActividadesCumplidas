@@ -4,6 +4,15 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-09 (hora Colombia) - Correcciones
+
+- Aviso por correo al administrador cuando un usuario valida su correo y aún no tiene acceso
+  (workflow `aviso-registro.yml`, una vez por navegador).
+- Reabrir acta: ya no se pierden los contratistas (espera la configuración y conserva el
+  contratista o la unidad aunque ya no estén en la lista).
+- Eliminar una tarea programada ya no pide confirmación.
+- Selección de proyectos: al pasar el mouse por la tarjeta, Fecha PAC y Sincronización ACC.
+
 ## 2026-12-07 (hora Colombia) - Actividades complementarias
 
 - "Actividades adicionales" pasa a "Actividades complementarias". Al programar no se pide
