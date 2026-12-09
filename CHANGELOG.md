@@ -4,6 +4,11 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-09 (hora Colombia) - Imágenes del modelo en el acta
+
+- Las imágenes del modelo BIM del acta se generan con más resolución (según cuántas van) y
+  mejor calidad; el PDF del correo ya no las recomprime a 100 ppp (ahora 220 ppp).
+
 ## 2026-12-09 (hora Colombia) - Correcciones
 
 - Aviso por correo al administrador cuando un usuario valida su correo y aún no tiene acceso
