@@ -5,7 +5,7 @@ registro pendiente. Uso: python scripts/pruebas/probar_reabrir.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,crearFotografoBIM,cargarScriptThree,openQuickTask,aplicarSeleccionBIMALinea,crearPrePac,tb:()=>taskById,qtEstado:()=>({rows:quickTaskDraftRows,idx:quickTaskBIMTargetIndex}),qtt:quickTasksByTask")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,abrirAdminModal,crearFotografoBIM,cargarScriptThree,openQuickTask,aplicarSeleccionBIMALinea,crearPrePac,tb:()=>taskById,qtEstado:()=>({rows:quickTaskDraftRows,idx:quickTaskBIMTargetIndex}),qtt:quickTasksByTask")
 ACTA = "dict(acta,contractors=[{'name':'ALFA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje A','qty':'5','unit':'m3'}]}," \
        "{'name':'GAMMA RETIRADO','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje C','qty':'2','unit':'m3'}]}," \
        "{'name':'BETA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje B','qty':'3','unit':'m3','contractor':'BETA SAS'}]}])"
@@ -49,6 +49,8 @@ prueba = r'''
       __t.aplicarSeleccionBIMALinea(t, idx, [{globalId:'g1',nivel:'Piso 5'},{globalId:'g2',nivel:'Piso 5'}]);
       const l=__t.qtEstado().rows; const l0={...l[0]}; __t.aplicarSeleccionBIMALinea(t, idx, []); const vacio={...__t.qtEstado().rows[0]}; return {pre, idx, n:l.filter(x=>x.text).length, l0, vacio};}""")
     print(r)
+    pg.evaluate("__t.abrirAdminModal('<h2>Resumen de reunión</h2>')"); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    ok(not pg.evaluate("document.getElementById('admin-modal-overlay').classList.contains('active')"),'Esc cierra el resumen de reunion (aunque el foco este en un campo detras)')
     ok(pg.evaluate("!__t.qtt.has([...__t.tb().values()].find(x=>x.wbs==='1.2').id)"),'PrePAC no incluye actividades con % Avance al 100')
     l0=r['l0']; v=r['vacio']
     ok(r['idx']==0 and r['n']==1 and l0['text']=='Excavación' and l0['qty']=='50' and l0['unit']=='%' and l0['elementosBIM']==['g1','g2'] and l0['prepac']=='pr','PrePAC + BIM: misma tarea intacta (texto, % y unidad), solo se asocian los elementos')

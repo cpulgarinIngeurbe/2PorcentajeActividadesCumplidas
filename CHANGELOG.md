@@ -7,6 +7,7 @@
 ## 2026-12-15 (hora Colombia) - PrePAC
 
 - PrePAC no incluye actividades con "% Avance" del cronograma al 100 %.
+- Esc cierra el resumen de reunión que sale al iniciar (y las demás ventanas de ese tipo).
 
 ## 2026-12-09 (hora Colombia) - Actas por registrador
 

@@ -3766,6 +3766,15 @@
     try { if (BIM && BIM.vistaPrevia) disposeBIM(); } catch (e) { /* visor aun no inicializado */ } // vista previa del modelo (Modelo BIM…)
   }
   document.getElementById('admin-modal-close').addEventListener('click', cerrarAdminModal);
+  // Esc cierra la ventana (p. ej. el resumen de reunion al iniciar), salvo
+  // escribiendo en uno de sus campos o con otra ventana encima (confirmacion, visor BIM)
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || !document.getElementById('admin-modal-overlay').classList.contains('active')) return;
+    if (ev.target && ev.target.closest && ev.target.closest('#admin-modal-overlay') && ev.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (document.querySelector('#confirm-modal-overlay.active') || document.getElementById('qt-bim-cerrar')) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    cerrarAdminModal();
+  }, true);
   document.getElementById('admin-modal-overlay').addEventListener('click', (ev) => {
     if (ev.target.id === 'admin-modal-overlay') cerrarAdminModal();
   });
