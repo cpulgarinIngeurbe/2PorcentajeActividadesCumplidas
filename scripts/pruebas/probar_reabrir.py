@@ -13,7 +13,8 @@ base = base.replace("'actas/con/historial/a':acta,'actas/sin/historial/a':acta}"
     "'actas/sin/historial/a':" + ACTA + ",'config/contractors':{'sin':['ALFA SAS','BETA SAS']}}\n"
     "seed['cronogramasGenerales/sin'].update({'generatedAt':'2026-12-05T15:30:00Z','fechaAcc':'2026-12-04','versionAcc':'v7'})")
 T = [{'id': 1, 'name': 'Estructura', 'level': 0, 'wbs': '1', 'summary': True, 'pct': 0},
-     {'id': 2, 'name': 'Excavación', 'level': 1, 'wbs': '1.1', 'pct': 10, 'start': '2026-12-01', 'finish': '2026-12-20'}]
+     {'id': 2, 'name': 'Excavación', 'level': 1, 'wbs': '1.1', 'pct': 10, 'start': '2026-12-01', 'finish': '2026-12-20'},
+     {'id': 3, 'name': 'Relleno', 'level': 1, 'wbs': '1.2', 'pct': 100, 'start': '2026-12-01', 'finish': '2026-12-20'}]
 base = base.replace("            if u.startswith('http://app.test/') :",
     "            if 'cdn.jsdelivr.net/npm/three' in u: return route.continue_()\n            if 'api.github.com' in u: avisos.append(route.request.post_data or ''); return route.fulfill(status=204,body='')\n"
     "            if u.split('?')[0].endswith('/data/sin.json'): return route.fulfill(body=" + repr(json.dumps(T)) + ",content_type='application/json')\n"
@@ -48,6 +49,7 @@ prueba = r'''
       __t.aplicarSeleccionBIMALinea(t, idx, [{globalId:'g1',nivel:'Piso 5'},{globalId:'g2',nivel:'Piso 5'}]);
       const l=__t.qtEstado().rows; const l0={...l[0]}; __t.aplicarSeleccionBIMALinea(t, idx, []); const vacio={...__t.qtEstado().rows[0]}; return {pre, idx, n:l.filter(x=>x.text).length, l0, vacio};}""")
     print(r)
+    ok(pg.evaluate("!__t.qtt.has([...__t.tb().values()].find(x=>x.wbs==='1.2').id)"),'PrePAC no incluye actividades con % Avance al 100')
     l0=r['l0']; v=r['vacio']
     ok(r['idx']==0 and r['n']==1 and l0['text']=='Excavación' and l0['qty']=='50' and l0['unit']=='%' and l0['elementosBIM']==['g1','g2'] and l0['prepac']=='pr','PrePAC + BIM: misma tarea intacta (texto, % y unidad), solo se asocian los elementos')
     ok(v['text']=='Excavación' and v['qty']=='50' and v['unit']=='%' and not v['elementosBIM'],'PrePAC + BIM: quitar la seleccion deja la tarea igual')

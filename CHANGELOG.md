@@ -4,6 +4,10 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-15 (hora Colombia) - PrePAC
+
+- PrePAC no incluye actividades con "% Avance" del cronograma al 100 %.
+
 ## 2026-12-09 (hora Colombia) - Actas por registrador
 
 - Corrección: lo programado en actividades complementarias se perdía al salir y volver a entrar

@@ -11960,7 +11960,8 @@
     let agregadas = 0, yaProgramadas = 0;
     raw.forEach(task => {
       if (task.children.length > 0) return; // solo actividades, no capitulos/subcapitulos
-      if (esTerminadaPac(task) || !enFrentes(task, frentes)) return;
+      // Terminadas: por PAC o con "% Avance" del cronograma al 100 %
+      if (esTerminadaPac(task) || (parseFloat(task.pct) || 0) >= 100 || !enFrentes(task, frentes)) return;
       if (quickTasksByTask.has(task.id)) { yaProgramadas++; return; } // no se pisa lo que ya tiene algo
       const inicio = parseDate(task[cIni]);
       const fin = parseDate(task[cFin]);
@@ -12015,7 +12016,7 @@
           '<button type="button" class="ghost-link-btn" id="prepac-frentes-limpiar" style="padding:3px 9px; display:none;">Todo el proyecto</button></div>' +
         '<input type="search" id="prepac-frentes-buscar" placeholder="Buscar torre, comunal, tanque…">' +
         '<div class="prepac-frentes-lista" id="prepac-frentes-lista"></div>' +
-        '<small>Elige una o varias. Se detectan en los nombres del cronograma y cada una toma todas sus actividades, en cualquier capítulo (estructura, mampostería, acabados…). Sin elegir nada, aplica a todo el proyecto. Las actividades terminadas (PAC) nunca se incluyen.</small></div>' +
+        '<small>Elige una o varias. Se detectan en los nombres del cronograma y cada una toma todas sus actividades, en cualquier capítulo (estructura, mampostería, acabados…). Sin elegir nada, aplica a todo el proyecto. Las actividades terminadas (PAC o con % Avance al 100 %) nunca se incluyen.</small></div>' +
       '<div class="prepac-opciones">' +
         '<button type="button" class="prepac-op" data-prepac="lb"><b>📐 Línea base</b><span>Usa inicio y fin de línea base: dónde deberíamos ir según el plan original.</span></button>' +
         '<button type="button" class="prepac-op" data-prepac="pr"><b>📈 Proyección</b><span>Usa inicio y fin proyectados: dónde vamos según el cronograma actualizado.</span></button>' +
