@@ -4,7 +4,7 @@ reabrir/calificar. Uso: python scripts/pruebas/probar_registradores.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion,reabrirActaDeProyecto,lineasAjenasDe,generateActa,subirPendiente,reconciliarPendiente,qtt:quickTasksByTask")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,conResponsable,firmaLinea,registradoresConCambios,mostrarConfirmacion,reabrirActaDeProyecto,lineasAjenasDe,generateActa,subirPendiente,reconciliarPendiente,updateActaButton,qtt:quickTasksByTask")
 R1, R2 = 'reg1@x.co', 'reg2@x.co'
 ACTA = {'timestamp': '2026-12-01T10:00:00Z', 'actaDate': '1 de diciembre de 2026', 'project': 'Sin SSTA', 'contractors': [
     {'name': 'ALFA SAS', 'tasks': [
@@ -89,6 +89,15 @@ prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
     r=q.evaluate("""async()=>{__t.qtt.set(2,[{text:'vieja',qty:'1',unit:'m2'}]); localStorage.setItem('pac_borrador_programacion_reg1@x.co_sin',JSON.stringify({guardadoEl:'2000-01-01',tareas:{}}));
       const s=__D['estadoEjecucion/sin'].programacionPendiente; s['reg2@x_co']={consumidaEl:'2099-01-01'}; await __t.reconciliarPendiente('sin'); return __t.qtt.size;}""")
     ok(r==0,'al volver, el borrador ya unido no se recarga')
+    # 6. Ana elimina todas sus tareas y sale: al volver no reaparecen
+    q=pag(R1,seed); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+    q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(2800)
+    antes=q.evaluate("!!(__D['estadoEjecucion/sin']||{}).programacionPendiente?.['reg1@x_co']?.tareas")
+    r=q.evaluate("""async()=>{__t.qtt.clear(); __t.updateActaButton(); const fs=!!__D['estadoEjecucion/sin'].programacionPendiente['reg1@x_co'];
+      await __t.reconciliarPendiente('sin'); return [fs, __t.qtt.size];}""")
+    ok(antes and r[0] and r[1]==0,'eliminar todo y salir enseguida: la copia vieja de Firestore no vuelve a cargarse '+str(r))
+    q.evaluate("document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active')); document.getElementById('btn-cerrar-sesion').click()"); q.wait_for_timeout(500)
+    ok(not (q.evaluate("__D['estadoEjecucion/sin'].programacionPendiente") or {}).get('reg1@x_co'),'Cerrar sesion deja Firestore al dia (sin tareas)')
     ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
     b.close()
 '''

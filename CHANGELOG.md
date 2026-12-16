@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Corrección: tareas eliminadas volvían a aparecer al cerrar sesión y entrar de nuevo (quedaba la copia
+  anterior en Firestore). Cerrar sesión la actualiza y el borrador vacío recuerda que se eliminaron.
+
 - La app pasa a pantalla completa con el primer clic o tecla (Esc queda para la app; para salir, mantener Esc).
 - Embebida (SharePoint): con el cursor sobre la app, la rueda no desplaza la página de afuera.
 - Embebida: el Esc que saca de pantalla completa cierra la ventana abierta y la pantalla completa vuelve con el
