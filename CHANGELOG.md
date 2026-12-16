@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Visor BIM (programar y Control de actividades): botón "🦴 Ocultar esqueleto" / "Encender esqueleto" para ver
+  solo los elementos de la actividad; se recuerda en el navegador.
+
 - Control de actividades: al elegir una actividad se puede asignar su contratista (👷 en el encabezado del
   modelo), igual que en el detalle de la programación.
 

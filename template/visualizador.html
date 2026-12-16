@@ -5569,13 +5569,34 @@
       const mallaCtx = new THREE.Mesh(BIM.geoContexto, matCtx);
       mallaCtx.renderOrder = 1;
       scene.add(mallaCtx);
+      const capasEsqueleto = [mallaCtx];
       // Vista esqueleto: aristas de lo que no esta en la seleccion
       if (estado.contextoEsqueleto) {
         BIM.geoAristas = aristasDeElementosBIM(estado.contexto);
         const aristas = new THREE.LineSegments(BIM.geoAristas, new THREE.LineBasicMaterial({ color: 0xc3c8d1, transparent: true, opacity: 0.32, depthWrite: false }));
         aristas.renderOrder = 2;
         scene.add(aristas);
+        capasEsqueleto.push(aristas);
       }
+      // Ocultar / encender el esqueleto (el resto del modelo): solo quedan
+      // los elementos de la actividad. Se recuerda en este navegador.
+      const btnEsq = document.createElement('button');
+      btnEsq.type = 'button';
+      btnEsq.className = 'bim-btn-esqueleto';
+      btnEsq.style.cssText = 'position:absolute; bottom:8px; right:8px; z-index:3; background:rgba(255,255,255,.9); border:1px solid #d6d6d6; border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer;';
+      const aplicarEsq = () => {
+        let ver = true; try { ver = localStorage.getItem('pac_bim_esqueleto') !== '0'; } catch (e) {}
+        capasEsqueleto.forEach(o => { o.visible = ver; });
+        btnEsq.textContent = ver ? '🦴 Ocultar esqueleto' : '🦴 Encender esqueleto';
+        btnEsq.title = ver ? 'Ver solo los elementos de la actividad' : 'Ver de nuevo el resto del modelo';
+      };
+      btnEsq.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        try { localStorage.setItem('pac_bim_esqueleto', localStorage.getItem('pac_bim_esqueleto') === '0' ? '1' : '0'); } catch (e) {}
+        aplicarEsq();
+      });
+      canvasWrap.appendChild(btnEsq);
+      aplicarEsq();
     }
 
     const raycaster = new THREE.Raycaster();

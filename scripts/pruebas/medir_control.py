@@ -53,6 +53,11 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     c.fill('#ctl-buscar',''); c.wait_for_timeout(500)
     lejos=c.evaluate("(()=>{const C=__t.ctl(); const t=C.tasks[C.tasks.length-3]; __t.ctlSeleccionar(t.id,true); return !!document.querySelector('.ctl-row.sel[data-ctl-id=\"'+t.id+'\"]');})()")
     ok(lejos,'seleccionar desde el modelo lleva a la fila aunque no estuviera dibujada')
+    c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[5])))
+    b0=c.inner_text('#ctl-visor .bim-btn-esqueleto'); c.click('#ctl-visor .bim-btn-esqueleto'); b1=c.inner_text('#ctl-visor .bim-btn-esqueleto')
+    c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[9]))); b2=c.inner_text('#ctl-visor .bim-btn-esqueleto')
+    c.click('#ctl-visor .bim-btn-esqueleto'); b3=c.inner_text('#ctl-visor .bim-btn-esqueleto')
+    ok('Ocultar' in b0 and 'Encender' in b1 and 'Encender' in b2 and 'Ocultar' in b3,'esqueleto: ocultar/encender y se recuerda al cambiar de actividad ('+b0+' > '+b1+' > '+b2+' > '+b3+')')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
