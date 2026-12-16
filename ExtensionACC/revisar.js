@@ -14,7 +14,7 @@ void (async () => {
   // tildes, mayusculas ni letras dobles (Cortteza = Cortezza).
   const PAC = {
     Albura: 'proyectoalbura', Cortteza: 'proyectocortezza', Treze: 'Treze',
-    Nativa: 'Nativa', Terra: 'Terra', Piazza: 'Piazza'
+    Nativa: 'Nativa', Terra: 'Terra', Piazza: 'Piazza', Alcazar: 'Alcazar'
   };
   const OBRAS = Object.keys(PAC);
   const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/([a-z])\1+/g, '$1');
