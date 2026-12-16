@@ -1377,6 +1377,8 @@
   .ctl-search input{border:none; outline:none; padding:6px 0; font-size:12.5px; width:100%; font-family:inherit; color:#3c3c3c; background:transparent;}
   .ctl-gantt{flex:1; overflow:auto; position:relative;}
   .ctl-gantt-in{position:relative;}
+  .ctl-asig{display:inline-flex; align-items:center; gap:4px; font-size:12px; margin-left:8px;}
+  .ctl-asig select{font-size:12px; padding:3px 6px; border:1px solid #d6d6d6; border-radius:6px; max-width:220px;}
   .ctl-row{display:flex; height:34px; cursor:pointer;}
   .ctl-row:hover, .ctl-row:hover .ctl-cols{background:#f5f7f9;}
   .ctl-row.resumen{cursor:pointer;}
@@ -3178,6 +3180,23 @@
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '');
     }
+    // Contratista de la actividad elegida (igual que en su detalle en la
+    // programacion): quien puede escribir en el proyecto lo asigna aqui
+    if (t && !esCap && t.wbs && ctlPuedeAsignar()) {
+      const actual = ctlContratista(t.wbs);
+      const ops = Array.from(new Set((CONTRACTOR_LISTS[CTL.slug] || DEFAULT_CONTRACTORS).concat(ctlListaContratistas(), actual ? [actual] : []))).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+      hdr.insertAdjacentHTML('beforeend', '<label class="ctl-asig" title="Contratista de la actividad: se usa por defecto al programar y para filtrar">👷 <select id="ctl-asig-contr"><option value="">(Sin asignar)</option>' +
+        ops.map(c => '<option value="' + escapeHtml(c) + '"' + (c === actual ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select></label>');
+      const sel = hdr.querySelector('#ctl-asig-contr');
+      sel.addEventListener('change', async () => {
+        sel.disabled = true;
+        const r = await guardarContratistaActividad(CTL.slug, t.wbs, t.name, sel.value);
+        if (!r.ok) { sel.disabled = false; sel.value = actual; mostrarToast('No se pudo guardar el contratista: ' + r.error, 'error'); return; }
+        CTL.atributos[t.wbs] = Object.assign({ wbs: t.wbs, nombre: t.name }, CTL.atributos[t.wbs], { contratista: sel.value });
+        mostrarToast(sel.value ? 'Contratista asignado: ' + sel.value : 'Actividad sin contratista');
+        ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor();
+      });
+    }
     // Administrador: vincular elementos del modelo a la actividad elegida
     if (t && !esCap && t.wbs && esAdministrador()) {
       hdr.insertAdjacentHTML('beforeend', '<button type="button" class="ctl-btn" id="ctl-detalle" title="Vincular elementos del modelo a esta actividad">🔗 Detalle de actividad</button>');
@@ -3213,6 +3232,11 @@
     hojas.slice(0, 40).forEach(h => ctlMarcadorFotos(wrap, h, CTL.modelo.filter(e => e.wbsVinculado === h.wbs)));
   }
 
+  // Puede asignar contratista: quien escribe en el proyecto (regla de
+  // cantidadesPac: no contratista y admin o proyecto de sus entornos)
+  function ctlPuedeAsignar(){
+    return SESION.rol !== 'contratista' && (esAdministrador() || !PROYECTOS_PERMITIDOS || PROYECTOS_PERMITIDOS.has(CTL.slug));
+  }
   // Detalle de actividad (solo administrador): el mismo proceso de vincular
   // elementos que en la programacion. Al cerrar se repinta el tablero.
   function ctlDetalleActividad(t){

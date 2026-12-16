@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Control de actividades: al elegir una actividad se puede asignar su contratista (👷 en el encabezado del
+  modelo), igual que en el detalle de la programación.
+
 - Control de actividades más fluido: el Gantt dibuja solo las filas visibles y las aristas del modelo se
   calculan una vez por elemento (repintar el Gantt 2,9 s → 0,02 s; cambiar de actividad ~2 s → <0,1 s).
 
