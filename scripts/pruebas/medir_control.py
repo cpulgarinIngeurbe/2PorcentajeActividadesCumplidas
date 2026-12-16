@@ -30,15 +30,16 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
       __t.setModelo('sin',els); await __t.mostrarControlActividades();
       let t0=performance.now(); await __t.ctlCargarProyecto('sin'); const carga=performance.now()-t0;
       document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
-      const C=__t.ctl(); const med=f=>{const t=performance.now(); f(); return Math.round(performance.now()-t);};
+      const C=__t.ctl(); const porDefecto=[C.filtroEstado, document.querySelector('[data-ctl-estado].activo').getAttribute('data-ctl-estado')]; document.querySelector('[data-ctl-estado=""]').click(); const med=f=>{const t=performance.now(); f(); return Math.round(performance.now()-t);};
       const gantt=med(()=>__t.ctlPintarGantt());
       const hoja=C.tasks.find(t=>t.wbs===H[5]), cap=C.tasks.find(t=>t.wbs==='3');
       const selHoja=med(()=>__t.ctlSeleccionar(hoja.id)), selHoja2=med(()=>__t.ctlSeleccionar(C.tasks.find(t=>t.wbs===H[9]).id));
       const selCap=med(()=>__t.ctlSeleccionar(cap.id)), sinSel=med(()=>__t.ctlSeleccionar(null));
       const inp=document.getElementById('ctl-buscar'); const buscar=med(()=>{inp.value='piso 7'; inp.dispatchEvent(new Event('input'));});
       const limpiar=med(()=>{inp.value=''; inp.dispatchEvent(new Event('input'));});
-      const P=window.__perf||{}; Object.keys(P).forEach(k=>P[k]=Math.round(P[k])); return {perf:P,carga:Math.round(carga),filas:document.querySelectorAll('#ctl-gantt .ctl-row').length,gantt,selHoja,selHoja2,selCap,sinSel,buscar,limpiar};}""", HOJAS)
+      const P=window.__perf||{}; Object.keys(P).forEach(k=>P[k]=Math.round(P[k])); return {porDefecto,perf:P,carga:Math.round(carga),filas:document.querySelectorAll('#ctl-gantt .ctl-row').length,gantt,selHoja,selHoja2,selCap,sinSel,buscar,limpiar};}""", HOJAS)
     print('MEDIDA', json.dumps(r))
+    ok(r['porDefecto']==['amarillo','amarillo'],'el filtro de estado arranca en Programados '+str(r['porDefecto']))
     ok(r['gantt']<400 and r['selHoja2']<600,'tablero fluido: Gantt '+str(r['gantt'])+' ms, seleccion '+str(r['selHoja2'])+' ms')
     g=c.locator('#ctl-gantt'); g.evaluate("e=>e.scrollTop=e.scrollHeight"); c.wait_for_timeout(300)
     ult=c.evaluate("(()=>{const C=__t.ctl(); return [C.vg.filas[C.vg.filas.length-1].id, !!document.querySelector('.ctl-row[data-ctl-id=\"'+C.vg.filas[C.vg.filas.length-1].id+'\"]')];})()")
@@ -54,14 +55,30 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     lejos=c.evaluate("(()=>{const C=__t.ctl(); const t=C.tasks[C.tasks.length-3]; __t.ctlSeleccionar(t.id,true); return !!document.querySelector('.ctl-row.sel[data-ctl-id=\"'+t.id+'\"]');})()")
     ok(lejos,'seleccionar desde el modelo lleva a la fila aunque no estuviera dibujada')
     c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[5])))
-    b0=c.inner_text('#ctl-visor .bim-btn-esqueleto'); c.click('#ctl-visor .bim-btn-esqueleto'); b1=c.inner_text('#ctl-visor .bim-btn-esqueleto')
-    c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[9]))); b2=c.inner_text('#ctl-visor .bim-btn-esqueleto')
-    c.click('#ctl-visor .bim-btn-esqueleto'); b3=c.inner_text('#ctl-visor .bim-btn-esqueleto')
+    b0=c.get_attribute('#ctl-visor .bim-btn-esqueleto','title'); c.click('#ctl-visor .bim-btn-esqueleto'); b1=c.get_attribute('#ctl-visor .bim-btn-esqueleto','title')
+    c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[9]))); b2=c.get_attribute('#ctl-visor .bim-btn-esqueleto','title')
+    c.click('#ctl-visor .bim-btn-esqueleto'); b3=c.get_attribute('#ctl-visor .bim-btn-esqueleto','title')
     ok('Ocultar' in b0 and 'Encender' in b1 and 'Encender' in b2 and 'Ocultar' in b3,'esqueleto: ocultar/encender y se recuerda al cambiar de actividad ('+b0+' > '+b1+' > '+b2+' > '+b3+')')
     v=c.evaluate("(()=>{__t.ctlSeleccionar(null); const B=__t.bim(), C=__t.ctl(); return [B.elementos.length, C.modelo.filter(e=>e.wbsVinculado).length, C.modelo.length];})()")
-    v2=c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id); const B=__t.bim(); return [B.elementos.length+(B.geoContexto?B.geoContexto.attributes.position.count/36:0)];})()".replace('HOJA',repr(HOJAS[5])))
+    v2=c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id); const B=__t.bim(); return [(B.geo.drawRange.count+B.geoContexto.drawRange.count)/36];})()".replace('HOJA',repr(HOJAS[5])))
     ok(v[0]==v[1] and v[1]<v[2] and v2[0]==v[1],'el visor solo dibuja los elementos vinculados ('+str(v[0])+' de '+str(v[2])+'; con actividad '+str(v2[0])+')')
+    f=c.evaluate("""(()=>{const B0=__t.bim(), R=B0.renderer; const med=f=>{const t=performance.now(); f(); return Math.round(performance.now()-t);};
+      const chip=v=>document.querySelector('[data-ctl-estado="'+v+'"]').click();
+      const ms=[med(()=>chip('azul')), med(()=>chip('')), med(()=>chip('amarillo')), med(()=>chip('azul'))];
+      const B=__t.bim(); return {ms, mismo:B.renderer===R, dibujados:B.geo.drawRange.count/36, esq:B.geoContexto.drawRange.count/36,
+        activo:document.querySelector('[data-ctl-estado].activo').getAttribute('data-ctl-estado')};})()""")
+    print('FILTROS', f)
+    ok(f['mismo'] and max(f['ms'])<300 and f['activo']=='azul' and f['dibujados']+f['esq']==20000,'filtros de estado sin rearmar el visor: '+str(f['ms'])+' ms')
+    m=c.evaluate("""(()=>{document.querySelector('[data-ctl-tb="color"]').click(); const menu=document.querySelector('#ctl-visor .color-menu');
+      const r={abierto:!menu.hidden, mat:menu.querySelector('[data-ctl-color="material"]').disabled};
+      menu.querySelector('[data-ctl-color="actividad"]').click(); r.pill=document.querySelector('#ctl-visor .ctl-pill').textContent;
+      document.querySelector('[data-ctl-tb="color"]').click(); menu.querySelector('[data-ctl-tema="claro"]').click();
+      r.claro=document.getElementById('ctl-visor').classList.contains('claro') && __t.bim().renderer.getClearColor(new THREE.Color()).getHex()===0xffffff;
+      menu.querySelector('[data-ctl-tema="oscuro"]').click(); menu.querySelector('[data-ctl-color="estado"]').click(); return r;})()""")
+    ok(m['abierto'] and m['mat'] and 'actividad' in m['pill'] and m['claro'],'menu Color por: actividad, fondo claro y materialidad deshabilitada sin datos '+str(m))
     ok(not errs,'sin errores: '+str(errs))
+    if os.environ.get('CTL_FOTO'):
+        c.evaluate("(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=\"amarillo\"]').click(); document.querySelector('[data-ctl-tb=\"color\"]').click();})()"); c.wait_for_timeout(600); c.screenshot(path=os.environ['CTL_FOTO'])
     b.close()
 '''
 exec(compile(base + prueba, 'medir_control', 'exec'))

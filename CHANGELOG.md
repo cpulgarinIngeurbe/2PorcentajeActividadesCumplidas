@@ -6,6 +6,13 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Control de actividades: los filtros (estado, contratista, actividad) ya no rearman el visor: se arma una vez
+  por modelo y cada filtro solo cambia qué se dibuja y su color (de segundos a ~30 ms). El filtro de estado
+  arranca en "Programados" (ámbar). Estética de la Bitácora BIM: barra de filtros con rótulos, chips y botones
+  verdes, barra de herramientas del visor (ver todo, planta, limpiar selección, esqueleto) y menú 🎨 "Color por"
+  (estado, contratista, actividad, materialidad del IFC), aristas marcadas y fondo oscuro/claro (se recuerdan).
+  Los IFC que se suban desde ahora guardan el color del material (`colorIFC`).
+
 - Visores BIM de programar y de Control de actividades: solo se dibujan los elementos vinculados a alguna
   actividad (más rápido). Para vincular (Detalle de actividad / Programación visual) se sigue viendo todo.
 

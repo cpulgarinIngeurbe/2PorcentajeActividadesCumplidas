@@ -1357,10 +1357,14 @@
   /* --- Control de actividades (?vista=control): Gantt estilo ACC + visor BIM --- */
   #ctl-root{display:none; padding:12px 16px; color:#3c3c3c; font-family:'Segoe UI','Inter',system-ui,sans-serif;}
   #ctl-root.active{display:block;}
-  .ctl-bar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:12px 2px; font-size:12.5px; color:#3c3c3c;}
-  .ctl-bar select{border:1px solid #cdcdcd; border-radius:2px; padding:7px 10px; font-size:13px; background:#fff; color:#3c3c3c; min-width:220px;}
-  .ctl-bar label{display:inline-flex; align-items:center; gap:6px; cursor:pointer;}
-  .ctl-bar .ctl-info{margin-left:auto; color:#6a6a6a; font-size:12px;}
+  .ctl-bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; padding:8px 12px; background:#f5f5f6; border:1px solid #E4E3E5; border-radius:8px; font-size:12px; color:#2d2d35;}
+  .ctl-bar select{padding:5px 8px; font-size:12px; border:1px solid #CDCED1; border-radius:5px; background:#fff; color:#2d2d35; font-family:inherit; min-width:150px; max-width:240px; cursor:pointer;}
+  .ctl-bar select:hover, .ctl-bar select:focus{outline:none; border-color:#a8c96a;}
+  .ctl-bar label{display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:11.5px; color:#4a4a55; white-space:nowrap;}
+  .ctl-bar input[type=checkbox]{accent-color:#8fb84e; margin:0;}
+  .ctl-lbl{font-size:11px; color:#8a8a96; white-space:nowrap;}
+  .ctl-fsep{width:1px; height:20px; background:#CDCED1; flex:none;}
+  .ctl-bar .ctl-info{margin-left:auto; color:#8a8a96; font-size:11.5px;}
   .ctl-split{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; height:calc(100vh - 165px); min-height:440px;}
   .ctl-panel{background:#fff; border:1px solid #dcdcdc; border-radius:4px; display:flex; flex-direction:column; min-height:0; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.05);}
   .ctl-panel-hdr{padding:8px 12px; border-bottom:1px solid #e2e2e2; font-size:13px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; min-height:34px; box-sizing:border-box;}
@@ -1369,11 +1373,11 @@
   .ctl-lnk{background:none; border:none; color:#0696d7; font-size:12.5px; cursor:pointer; padding:2px 0; font-family:inherit;}
   .ctl-lnk:hover{text-decoration:underline;}
   .ctl-sep{width:1px; height:16px; background:#d6d6d6;}
-  .ctl-btn{display:inline-flex; align-items:center; gap:6px; border:1px solid #cdcdcd; background:#fff; border-radius:2px; padding:5px 10px; font-size:12.5px; color:#3c3c3c; cursor:pointer; font-family:inherit;}
-  .ctl-btn:hover{border-color:#0696d7;}
+  .ctl-btn{display:inline-flex; align-items:center; gap:6px; border:1px solid #a8c96a; background:#BEDD81; border-radius:5px; padding:5px 10px; font-size:12px; font-weight:600; color:#2f3a25; cursor:pointer; font-family:inherit; transition:background .15s;}
+  .ctl-btn:hover{background:#a8c96a;}
   .ctl-tools select{border:1px solid #cdcdcd; border-radius:2px; padding:5px 8px; font-size:12.5px; background:#fff; color:#3c3c3c; font-family:inherit;}
   .ctl-search{margin-left:auto; display:flex; align-items:center; gap:6px; border:1px solid #cdcdcd; border-radius:2px; padding:0 8px; background:#fff; min-width:210px;}
-  .ctl-search:focus-within{border-color:#0696d7;}
+  .ctl-search:focus-within{border-color:#a8c96a;}
   .ctl-search input{border:none; outline:none; padding:6px 0; font-size:12.5px; width:100%; font-family:inherit; color:#3c3c3c; background:transparent;}
   .ctl-gantt{flex:1; overflow:auto; position:relative;}
   .ctl-gantt-in{position:relative;}
@@ -1435,17 +1439,50 @@
   .ctl-contr.filtrando button:not(.activo){opacity:.45;}
   .ctl-contr button.activo{border-color:#33352c; box-shadow:inset 0 0 0 1px #33352c; opacity:1;}
   .ctl-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; flex:none;}
-  .ctl-estados{display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap;}
-  .ctl-estados button{border:1px solid #dfe3d2; background:#fff; border-radius:999px; padding:4px 10px; font-size:11.5px; cursor:pointer; color:#33352c; font-family:inherit;}
-  .ctl-estados button.activo{background:#33352c; color:#fff; border-color:#33352c;}
+  .ctl-estados{display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;}
+  .ctl-estados button{display:inline-flex; align-items:center; gap:6px; border:1px solid #E4E3E5; background:#fff; border-radius:20px; padding:4px 11px; font-size:11.5px; cursor:pointer; color:#4a4a55; font-family:inherit; transition:background .15s, border-color .15s;}
+  .ctl-estados button i{width:9px; height:9px; border-radius:50%; flex:none;}
+  .ctl-estados button:hover{background:#BEDD81; border-color:#a8c96a; color:#2d2d35;}
+  .ctl-estados button.activo{background:#BEDD81; border-color:#a8c96a; color:#2d2d35; font-weight:600;}
+  .ctl-estados button.activo i{box-shadow:0 0 0 2px rgba(255,255,255,.85);}
+  .ctl-estados button.activo[data-ctl-estado="amarillo"]{background:#f5a132; border-color:#e08c1c; color:#2e1d05;}
+  .ctl-estados button.activo[data-ctl-estado="rojo"]{background:#db3d33; border-color:#b8302a; color:#fff;}
+  .ctl-estados button.activo[data-ctl-estado="verde"]{background:#54b84d; border-color:#43983d; color:#fff;}
+  .ctl-estados button.activo[data-ctl-estado="azul"]{background:#4380e6; border-color:#336bc6; color:#fff;}
   .ctl-tabs{display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid #e2e2e2; background:#fafbf6;}
   .ctl-tabs button{border:none; background:none; padding:7px 14px; font-size:12.5px; color:#6a6a6a; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit;}
-  .ctl-tabs button.activo{color:#1c1d18; font-weight:700; border-bottom-color:#0696d7;}
-  .ctl-leyenda{position:absolute; left:10px; bottom:10px; z-index:3; background:rgba(28,29,24,.86); color:#fff; border-radius:6px; padding:8px 10px;
-    font-size:11px; display:flex; flex-direction:column; gap:4px; max-width:60%; pointer-events:none;}
-  .ctl-leyenda b{font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; opacity:.8;}
-  .ctl-leyenda span{display:flex; align-items:center; gap:7px;}
-  .ctl-leyenda i{flex:none; width:12px; height:12px; border-radius:3px;}
+  .ctl-tabs button.activo{color:#1c1d18; font-weight:700; border-bottom-color:#a8c96a;}
+  .ctl-leyenda{position:absolute; right:12px; bottom:12px; z-index:3; background:rgba(255,255,255,.97); color:#6b6b7a; border:1px solid #CDCED1; border-radius:8px;
+    box-shadow:0 1px 4px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.04); padding:10px 12px; font-size:11px; display:flex; flex-direction:column; gap:3px;
+    max-width:min(300px, 60%); max-height:calc(100% - 160px); overflow:hidden; pointer-events:none;}
+  .ctl-leyenda b{font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#6b6b7a; margin-bottom:5px;}
+  .ctl-leyenda span{display:flex; align-items:center; gap:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ctl-leyenda i{flex:none; width:10px; height:10px; border-radius:2px;}
+  .ctl-tb{position:absolute; top:12px; left:12px; z-index:4; display:flex; flex-direction:column; gap:4px;}
+  .ctl-tb .tb-btn{width:36px; height:36px; border-radius:5px; background:rgba(255,255,255,.92); border:1px solid #E4E3E5; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.04); transition:background .15s; font-size:16px; color:#2d2d35; padding:0; font-family:inherit;}
+  .ctl-tb .tb-btn:hover{background:#BEDD81;}
+  .ctl-tb .tb-btn.active{background:#BEDD81; border-color:#a8c96a;}
+  .ctl-tb .tb-sep{height:6px;}
+  .ctl-tb .tb-color{position:relative;}
+  .ctl-tb .color-menu{position:absolute; left:calc(100% + 8px); top:0; z-index:60; background:#fff; border:1px solid #CDCED1; border-radius:8px;
+    box-shadow:0 2px 8px rgba(0,0,0,.10), 0 4px 20px rgba(0,0,0,.06); padding:6px; min-width:212px;}
+  .ctl-tb .color-menu[hidden]{display:none !important;}
+  .color-menu-tit{font-size:9px; text-transform:uppercase; letter-spacing:.07em; color:#9a98a0; padding:3px 8px 6px; font-weight:700;}
+  .ctl-tb .color-menu button{display:flex; align-items:center; gap:7px; width:100%; padding:6px 8px; border:none; background:none; cursor:pointer; font-size:12px; font-family:inherit; color:#2d2d35; border-radius:5px; text-align:left;}
+  .ctl-tb .color-menu button:hover{background:#f5f5f6;}
+  .ctl-tb .color-menu button[disabled]{opacity:.45; cursor:not-allowed;}
+  .ctl-tb .color-menu .cm-chk{width:11px; color:#a8c96a; font-weight:700; visibility:hidden;}
+  .ctl-tb .color-menu button.activo .cm-chk{visibility:visible;}
+  .ctl-tb .color-menu button.activo{font-weight:600;}
+  .ctl-tb .color-menu small{margin-left:auto; font-size:9px; color:#9a98a0;}
+  .ctl-tb .color-menu hr{border:none; border-top:1px solid #CDCED1; margin:6px 4px;}
+  .ctl-pill{position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:3; background:rgba(255,255,255,.97); border-radius:20px; padding:5px 14px; font-size:12px; color:#6b6b7a;
+    box-shadow:0 2px 8px rgba(0,0,0,.10), 0 4px 20px rgba(0,0,0,.06); border:1px solid #CDCED1; white-space:nowrap; pointer-events:none; max-width:calc(100% - 270px); overflow:hidden; text-overflow:ellipsis;}
+  .ctl-pill[hidden], .ctl-aviso[hidden]{display:none;}
+  .ctl-visor .bim-props{left:58px !important;}
+  .ctl-visor.claro{background:#fff;}
+  .ctl-visor.claro .ctl-msg{color:#6b6b7a;}
   .ctl-sim-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;}
   .ctl-sim-bar select{border:1px solid #cdcdcd; border-radius:2px; padding:4px 8px; font-size:12px; background:#fff; font-family:inherit;}
   .ctl-sim-bar select:first-of-type{margin-left:auto;}
@@ -1478,7 +1515,7 @@
   .ctl-foto-obs{color:#2c2c2c; font-size:12px; margin-top:3px; white-space:pre-wrap; word-break:break-word;}
   @media (prefers-reduced-motion: reduce){ .ctl-foto-marca{animation:none;} }
   .ctl-msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#d6d8cf; font-size:12.5px; text-align:center; padding:20px; line-height:1.5;}
-  .ctl-aviso{position:absolute; right:10px; top:10px; z-index:3; background:rgba(28,29,24,.85); color:#fff; font-size:11.5px; padding:6px 10px; border-radius:4px; max-width:60%;}
+  .ctl-aviso{position:absolute; left:50%; transform:translateX(-50%); top:50px; z-index:3; text-align:center; background:rgba(28,29,24,.85); color:#fff; font-size:11.5px; padding:6px 10px; border-radius:4px; max-width:60%;}
   .ctl-vacio{padding:16px; color:#6a6a6a; font-size:12.5px;}
   @media (max-width:1000px){ .ctl-split{grid-template-columns:1fr; height:auto;} .ctl-panel{height:72vh;} }
 
@@ -2596,12 +2633,12 @@
         '<div class="dash-acciones"><button type="button" id="ctl-ir-pac">📊 Tablero PAC</button><button type="button" id="ctl-ir-app">Ir a la programación</button><button type="button" id="ctl-salir">Salir</button></div>' +
       '</div>' +
       '<div class="ctl-bar">' +
-        '<select id="ctl-proyecto"><option value="">Cargando proyectos…</option></select>' +
+        '<span class="ctl-lbl">Proyecto</span><select id="ctl-proyecto"><option value="">Cargando proyectos…</option></select>' +
         '<span class="corte-badge" id="ctl-corte" style="display:none;"></span>' +
-        '<select id="ctl-contratista" aria-label="Contratista"><option value="">👷 Todos los contratistas</option></select>' +
-        '<label><input type="checkbox" id="ctl-solo-bim"> Solo actividades con modelo BIM</label>' +
+        '<span class="ctl-fsep"></span><span class="ctl-lbl">Contratista</span><select id="ctl-contratista" aria-label="Contratista"><option value="">👷 Todos los contratistas</option></select>' +
+        '<span class="ctl-fsep"></span><label><input type="checkbox" id="ctl-solo-bim"> Solo con modelo BIM</label>' +
         '<label title="Actividades con al menos un registro fotográfico"><input type="checkbox" id="ctl-solo-fotos"> Solo con registro 📷</label>' +
-        '<span class="ctl-estados" id="ctl-estados"></span>' +
+        '<span class="ctl-fsep"></span><span class="ctl-estados" id="ctl-estados"></span>' +
         '<span id="ctl-gantt-info" class="ctl-info"></span>' +
       '</div>' +
       '<div class="ctl-contr" id="ctl-contr"></div>' +
@@ -2672,7 +2709,7 @@
 
   async function ctlCargarProyecto(slug){
     CTL.slug = slug; CTL.sel = null; CTL.modelo = null; CTL.tasks = []; CTL.wbsBIM = new Set(); CTL.colapsados = new Set();
-    CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = ''; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
+    CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
     ctlPararSim(); CTL.sim = null;
     ctlPintarChipsEstado();
     ctlPintarFiltroContratista();
@@ -2716,6 +2753,9 @@
         if (t.wbs) CTL.wbsUltimaActa.add(t.wbs);
         (t.elementosBIM || []).forEach(g => CTL.idsUltimaActa.add(g));
       }));
+      // Por defecto se ve lo programado; sin programacion guardada, todo
+      if (CTL.filtroEstado === 'amarillo' && !CTL.ultimaActa) CTL.filtroEstado = '';
+      ctlPintarChipsEstado();
       ctlPintarFiltroContratista();
       ctlPintarGantt();
     } catch (e) { console.warn('Control: atributos de actividades', e); }
@@ -3029,7 +3069,9 @@
   // pendientes de las actividades del contratista; gris = programado en
   // otra actividad. Sin contratista, el alcance es solo la actividad
   // elegida. El resto del modelo queda como silueta tenue.
-  const CTL_COLOR = { rojo: [0.86, 0.24, 0.2], amarillo: [0.96, 0.78, 0.15], verde: [0.33, 0.72, 0.3], azul: [0.26, 0.5, 0.9], neutro: [0.55, 0.57, 0.62] };
+  const CTL_COLOR = { rojo: [0.86, 0.24, 0.2], amarillo: [0.961, 0.631, 0.196], verde: [0.33, 0.72, 0.3], azul: [0.26, 0.5, 0.9], neutro: [0.55, 0.57, 0.62] };
+
+  const CTL_HEX = { rojo: '#db3d33', amarillo: '#f5a132', verde: '#54b84d', azul: '#4380e6', neutro: '#8c919e' };
 
   // Actividades (hojas) que cubre la seleccion: la actividad misma, o todas
   // las de un capitulo/subcapitulo.
@@ -3080,8 +3122,8 @@
   function ctlPintarChipsEstado(){
     const cont = document.getElementById('ctl-estados');
     if (!cont) return;
-    cont.innerHTML = 'Estado:' + [['', 'Todos']].concat(CTL_ESTADOS).map(([v, l]) =>
-      '<button type="button" data-ctl-estado="' + v + '"' + (CTL.filtroEstado === v ? ' class="activo"' : '') + '>' + l + '</button>').join('');
+    cont.innerHTML = '<span class="ctl-lbl">Estado</span>' + [['', 'Todos']].concat(CTL_ESTADOS).map(([v, l]) =>
+      '<button type="button" data-ctl-estado="' + v + '"' + (CTL.filtroEstado === v ? ' class="activo"' : '') + '>' + (v ? '<i style="background:' + CTL_HEX[v] + ';"></i>' : '') + escapeHtml(l.replace(/^\S+ /, '')) + '</button>').join('');
     cont.querySelectorAll('[data-ctl-estado]').forEach(b => b.addEventListener('click', () => {
       CTL.filtroEstado = b.getAttribute('data-ctl-estado');
       ctlPintarChipsEstado(); ctlPintarGantt(); ctlPintarVisor();
@@ -3091,28 +3133,252 @@
   // Nomenclatura de colores (sobre el visor)
   function ctlLeyenda(items){
     return '<div class="ctl-leyenda"><b>Nomenclatura</b>' + items.map(([c, txt]) =>
-      '<span><i style="' + (c === 'silueta' ? 'background:transparent; border:1px solid rgba(255,255,255,.55);' : 'background:' + c + ';') + '"></i>' + escapeHtml(txt) + '</span>').join('') + '</div>';
+      '<span>' + (c === null ? '' : '<i style="' + (c === 'silueta' ? 'background:transparent; border:1px dashed #8c919e;' : 'background:' + c + ';') + '"></i>') + escapeHtml(txt) + '</span>').join('') + '</div>';
   }
 
-  function ctlPintarVisor(){
+  // ---- Visor del tablero ------------------------------------------------
+  // Se arma una sola vez por modelo (contexto WebGL, geometria, aristas). Los
+  // filtros (estado, contratista, actividad, color) solo cambian QUE se
+  // dibuja y de que color: rellenan los indices de la malla principal (lo
+  // filtrado) y del esqueleto (el resto). Antes cada filtro rehacia el visor
+  // completo y en modelos grandes tardaba segundos.
+  const CTL_TEMAS = {
+    oscuro: { fondo: 0x1a1e24, ctx: 0xb8bcc4, ctxOp: 0.08, ar: 0xc3c8d1, arOp: 0.32, marc: 0x0b0d10, marcOp: 0.5 },
+    claro: { fondo: 0xffffff, ctx: 0x8d939c, ctxOp: 0.1, ar: 0x3c4149, arOp: 0.28, marc: 0x2a2d33, marcOp: 0.55 },
+  };
+  const CTL_MODOS_COLOR = [['estado', 'Estado'], ['contratista', 'Contratista'], ['actividad', 'Actividad'], ['material', 'Materialidad del IFC']];
+  const CTL_COLOR_SEL = [0.745, 0.867, 0.506]; // #BEDD81
+  function ctlPref(k, def){ try { return localStorage.getItem('pac_ctl_' + k) || def; } catch (e) { return def; } }
+  function ctlPrefSet(k, v){ try { localStorage.setItem('pac_ctl_' + k, v); } catch (e) {} }
+  function ctlEsqueletoVisible(){ try { return localStorage.getItem('pac_bim_esqueleto') !== '0'; } catch (e) { return true; } }
+  // Color estable por actividad (tono segun su WBS) y por material del IFC
+  const ctlColoresCache = new Map();
+  function ctlColorActividad(wbs){
+    let c = ctlColoresCache.get('a' + wbs);
+    if (!c) {
+      let h = 0; for (let i = 0; i < wbs.length; i++) h = (h * 31 + wbs.charCodeAt(i)) >>> 0;
+      const col = new THREE.Color().setHSL((h * 0.618034) % 1, 0.58, 0.55);
+      c = [col.r, col.g, col.b]; ctlColoresCache.set('a' + wbs, c);
+    }
+    return c;
+  }
+  function ctlColorMaterial(hex){
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return [0.75, 0.76, 0.78];
+    let c = ctlColoresCache.get(hex);
+    if (!c) { c = ctlRgb(hex); ctlColoresCache.set(hex, c); }
+    return c;
+  }
+  const ctlHex = c => '#' + c.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+
+  // El visor del tablero sigue montado (mismo modelo y mismo lienzo)
+  function ctlVisorVivo(wrap){
+    const V = BIM && BIM.ctlVis;
+    return V && V.base === ctlModeloVinc() && BIM.renderer && wrap.contains(BIM.renderer.domElement) ? V : null;
+  }
+  function ctlMontarVisor(wrap){
+    const base = ctlModeloVinc();
+    const V = { base, colorDe: () => COLORES_BIM.base, hover: () => '', clic: null, cfg: null, caja: null };
+    wrap.innerHTML = '<canvas></canvas>' +
+      '<div class="ctl-tb">' +
+        '<button type="button" class="tb-btn" data-ctl-tb="todo" title="Ver todo lo filtrado">⊡</button>' +
+        '<button type="button" class="tb-btn" data-ctl-tb="planta" title="Vista en planta">⬛</button>' +
+        '<button type="button" class="tb-btn" data-ctl-tb="limpiar" title="Limpiar selección">✕</button>' +
+        '<div class="tb-sep"></div>' +
+        '<button type="button" class="tb-btn bim-btn-esqueleto" data-ctl-tb="esq">🦴</button>' +
+        '<div class="tb-color"><button type="button" class="tb-btn" data-ctl-tb="color" title="Color por, aristas y fondo">🎨</button><div class="color-menu" hidden></div></div>' +
+      '</div>' +
+      '<div class="ctl-pill" hidden></div><div class="ctl-ley-wrap"></div><div class="ctl-aviso" hidden></div>';
+    montarVisorBIM(wrap, wrap.querySelector('canvas'), { elementos: base, elementosVisibles: base, filtros: {}, ctlVis: V, colorSel: CTL_COLOR_SEL,
+      colorPor: el => V.colorDe(el), etiquetaHover: el => V.hover(el) }, (g, ev) => { if (V.clic) V.clic(g, ev); });
+    const geo = BIM.geo, pos = geo.attributes.position, nV = pos.count;
+    geo.index.setUsage(THREE.DynamicDrawUsage);
+    // Sin parpadeo entre caras y aristas marcadas
+    Object.assign(BIM.mesh.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    // Esqueleto: el resto del modelo, con la misma geometria (otros indices)
+    const gc = new THREE.BufferGeometry();
+    gc.setAttribute('position', pos);
+    gc.setIndex(new THREE.BufferAttribute(new Uint32Array(Math.max(1, nV)), 1).setUsage(THREE.DynamicDrawUsage));
+    gc.setDrawRange(0, 0);
+    BIM.geoContexto = gc;
+    V.ctx = new THREE.Mesh(gc, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    V.ctx.renderOrder = 1;
+    BIM.scene.add(V.ctx);
+    // Caja de cada elemento, para encuadrar lo filtrado
+    const pa = pos.array;
+    V.cajas = new Float32Array(BIM.rangos.length * 6);
+    BIM.rangos.forEach((r, i) => {
+      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      for (let k = r.vStart * 3, e = (r.vStart + r.vCount) * 3; k < e; k += 3) {
+        const x = pa[k], y = pa[k + 1], z = pa[k + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      V.cajas[i * 6] = x0; V.cajas[i * 6 + 1] = y0; V.cajas[i * 6 + 2] = z0;
+      V.cajas[i * 6 + 3] = x1; V.cajas[i * 6 + 4] = y1; V.cajas[i * 6 + 5] = z1;
+    });
+    V.nMat = base.filter(e => e.colorIFC).length;
+    // Barra de herramientas (como la de la Bitacora BIM)
+    const tb = wrap.querySelector('.ctl-tb'), menu = tb.querySelector('.color-menu');
+    tb.addEventListener('click', ev => {
+      const b = ev.target.closest('button');
+      if (!b || b.disabled || !BIM || BIM.ctlVis !== V) return;
+      const acc = b.getAttribute('data-ctl-tb');
+      if (acc === 'todo') ctlEncuadrar(V);
+      else if (acc === 'planta') ctlVistaPlanta();
+      else if (acc === 'limpiar') { BIM.seleccionados.clear(); colorearSeleccion(); mostrarPropiedadesBIM(wrap, null); }
+      else if (acc === 'esq') { try { localStorage.setItem('pac_bim_esqueleto', ctlEsqueletoVisible() ? '0' : '1'); } catch (e) {} ctlAplicarVista(V); }
+      else if (acc === 'color') { menu.hidden = !menu.hidden; if (!menu.hidden) ctlPintarMenuColor(V, menu); }
+      else if (b.hasAttribute('data-ctl-color')) { ctlPrefSet('color', b.getAttribute('data-ctl-color')); menu.hidden = true; ctlPintarVisor({ camara: false }); }
+      else if (b.hasAttribute('data-ctl-tema')) { ctlPrefSet('tema', b.getAttribute('data-ctl-tema')); ctlAplicarVista(V); ctlPintarMenuColor(V, menu); }
+      else if (b.hasAttribute('data-ctl-aristas')) { ctlPrefSet('aristas', ctlPref('aristas', '0') === '1' ? '0' : '1'); ctlAplicarVista(V); ctlPintarMenuColor(V, menu); }
+    });
+    const cerrar = ev => {
+      if (!menu.isConnected) { document.removeEventListener('pointerdown', cerrar, true); return; }
+      if (!tb.querySelector('.tb-color').contains(ev.target)) menu.hidden = true;
+    };
+    document.addEventListener('pointerdown', cerrar, true);
+    return V;
+  }
+  function ctlPintarMenuColor(V, menu){
+    const modo = ctlPref('color', 'estado'), tema = ctlPref('tema', 'oscuro'), marcadas = ctlPref('aristas', '0') === '1';
+    const op = (attr, v, act, txt, nota, bloqueo) => '<button type="button" ' + attr + '="' + v + '"' + (act ? ' class="activo"' : '') +
+      (bloqueo ? ' disabled title="' + escapeHtml(bloqueo) + '"' : '') + '><span class="cm-chk">✓</span><span>' + txt + '</span>' + (nota ? '<small>' + nota + '</small>' : '') + '</button>';
+    menu.innerHTML = '<div class="color-menu-tit">Colorear por</div>' +
+      CTL_MODOS_COLOR.map(([v, l]) => v === 'material'
+        ? op('data-ctl-color', v, modo === v && V.nMat, l, V.nMat ? V.nMat.toLocaleString('es-CO') : 'sin datos', V.nMat ? '' : 'Este modelo no trae el color de los materiales: se tiene al volver a subir el IFC.')
+        : op('data-ctl-color', v, modo === v || (v === 'estado' && modo === 'material' && !V.nMat), l)).join('') +
+      '<hr><div class="color-menu-tit">Visualización</div>' + op('data-ctl-aristas', '1', marcadas, 'Aristas marcadas') +
+      '<hr><div class="color-menu-tit">Fondo del visor</div>' + op('data-ctl-tema', 'oscuro', tema === 'oscuro', 'Oscuro') + op('data-ctl-tema', 'claro', tema === 'claro', 'Claro');
+  }
+  // Aristas de todos los elementos, una sola vez; el esqueleto y las aristas
+  // marcadas son dos juegos de indices sobre ellas
+  function ctlArmarAristas(V){
+    if (V.arCtx) return;
+    const R = BIM.rangos, partes = new Array(R.length);
+    V.ar = new Uint32Array(R.length * 2);
+    let n = 0;
+    R.forEach((r, i) => { const a = aristasDeElementoBIM(V.base[r.elIndex]); partes[i] = a; V.ar[2 * i] = n / 3; V.ar[2 * i + 1] = a.length / 3; n += a.length; });
+    const pos = new Float32Array(n);
+    let k = 0;
+    partes.forEach(a => { pos.set(a, k); k += a.length; });
+    const attr = new THREE.BufferAttribute(pos, 3);
+    const hacer = () => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', attr);
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(Math.max(1, n / 3)), 1).setUsage(THREE.DynamicDrawUsage));
+      g.setDrawRange(0, 0);
+      return g;
+    };
+    BIM.geoAristas = hacer(); BIM.geoAristasProp = hacer();
+    V.arCtx = new THREE.LineSegments(BIM.geoAristas, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }));
+    V.arCtx.renderOrder = 2;
+    V.arProp = new THREE.LineSegments(BIM.geoAristasProp, new THREE.LineBasicMaterial({ transparent: true }));
+    V.arProp.renderOrder = 3;
+    BIM.scene.add(V.arCtx, V.arProp);
+  }
+  // cfg: { propios: Set de globalId (lo que se colorea) o null = todos,
+  // colorDe(el) -> [r, g, b], encuadrar }
+  function ctlActualizarVisor(V, cfg){
+    V.cfg = cfg; V.colorDe = cfg.colorDe;
+    if (ctlEsqueletoVisible() || ctlPref('aristas', '0') === '1') ctlArmarAristas(V);
+    const R = BIM.rangos, iM = BIM.geo.index.array, iC = BIM.geoContexto.index.array;
+    const aC = V.arCtx ? BIM.geoAristas.index.array : null, aP = V.arCtx ? BIM.geoAristasProp.index.array : null;
+    const col = BIM.geo.attributes.color, ca = col.array, cj = V.cajas;
+    let nm = 0, nc = 0, na = 0, nb = 0, vmin = Infinity, vmax = -1;
+    const caja = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < R.length; i++) {
+      const r = R[i], el = V.base[r.elIndex], v0 = r.vStart, v1 = v0 + r.vCount;
+      if (!cfg.propios || cfg.propios.has(el.globalId)) {
+        for (let v = v0; v < v1; v++) iM[nm++] = v;
+        const c = cfg.colorDe(el);
+        for (let k = v0 * 3, e = v1 * 3; k < e; k += 3) { ca[k] = c[0]; ca[k + 1] = c[1]; ca[k + 2] = c[2]; }
+        if (v0 < vmin) vmin = v0;
+        if (v1 > vmax) vmax = v1;
+        for (let j = 0; j < 3; j++) {
+          if (cj[i * 6 + j] < caja[j]) caja[j] = cj[i * 6 + j];
+          if (cj[i * 6 + 3 + j] > caja[j + 3]) caja[j + 3] = cj[i * 6 + 3 + j];
+        }
+        if (aP) for (let a = V.ar[2 * i], e = a + V.ar[2 * i + 1]; a < e; a++) aP[nb++] = a;
+      } else {
+        for (let v = v0; v < v1; v++) iC[nc++] = v;
+        if (aC) for (let a = V.ar[2 * i], e = a + V.ar[2 * i + 1]; a < e; a++) aC[na++] = a;
+      }
+    }
+    // Se sube a la GPU solo la parte usada de cada buffer
+    const subir = (g, n) => { g.setDrawRange(0, n); g.index.updateRange.offset = 0; g.index.updateRange.count = Math.max(1, n); g.index.needsUpdate = true; };
+    subir(BIM.geo, nm); subir(BIM.geoContexto, nc);
+    if (aC) { subir(BIM.geoAristas, na); subir(BIM.geoAristasProp, nb); }
+    if (vmax > 0) {
+      const pendiente = col.updateRange.count !== -1; // otro cambio aun sin subir: se sube todo
+      col.updateRange.offset = pendiente ? 0 : vmin * 3; col.updateRange.count = pendiente ? -1 : (vmax - vmin) * 3; col.needsUpdate = true;
+    }
+    BIM.seleccionados.clear();
+    V.caja = nm ? caja : null;
+    ctlAplicarVista(V);
+    if (cfg.encuadrar) ctlEncuadrar(V);
+  }
+  function ctlAplicarVista(V){
+    const nombre = ctlPref('tema', 'oscuro'), T = CTL_TEMAS[nombre] || CTL_TEMAS.oscuro;
+    const esq = ctlEsqueletoVisible(), marcadas = ctlPref('aristas', '0') === '1';
+    if ((esq || marcadas) && !V.arCtx && V.cfg) { ctlActualizarVisor(V, Object.assign({}, V.cfg, { encuadrar: false })); return; }
+    BIM.renderer.setClearColor(T.fondo);
+    V.ctx.material.color.setHex(T.ctx); V.ctx.material.opacity = T.ctxOp; V.ctx.visible = esq;
+    if (V.arCtx) {
+      V.arCtx.material.color.setHex(T.ar); V.arCtx.material.opacity = T.arOp; V.arCtx.visible = esq;
+      V.arProp.material.color.setHex(T.marc); V.arProp.material.opacity = T.marcOp; V.arProp.visible = marcadas;
+    }
+    BIM.mesh.visible = BIM.geo.drawRange.count > 0;
+    const wrap = BIM.renderer.domElement.parentNode;
+    if (!wrap) return;
+    wrap.classList.toggle('claro', nombre === 'claro');
+    const b = wrap.querySelector('.bim-btn-esqueleto');
+    if (b) { b.classList.toggle('active', esq); b.title = esq ? 'Ocultar esqueleto (ver solo los elementos filtrados)' : 'Encender esqueleto (ver el resto del modelo)'; }
+  }
+  // Camara sobre lo filtrado (o todo el modelo si no hay nada filtrado)
+  function ctlEncuadrar(V){
+    let bb = null;
+    if (V.caja) bb = new THREE.Box3(new THREE.Vector3(V.caja[0], V.caja[1], V.caja[2]), new THREE.Vector3(V.caja[3], V.caja[4], V.caja[5]));
+    else if (BIM.geo.boundingBox && isFinite(BIM.geo.boundingBox.min.x)) bb = BIM.geo.boundingBox;
+    if (!bb) return;
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const center = new THREE.Vector3(); bb.getCenter(center);
+    const dist = Math.max(size.x, size.y, size.z, 1) * 1.4;
+    BIM.camera.position.set(center.x + dist * 0.5, center.y + dist * 0.7, center.z + dist * 0.5);
+    BIM.controls.target.copy(center); BIM.controls.update();
+  }
+  function ctlVistaPlanta(){
+    const t = BIM.controls.target, d = BIM.camera.position.distanceTo(t);
+    BIM.camera.position.set(t.x, t.y + d, t.z + 0.001);
+    BIM.controls.update();
+  }
+
+  // opts.camara === false: no mueve la camara (cambio de color)
+  function ctlPintarVisor(opts){
     ctlPararSim();
     if (CTL.tab === 'sim') { ctlPintarSimulacion(); return; }
     ctlLineaSim(null);
     const wrap = document.getElementById('ctl-visor');
     const hdr = document.getElementById('ctl-visor-hdr');
     if (!wrap || CTL.modelo === null) return;
-    try { disposeBIM(); } catch (e) {}
+    wrap.classList.toggle('claro', ctlPref('tema', 'oscuro') === 'claro');
     if (!CTL.modelo.length) {
+      try { disposeBIM(); } catch (e) {}
       hdr.innerHTML = '<strong>Modelo BIM</strong>';
       wrap.innerHTML = '<div class="ctl-msg">Este proyecto no tiene modelo BIM.<br>Se sube desde "Modelos BIM…" en Gestionar entornos.</div>';
       return;
     }
+    let V = ctlVisorVivo(wrap);
+    const nuevo = !V;
+    if (nuevo) V = ctlMontarVisor(wrap);
     const { t, esCap, hojas, wbsSel, contr, wbsAlcance } = ctlAlcance();
     const nombreAct = wbs => { const a = CTL.tasks.find(z => z.wbs === wbs); return a ? a.name : wbs; };
     const estadoDe = g => CTL.estados.get(g) || 'Pendiente';
     const modoControl = wbsAlcance.size > 0 && (t || contr || CTL.filtroEstado);
-    let aviso = '', leyenda = '';
-    let estado;
+    let modo = ctlPref('color', 'estado');
+    if (modo === 'material' && !V.nMat) modo = 'estado';
+    const nombreEstado = (CTL_ESTADOS.find(x => x[0] === CTL.filtroEstado) || ['', ''])[1].replace(/^\S+ /, '');
+    let aviso = '', leyendaEstado = [], dibujados, idsPropios = null, colorEstado;
 
     if (modoControl) {
       const baseAlcance = CTL.modelo.filter(e => e.wbsVinculado && wbsAlcance.has(e.wbsVinculado));
@@ -3130,58 +3396,61 @@
       baseAlcance.forEach(e => { c[colorDe(e)]++; });
       const queSel = t ? (esCap ? 'capítulo' : 'actividad') : '';
       const titulo = (t ? (esCap ? '📁 ' : '') + escapeHtml(t.name) : 'Todas las actividades') + (contr ? ' <span style="font-weight:400; color:#6a6a6a;">· 👷 ' + escapeHtml(contr) + '</span>' : '') +
-        (CTL.filtroEstado ? ' <span style="font-weight:400; color:#6a6a6a;">· ' + (CTL_ESTADOS.find(x => x[0] === CTL.filtroEstado) || ['', ''])[1] + '</span>' : '');
+        (CTL.filtroEstado ? ' <span style="font-weight:400; color:#6a6a6a;">· ' + escapeHtml(nombreEstado) + '</span>' : '');
       hdr.innerHTML = '<strong>' + titulo + '</strong>' +
         '<span class="ctl-ley">' + propios.length + ' elementos' + (esCap ? ' · ' + hojas.length + ' actividades' : '') + ' · ' +
-          '<span style="color:#db3d33;">■</span> ' + c.rojo + ' · <span style="color:#f5c726;">■</span> ' + c.amarillo +
-          ' · <span style="color:#54b84d;">■</span> ' + c.verde + ' · <span style="color:#4380e6;">■</span> ' + c.azul +
-          (c.neutro ? ' · <span style="color:#8c919e;">■</span> ' + c.neutro : '') + '</span>';
-      leyenda = ctlLeyenda([
-        ['#db3d33', 'No ejecutado (programado y no cumplido)'],
-        ['#f5c726', 'Programado' + (queSel ? ' (' + queSel + ' seleccionado' + (esCap ? '' : 'a') + ')' : '')],
-        ['#54b84d', 'Ejecutado'],
-        ['#4380e6', 'Pendiente por ejecutar'],
-        ['#8c919e', 'Programado en otra actividad'],
-        ['silueta', 'Resto del modelo (esqueleto)'],
-        ['#f28c28', '● Registro fotográfico (clic para ver)'],
-      ]);
-      if (!propios.length) aviso = CTL.filtroEstado ? 'No hay elementos ' + (CTL_ESTADOS.find(x => x[0] === CTL.filtroEstado) || ['', ''])[1].replace(/^\S+ /, '').toLowerCase() + ' en este alcance.'
+          '<span style="color:' + CTL_HEX.rojo + ';">■</span> ' + c.rojo + ' · <span style="color:' + CTL_HEX.amarillo + ';">■</span> ' + c.amarillo +
+          ' · <span style="color:' + CTL_HEX.verde + ';">■</span> ' + c.verde + ' · <span style="color:' + CTL_HEX.azul + ';">■</span> ' + c.azul +
+          (c.neutro ? ' · <span style="color:' + CTL_HEX.neutro + ';">■</span> ' + c.neutro : '') + '</span>';
+      leyendaEstado = [
+        [CTL_HEX.rojo, 'No ejecutado (programado y no cumplido)'],
+        [CTL_HEX.amarillo, 'Programado' + (queSel ? ' (' + queSel + ' seleccionado' + (esCap ? '' : 'a') + ')' : '')],
+        [CTL_HEX.verde, 'Ejecutado'],
+        [CTL_HEX.azul, 'Pendiente por ejecutar'],
+        [CTL_HEX.neutro, 'Programado en otra actividad'],
+      ];
+      if (!propios.length) aviso = CTL.filtroEstado ? 'No hay elementos ' + nombreEstado.toLowerCase() + ' en este alcance.'
         : t ? 'La selección no tiene elementos del modelo vinculados.' : 'Las actividades de este contratista no tienen elementos del modelo vinculados.';
-      const idsPropios = new Set(propios.map(e => e.globalId));
-      // Sin elementos que mostrar: todo el modelo en esqueleto (antes volvia
-      // a pintarlo completo en azul y parecia que el filtro no funcionaba)
-      estado = propios.length
-        ? { elementos: propios, elementosVisibles: propios, filtros: {}, colorPor: el => CTL_COLOR[colorDe(el)],
-            contexto: ctlModeloVinc().filter(e => !idsPropios.has(e.globalId)), contextoEsqueleto: true }
-        : { elementos: [], elementosVisibles: [], filtros: {}, colorPor: el => CTL_COLOR[colorDe(el)], contexto: ctlModeloVinc(), contextoEsqueleto: true, encuadrarContexto: true };
       if (!propios.length && CTL.filtroEstado === 'amarillo') aviso += CTL.ultimaActa ? ' La programación más reciente (' + (CTL.ultimaActa.actaDate || '') + ') no tiene elementos del modelo en este alcance.' : ' Todavía no hay programación guardada.';
-      estado.etiquetaHover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
+      // Sin elementos que mostrar: todo el modelo en esqueleto
+      idsPropios = new Set(propios.map(e => e.globalId));
+      dibujados = propios;
+      colorEstado = el => CTL_COLOR[colorDe(el)];
+      V.hover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '') +
-        (idsPropios.has(el.globalId) ? '<br><span style="opacity:.8;">' + (CTL.noEjec.has(el.globalId) ? 'No ejecutado (' + escapeHtml(CTL.noEjec.get(el.globalId)) + ')' : escapeHtml(estadoDe(el.globalId))) + '</span>' : '');
+        '<br><span style="opacity:.8;">' + (CTL.noEjec.has(el.globalId) ? 'No ejecutado (' + escapeHtml(CTL.noEjec.get(el.globalId)) + ')' : escapeHtml(estadoDe(el.globalId))) + '</span>';
     } else {
       hdr.innerHTML = '<strong>Modelo · elementos vinculados</strong>' +
-        '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento azul para ir a su actividad</span>';
+        '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento para ir a su actividad</span>';
       if (t) aviso = 'La selección no tiene elementos del modelo vinculados.';
-      // Solo los elementos vinculados a alguna actividad (mas liviano)
-      estado = { wbsTarea: null, elementos: ctlModeloVinc(), elementosVisibles: ctlModeloVinc(), filtros: {} };
-      if (!ctlModeloVinc().length) aviso = 'Ningún elemento del modelo está vinculado a una actividad todavía.';
-      // Con contratistas asignados, cada elemento toma el color del
-      // contratista de su actividad
-      const nPorContr = new Map();
-      CTL.modelo.forEach(e => { if (e.wbsVinculado) { const c = ctlContrDe(e.wbsVinculado); if (c) nPorContr.set(c, (nPorContr.get(c) || 0) + 1); } });
-      if (nPorContr.size) {
-        const rgb = new Map(Array.from(CTL.coloresContr.entries()).map(([c, h]) => [c, ctlRgb(h)]));
-        estado.colorPor = el => (el.wbsVinculado && rgb.get(ctlContrDe(el.wbsVinculado))) || (el.wbsVinculado ? COLORES_BIM.otraTarea : COLORES_BIM.base);
-        leyenda = ctlLeyenda(Array.from(nPorContr.entries()).sort((a, b) => b[1] - a[1])
-          .map(([c, n]) => [CTL.coloresContr.get(c) || '#5a7fc0', ctlNombreCorto(c) + ' · ' + n.toLocaleString('es-CO')]));
-        hdr.innerHTML = '<strong>Modelo · elementos vinculados, por contratista</strong>' +
-          '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento para ir a su actividad</span>';
-      } else leyenda = ctlLeyenda([['#5a7fc0', 'Vinculado a una actividad']]);
-      estado.etiquetaHover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
+      if (!V.base.length) aviso = 'Ningún elemento del modelo está vinculado a una actividad todavía.';
+      dibujados = V.base;
+      colorEstado = el => CTL_COLOR[ctlColorGeneral(el)];
+      leyendaEstado = [[CTL_HEX.rojo, 'No ejecutado'], [CTL_HEX.amarillo, 'Programado'], [CTL_HEX.verde, 'Ejecutado'], [CTL_HEX.azul, 'Pendiente por ejecutar']];
+      V.hover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '');
     }
+    // Color por: estado, contratista de la actividad, actividad o material
+    let colorDe = colorEstado, items = leyendaEstado;
+    const contar = f => { const m = new Map(); dibujados.forEach(e => { const k = f(e); m.set(k, (m.get(k) || 0) + 1); }); return Array.from(m.entries()).sort((a, b) => b[1] - a[1]); };
+    const resto = (lista, max) => lista.length > max ? [[null, '+ ' + (lista.length - max).toLocaleString('es-CO') + ' más']] : [];
+    if (modo === 'contratista') {
+      const rgb = new Map(Array.from(CTL.coloresContr.entries()).map(([c, h]) => [c, ctlRgb(h)]));
+      colorDe = el => (el.wbsVinculado && rgb.get(ctlContrDe(el.wbsVinculado))) || CTL_COLOR.neutro;
+      const lista = contar(e => (e.wbsVinculado && ctlContrDe(e.wbsVinculado)) || '');
+      items = lista.slice(0, 10).map(([c, n]) => [c ? (CTL.coloresContr.get(c) || CTL_HEX.neutro) : CTL_HEX.neutro, (c ? ctlNombreCorto(c) : 'Sin contratista') + ' · ' + n.toLocaleString('es-CO')]).concat(resto(lista, 10));
+    } else if (modo === 'actividad') {
+      colorDe = el => el.wbsVinculado ? ctlColorActividad(el.wbsVinculado) : CTL_COLOR.neutro;
+      const lista = contar(e => e.wbsVinculado || '');
+      items = lista.slice(0, 10).map(([w, n]) => [ctlHex(w ? ctlColorActividad(w) : CTL_COLOR.neutro), (w ? nombreAct(w) : 'Sin actividad') + ' · ' + n.toLocaleString('es-CO')]).concat(resto(lista, 10));
+    } else if (modo === 'material') {
+      colorDe = el => ctlColorMaterial(el.colorIFC);
+      const lista = contar(e => (e.colorIFC || '').toLowerCase());
+      items = [[null, 'Color del material en el IFC']].concat(lista.slice(0, 8).map(([h, n]) => [h ? ctlHex(ctlColorMaterial(h)) : '#bfc2c7', (h ? 'Material' : 'Sin color') + ' · ' + n.toLocaleString('es-CO')]), resto(lista, 8));
+    }
+    if (modoControl) items = items.concat([['silueta', 'Resto del modelo (esqueleto)'], ['#f28c28', '● Registro fotográfico (clic para ver)']]);
     // Contratista de la actividad elegida (igual que en su detalle en la
     // programacion): quien puede escribir en el proyecto lo asigna aqui
     if (t && !esCap && t.wbs && ctlPuedeAsignar()) {
@@ -3196,7 +3465,7 @@
         if (!r.ok) { sel.disabled = false; sel.value = actual; mostrarToast('No se pudo guardar el contratista: ' + r.error, 'error'); return; }
         CTL.atributos[t.wbs] = Object.assign({ wbs: t.wbs, nombre: t.name }, CTL.atributos[t.wbs], { contratista: sel.value });
         mostrarToast(sel.value ? 'Contratista asignado: ' + sel.value : 'Actividad sin contratista');
-        ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor();
+        ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor({ camara: false });
       });
     }
     // Administrador: vincular elementos del modelo a la actividad elegida
@@ -3204,12 +3473,10 @@
       hdr.insertAdjacentHTML('beforeend', '<button type="button" class="ctl-btn" id="ctl-detalle" title="Vincular elementos del modelo a esta actividad">🔗 Detalle de actividad</button>');
       hdr.querySelector('#ctl-detalle').addEventListener('click', () => ctlDetalleActividad(t));
     }
-    wrap.innerHTML = '<canvas></canvas>' + leyenda + (aviso ? '<div class="ctl-aviso">' + escapeHtml(aviso) + '</div>' : '');
-    const canvas = wrap.querySelector('canvas');
+    // Clic: sin filtro, un elemento vinculado lleva a su actividad
     const saltaAActividad = !modoControl;
-    montarVisorBIM(wrap, canvas, estado, (globalId) => {
-      const el = globalId ? BIM.elementos.find(e => e.globalId === globalId) : null;
-      // Modelo completo: clic en un elemento vinculado -> su actividad
+    V.clic = (globalId) => {
+      const el = globalId ? V.base.find(e => e.globalId === globalId) : null;
       if (el && saltaAActividad && el.wbsVinculado) {
         const act = CTL.tasks.find(z => z.wbs === el.wbsVinculado);
         if (act) { ctlSeleccionar(act.id, true); return; }
@@ -3218,20 +3485,24 @@
       if (globalId) idsDelEnsamble(globalId).forEach(g => BIM.seleccionados.add(g));
       colorearSeleccion();
       mostrarPropiedadesBIM(wrap, el);
-    });
-    if (estado.encuadrarContexto && BIM && BIM.geoContexto) {
-      BIM.geoContexto.computeBoundingBox();
-      const bb = BIM.geoContexto.boundingBox;
-      if (bb && isFinite(bb.min.x)) {
-        const size = new THREE.Vector3(); bb.getSize(size);
-        const center = new THREE.Vector3(); bb.getCenter(center);
-        const dist = Math.max(size.x, size.y, size.z, 1) * 1.4;
-        BIM.camera.position.set(center.x + dist * 0.5, center.y + dist * 0.7, center.z + dist * 0.5);
-        BIM.controls.target.copy(center); BIM.controls.update();
-      }
-    }
+    };
+    ctlActualizarVisor(V, { propios: idsPropios, colorDe, encuadrar: nuevo || !opts || opts.camara !== false });
+    mostrarPropiedadesBIM(wrap, null);
+    wrap.querySelector('.ctl-ley-wrap').innerHTML = ctlLeyenda(items);
+    const av = wrap.querySelector('.ctl-aviso');
+    av.hidden = !aviso; av.textContent = aviso;
+    const pill = wrap.querySelector('.ctl-pill');
+    pill.hidden = false;
+    pill.textContent = (CTL.filtroEstado ? nombreEstado : 'Todos los estados') + ' · ' + dibujados.length.toLocaleString('es-CO') + ' elementos' +
+      (modo !== 'estado' ? ' · color por ' + (CTL_MODOS_COLOR.find(x => x[0] === modo) || ['', ''])[1].toLowerCase() : '');
     // Un marcador de registro fotografico por actividad de la seleccion
-    hojas.slice(0, 40).forEach(h => ctlMarcadorFotos(wrap, h, CTL.modelo.filter(e => e.wbsVinculado === h.wbs)));
+    wrap.querySelectorAll('.ctl-foto-marca, .ctl-fotos').forEach(n => n.remove());
+    const conFotos = hojas.slice(0, 40).filter(h => h.wbs && (CTL.fotos[h.wbs] || []).length);
+    if (conFotos.length) {
+      const porWbs = new Map(conFotos.map(h => [h.wbs, []]));
+      CTL.modelo.forEach(e => { const l = e.wbsVinculado && porWbs.get(e.wbsVinculado); if (l) l.push(e); });
+      conFotos.forEach(h => ctlMarcadorFotos(wrap, h, porWbs.get(h.wbs)));
+    }
   }
 
   // Elementos del modelo vinculados a alguna actividad: lo unico que se
@@ -4727,6 +4998,7 @@
       api.StreamMeshes(modelID, batch, (mesh) => {
         const eid = mesh.expressID;
         const vertices = [], faces = [];
+        let colorIFC = '', mayor = 0;
         const geoms = mesh.geometries;
         for (let gi = 0; gi < geoms.size(); gi++) {
           const placed = geoms.get(gi);
@@ -4747,9 +5019,11 @@
               vertices.push([Math.round(wx*1000)/1000, Math.round(-wz*1000)/1000, Math.round(wy*1000)/1000]);
             }
             for (let f = 0; f < iData.length; f += 3) faces.push([vBase+iData[f], vBase+iData[f+1], vBase+iData[f+2]]);
+            const c = placed.color;
+            if (c && iData.length > mayor) { mayor = iData.length; colorIFC = '#' + [c.x, c.y, c.z].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''); }
           } catch (e) {} finally { if (geom) { try { geom.delete(); } catch (e) {} } }
         }
-        elemGeom[eid] = { vertices, faces };
+        elemGeom[eid] = { vertices, faces, colorIFC };
       });
       msg('Geometría: ' + Math.min(i+BATCH, expressIDs.length) + ' / ' + expressIDs.length);
       await yld();
@@ -4801,6 +5075,7 @@
         // Vinculo con la programacion (se llena al "Asignar" desde
         // Programacion visual); vacio al subir el IFC.
         wbsVinculado: null,
+        colorIFC: geoData.colorIFC || '',
         vertices: geoData.vertices, faces: geoData.faces
       });
     }
@@ -5179,6 +5454,7 @@
     if (BIM.geo) { try { BIM.geo.dispose(); } catch (e) {} }
     if (BIM.geoContexto) { try { BIM.geoContexto.dispose(); } catch (e) {} }
     if (BIM.geoAristas) { try { BIM.geoAristas.dispose(); } catch (e) {} }
+    if (BIM.geoAristasProp) { try { BIM.geoAristasProp.dispose(); } catch (e) {} }
     BIM = null;
   }
 
@@ -5254,19 +5530,19 @@
   // por elemento y se guardan: al cambiar de actividad solo se juntan (antes
   // se recalculaban las de todo el modelo, ~1 s en un proyecto grande).
   const aristasPorElementoBIM = new WeakMap();
+  function aristasDeElementoBIM(el){
+    let a = aristasPorElementoBIM.get(el);
+    if (!a) {
+      const g = construirMallaContextoBIM([el]), eg = new THREE.EdgesGeometry(g, 20);
+      a = eg.attributes.position.array;
+      g.dispose(); eg.dispose();
+      aristasPorElementoBIM.set(el, a);
+    }
+    return a;
+  }
   function aristasDeElementosBIM(elementos){
     let n = 0;
-    const partes = elementos.map(el => {
-      let a = aristasPorElementoBIM.get(el);
-      if (!a) {
-        const g = construirMallaContextoBIM([el]), eg = new THREE.EdgesGeometry(g, 20);
-        a = eg.attributes.position.array;
-        g.dispose(); eg.dispose();
-        aristasPorElementoBIM.set(el, a);
-      }
-      n += a.length;
-      return a;
-    });
+    const partes = elementos.map(el => { const a = aristasDeElementoBIM(el); n += a.length; return a; });
     const pos = new Float32Array(n);
     let k = 0;
     partes.forEach(a => { pos.set(a, k); k += a.length; });
@@ -5379,11 +5655,12 @@
     BIM.rangos.forEach(r => {
       const el = BIM.elementosVisibles[r.elIndex];
       const seleccionado = BIM.seleccionados.has(r.globalId);
-      const base = seleccionado ? (BIM.estados ? COLORES_ESTADO_BIM.seleccion : COLORES_BIM.seleccion) : colorBaseBIM(el);
+      const base = seleccionado ? (BIM.colorSel || (BIM.estados ? COLORES_ESTADO_BIM.seleccion : COLORES_BIM.seleccion)) : colorBaseBIM(el);
       for (let v = r.vStart; v < r.vStart + r.vCount; v++) {
         colAttr.setXYZ(v, base[0], base[1], base[2]);
       }
     });
+    colAttr.updateRange.count = -1;
     colAttr.needsUpdate = true;
   }
 
@@ -5630,7 +5907,7 @@
           raycaster.setFromCamera(new THREE.Vector2(fx * 2 - 1, -(fy * 2 - 1)), BIM.camera);
           const hit = raycaster.intersectObject(BIM.mesh)[0];
           if (!hit) { tip.style.display = 'none'; canvas.style.cursor = ''; return; }
-          tip.innerHTML = estado.etiquetaHover(BIM.elementosVisibles[BIM.faceToElement[hit.faceIndex]]);
+          tip.innerHTML = estado.etiquetaHover(BIM.elementosVisibles[BIM.faceToElement[Math.floor(hit.face.a / 3)]]);
           tip.style.left = (fx * 100) + '%'; tip.style.top = (fy * 100) + '%';
           tip.style.display = 'block'; canvas.style.cursor = 'pointer';
         });
@@ -5650,7 +5927,7 @@
       );
       raycaster.setFromCamera(mouse, BIM.camera);
       const hits = raycaster.intersectObject(BIM.mesh);
-      onElemento(hits.length ? BIM.elementosVisibles[BIM.faceToElement[hits[0].faceIndex]].globalId : null, ev);
+      onElemento(hits.length ? BIM.elementosVisibles[BIM.faceToElement[Math.floor(hits[0].face.a / 3)]].globalId : null, ev);
     });
 
     // Shift+arrastre: rectangulo de seleccion. Se escucha en captura para
