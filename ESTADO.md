@@ -1,7 +1,9 @@
 # Estado
-Actualizado: 2026-12-07
+Actualizado: 2026-12-16
 
 **Producción (main):** commit `72d4557` (2026-12-07, PrePAC por unidad estructural). Último tag `produccion-2026-12-07_1414`. La extensión ACC no depende del deploy.
+
+**Pendiente de publicar (desarrollo):** `4a99052` (visores solo con elementos vinculados) y `4281146` (Control: filtros sin rearmar el visor, Programados por defecto, estética Bitácora BIM, menú 🎨 Color por). Pendiente: revisar con el usuario el caso Cortteza "otro usuario ve tareas que no programó" (necesita permiso para leer actas con la credencial).
 
 **Extensión ACC v0.13.0** (v0.11.0 confirmada en ACC real; v0.12.0 sin probar en real).
 - Descarga en `...\0.1.1. Automatización de procesos\A30. ProgramacionesControl` (carpeta en `%LOCALAPPDATA%\PAC-ACC\config.json`).
