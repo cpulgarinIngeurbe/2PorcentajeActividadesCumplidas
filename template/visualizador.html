@@ -151,6 +151,10 @@
   .semana-badge{display:inline-flex; align-items:center; gap:6px; background:#2f3a52; color:#e8edf7; font-size:12px; font-weight:600; padding:4px 11px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums; cursor:help;}
   .semana-badge small{font-weight:600; opacity:.7; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em;}
   #admin-modal-overlay .admin-box:has(.reu-tablero){width:min(1280px, 96vw);}
+  /* Control de actividades: vincular elementos del modelo a una actividad (admin) */
+  #admin-modal-overlay .admin-box:has(.ctl-vincular){width:98vw; max-width:98vw; max-height:96vh;}
+  .ctl-vincular #vp-bim-canvas-wrap{height:calc(96vh - 250px) !important; max-height:none;}
+  .ctl-vincular .vp-split-prog{max-height:calc(96vh - 190px);}
   .reu-resumen{display:flex; gap:10px; flex-wrap:wrap; margin:0 0 14px;}
   .reu-resumen div{padding:9px 13px; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; font-size:11.5px; color:#6b6b5c;}
   .reu-resumen b{display:block; font-size:14px; color:#1c1d18;}
@@ -3136,6 +3140,11 @@
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '');
     }
+    // Administrador: vincular elementos del modelo a la actividad elegida
+    if (t && !esCap && t.wbs && esAdministrador()) {
+      hdr.insertAdjacentHTML('beforeend', '<button type="button" class="ctl-btn" id="ctl-detalle" title="Vincular elementos del modelo a esta actividad">🔗 Detalle de actividad</button>');
+      hdr.querySelector('#ctl-detalle').addEventListener('click', () => ctlDetalleActividad(t));
+    }
     wrap.innerHTML = '<canvas></canvas>' + leyenda + (aviso ? '<div class="ctl-aviso">' + escapeHtml(aviso) + '</div>' : '');
     const canvas = wrap.querySelector('canvas');
     const saltaAActividad = !modoControl;
@@ -3164,6 +3173,25 @@
     }
     // Un marcador de registro fotografico por actividad de la seleccion
     hojas.slice(0, 40).forEach(h => ctlMarcadorFotos(wrap, h, CTL.modelo.filter(e => e.wbsVinculado === h.wbs)));
+  }
+
+  // Detalle de actividad (solo administrador): el mismo proceso de vincular
+  // elementos que en la programacion. Al cerrar se repinta el tablero.
+  function ctlDetalleActividad(t){
+    if (!esAdministrador()) return;
+    CTL.vinculando = true;
+    abrirAdminModal('<div class="ctl-vincular"><h2>🔗 Detalle de actividad — ' + escapeHtml(t.name) + '</h2>' +
+      '<p class="sub">WBS ' + escapeHtml(t.wbs) + ' · Filtra el modelo, selecciona los elementos y asígnalos a esta actividad.</p>' +
+      '<div class="vp-split"><div class="vp-split-modelo" id="vp-bim-modelo"></div><div class="vp-split-prog"><div id="vp-bim-controles"></div></div></div></div>');
+    inicializarSeccionBIM(document.getElementById('vp-bim-modelo'), document.getElementById('vp-bim-controles'), t);
+  }
+  function ctlTrasVincular(){
+    if (!CTL.vinculando) return;
+    CTL.vinculando = false;
+    try { disposeBIM(); } catch (e) {}
+    if (CTL.modelo) CTL.wbsBIM = new Set(CTL.modelo.filter(e => e.wbsVinculado).map(e => e.wbsVinculado));
+    ctlPintarGantt();
+    ctlPintarVisor();
   }
 
   // ---- Simulacion 4D ----------------------------------------------------
@@ -3764,6 +3792,7 @@
   function cerrarAdminModal(){
     document.getElementById('admin-modal-overlay').classList.remove('active');
     try { if (BIM && BIM.vistaPrevia) disposeBIM(); } catch (e) { /* visor aun no inicializado */ } // vista previa del modelo (Modelo BIM…)
+    ctlTrasVincular();
   }
   document.getElementById('admin-modal-close').addEventListener('click', cerrarAdminModal);
   // Pantalla completa al iniciar (enlace directo o embebida en SharePoint).
@@ -5767,7 +5796,7 @@
         BIM.seleccionados.clear();
         colorearSeleccion();
         wbsConBIM = new Set(wbsVinculadosDe(BIM.elementos));
-        renderBody();
+        if (!document.getElementById('ctl-root').classList.contains('active')) renderBody();
         mostrarToast(mensajeOk);
       } catch (e) {
         mostrarToast('No se pudo guardar el vínculo: ' + e.message, 'error');

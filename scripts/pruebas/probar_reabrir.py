@@ -5,7 +5,7 @@ registro pendiente. Uso: python scripts/pruebas/probar_reabrir.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,abrirAdminModal,crearFotografoBIM,cargarScriptThree,openQuickTask,aplicarSeleccionBIMALinea,crearPrePac,tb:()=>taskById,qtEstado:()=>({rows:quickTaskDraftRows,idx:quickTaskBIMTargetIndex}),qtt:quickTasksByTask")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,reabrirActaDeProyecto,abrirAdminModal,crearFotografoBIM,cargarScriptThree,openQuickTask,aplicarSeleccionBIMALinea,crearPrePac,mostrarControlActividades,ctlCargarProyecto,ctlSeleccionar,ctl:()=>CTL,setModelo:(slug,els)=>{modeloBIMCache={slug,promesa:Promise.resolve({elements:els})}},tb:()=>taskById,qtEstado:()=>({rows:quickTaskDraftRows,idx:quickTaskBIMTargetIndex}),qtt:quickTasksByTask")
 ACTA = "dict(acta,contractors=[{'name':'ALFA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje A','qty':'5','unit':'m3'}]}," \
        "{'name':'GAMMA RETIRADO','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje C','qty':'2','unit':'m3'}]}," \
        "{'name':'BETA SAS','tasks':[{'activity':'Excavación','wbs':'1.1','text':'Eje B','qty':'3','unit':'m3','contractor':'BETA SAS'}]}])"
@@ -90,10 +90,28 @@ prueba = r'''
     f.mouse.click(5,5); f.wait_for_timeout(200); ok(f.evaluate('__fs')==2,'embebida: el siguiente clic vuelve a pantalla completa')
     f.evaluate('__salir()'); f.keyboard.press('Escape'); f.wait_for_timeout(100); f.mouse.click(5,5); f.wait_for_timeout(200)
     ok(f.evaluate('__fs')==2 and 'desactivada' in f.inner_text('body'),'dos Esc seguidos: se queda sin pantalla completa')
-    e=pag('admin@x.co',seed); e.goto('http://app.test/'); e.wait_for_timeout(500); e.set_content('<div style="height:300px">SharePoint</div><iframe src="http://app.test/" style="width:1200px;height:500px"></iframe><div style="height:3000px"></div>')
+    e=pag('admin@x.co',seed); e.goto('http://sharepoint.test/'); e.set_content('<div style="height:300px">SharePoint</div><iframe src="http://app.test/" style="width:1200px;height:500px"></iframe><div style="height:3000px"></div>')
     e.wait_for_timeout(4000); e.mouse.move(600,550); e.mouse.wheel(0,1500); e.wait_for_timeout(500); e.mouse.wheel(0,1500); e.wait_for_timeout(500)
     y1=e.evaluate('scrollY'); e.mouse.move(600,850); e.mouse.wheel(0,600); e.wait_for_timeout(500); y2=e.evaluate('scrollY')
     ok(y1==0 and y2>0,'embebida: con el cursor sobre la app no se desplaza la pagina de afuera (y='+str(y1)+'), fuera de ella si ('+str(y2)+')')
+    # Control de actividades: el administrador vincula elementos desde "Detalle de actividad"
+    def ctl(user):
+        s2=dict(seed); s2['modelosBIM/sin']={}
+        c=pag(user,s2); c.goto('http://app.test/'); c.wait_for_function('window.__t && __t.FP().sin'); c.wait_for_timeout(500)
+        c.evaluate("""async()=>{document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); await __t.cargarScriptThree();
+          const caja=(id,x)=>({globalId:id,nivel:'Piso 1',name:'Muro '+id,vertices:[[x,0,0],[x+1,0,0],[x+1,1,0],[x,1,0],[x,0,3],[x+1,0,3],[x+1,1,3],[x,1,3]],faces:[[0,1,2],[0,2,3],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]});
+          __t.setModelo('sin',[caja('g1',0),caja('g2',2),caja('g3',4)]); await __t.mostrarControlActividades(); await __t.ctlCargarProyecto('sin'); document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active')); __t.ctlSeleccionar(2);}""")
+        c.wait_for_timeout(800); return c
+    c=ctl('admin@x.co')
+    ok(c.locator('#ctl-detalle').count()==1,'control: el administrador ve "Detalle de actividad"')
+    c.click('#ctl-detalle'); c.wait_for_selector('.ctl-vincular #vp-bim-asignar-visibles-btn:not([disabled])',timeout=8000)
+    c.click('#vp-bim-asignar-visibles-btn'); c.wait_for_timeout(800)
+    v=c.evaluate("Object.entries(__D).filter(([k])=>k.startsWith('modelosBIM/sin/vinculos/')).map(([k,d])=>[d.wbs,d.globalIds.length])")
+    c.keyboard.press('Escape'); c.wait_for_timeout(500)
+    ok(v==[['1.1',3]] and not c.evaluate("document.getElementById('admin-modal-overlay').classList.contains('active')") and c.evaluate("__t.ctl().wbsBIM.has('1.1')"),'control: vincula los elementos a la actividad y al cerrar se actualiza el tablero '+str(v))
+    ok(c.locator('#ctl-visor canvas').count()>=1,'control: el visor del tablero se vuelve a pintar')
+    c=ctl('ssta@x.co')
+    ok(c.locator('#ctl-detalle').count()==0,'control: otro perfil no ve la opcion de vincular')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

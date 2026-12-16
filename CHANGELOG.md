@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Control de actividades: el administrador puede vincular elementos del modelo a una actividad desde
+  "🔗 Detalle de actividad" (mismo proceso que en la programación).
+
 - Corrección: tareas eliminadas volvían a aparecer al cerrar sesión y entrar de nuevo (quedaba la copia
   anterior en Firestore). Cerrar sesión la actualiza y el borrador vacío recuerda que se eliminaron.
 
