@@ -4,6 +4,11 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+
+- La app pasa a pantalla completa con el primer clic o tecla (Esc queda para la app; para salir, mantener Esc).
+- Embebida (SharePoint): con el cursor sobre la app, la rueda no desplaza la página de afuera.
+
 ## 2026-12-15 (hora Colombia) - PrePAC
 
 - PrePAC no incluye actividades con "% Avance" del cronograma al 100 %.

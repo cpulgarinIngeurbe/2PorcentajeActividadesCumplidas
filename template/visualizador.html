@@ -3766,6 +3766,43 @@
     try { if (BIM && BIM.vistaPrevia) disposeBIM(); } catch (e) { /* visor aun no inicializado */ } // vista previa del modelo (Modelo BIM…)
   }
   document.getElementById('admin-modal-close').addEventListener('click', cerrarAdminModal);
+  // Pantalla completa al iniciar (enlace directo o embebida en SharePoint).
+  // El navegador solo la permite tras un clic o una tecla del usuario: se
+  // pide en la primera interaccion y, si un inicio de sesion la quita, otra
+  // vez hasta lograrla con la sesion abierta. Si luego el usuario sale, se
+  // respeta. Embebida, el iframe debe permitirla (allow="fullscreen").
+  // Esc se reserva para la app (cerrar ventanas, finalizar): para salir de
+  // pantalla completa se mantiene oprimido Esc (Chrome/Edge).
+  let pantallaCompletaLista = false;
+  function pedirPantallaCompleta(ev){
+    if (pantallaCompletaLista || !ev.isTrusted || ev.key === 'Escape') return;
+    if (document.fullscreenElement) { if (SESION.correo) pantallaCompletaLista = true; return; }
+    const el = document.documentElement;
+    if (!document.fullscreenEnabled || !el.requestFullscreen) { pantallaCompletaLista = true; return; }
+    el.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+      if (SESION.correo) pantallaCompletaLista = true;
+      try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } catch (e) {}
+    }).catch(() => {});
+  }
+  document.addEventListener('pointerdown', pedirPantallaCompleta, true);
+  document.addEventListener('keydown', pedirPantallaCompleta, true);
+  // Embebida (SharePoint): con el cursor sobre la app, la rueda no desplaza
+  // la pagina de afuera. Solo se mueve lo que tenga scroll dentro de la app;
+  // si nada puede moverse en esa direccion, se anula (no pasa al padre).
+  const APP_EMBEBIDA = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  if (APP_EMBEBIDA) {
+    document.documentElement.style.overscrollBehavior = 'contain';
+    window.addEventListener('wheel', (ev) => {
+      if (ev.defaultPrevented || ev.ctrlKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) return;
+      for (let el = ev.target instanceof Element ? ev.target : null; el; el = el.parentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        const puede = el === document.scrollingElement || el === document.documentElement || el === document.body || oy === 'auto' || oy === 'scroll' || oy === 'overlay';
+        if (!puede || el.scrollHeight <= el.clientHeight + 1) continue;
+        if (ev.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return;
+      }
+      ev.preventDefault();
+    }, { passive: false });
+  }
   // Esc cierra la ventana (p. ej. el resumen de reunion al iniciar), salvo
   // escribiendo en uno de sus campos o con otra ventana encima (confirmacion, visor BIM)
   window.addEventListener('keydown', (ev) => {
