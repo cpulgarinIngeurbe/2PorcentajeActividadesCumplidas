@@ -1482,8 +1482,9 @@
   .ctl-pill[hidden], .ctl-aviso[hidden]{display:none;}
   .ctl-visor .bim-props{left:58px !important;}
   .bim-ejes{position:absolute; inset:0; pointer-events:none; z-index:2; overflow:hidden;}
-  .bim-ejes span{position:absolute; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 4px; box-sizing:border-box; border-radius:11px; background:#fff;
-    border:1.5px solid #e05050; color:#b3261e; font:700 10px/19px 'Segoe UI', sans-serif; text-align:center; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .bim-ejes span{position:absolute; transform:translate(-50%, -50%); min-width:15px; height:15px; padding:0 3px; box-sizing:border-box; border-radius:8px; background:rgba(255,255,255,.92);
+    border:1px solid #8a8f96; color:#3c4149; font:600 8px/13px 'Segoe UI', sans-serif; text-align:center; white-space:nowrap;}
+  .bim-ejes.oscuro span{background:rgba(36,40,46,.9); border-color:#9aa0a8; color:#e6e9ef;}
   .ctl-visor.claro{background:#fff;}
   .ctl-visor.claro .ctl-msg{color:#6b6b7a;}
   .ctl-sim-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;}
@@ -5595,7 +5596,7 @@
     ejes.forEach((e, i) => e.p.forEach((q, j) => { const k = i * 6 + j * 3; pos[k] = q[0]; pos[k + 1] = q[2]; pos[k + 2] = -q[1]; })); // Z-up -> Y-up
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const lineas = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xe05050, dashSize: 1, gapSize: 0.5, depthTest: false, transparent: true, opacity: 0.9 }));
+    const lineas = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xa3a8af, dashSize: 0.8, gapSize: 0.5, depthTest: false, transparent: true, opacity: 0.22 }));
     lineas.computeLineDistances();
     lineas.renderOrder = 6;
     BIM.scene.add(lineas); BIM.geoEjes = geo;
@@ -5614,18 +5615,27 @@
     }
     const bTb = canvasWrap.querySelector('.ctl-btn-ejes');
     if (bTb) bTb.hidden = false;
+    // Sin marcar: casi invisibles (como esqueleto), sin nombres. Marcados:
+    // gris oscuro (claro sobre fondo oscuro) con su nombre. Al filtrar una
+    // unidad (modelo o edificacion) se apagan del todo (BIM.ejesApagados).
     function aplicar(){
-      const ver = ejesVisiblesBIM();
-      lineas.visible = ver; capa.style.display = ver ? '' : 'none';
-      const txt = ver ? 'Ocultar ejes' : 'Ver ejes';
+      const marcar = ejesVisiblesBIM(), apagados = !!BIM.ejesApagados;
+      const c = new THREE.Color(); BIM.renderer.getClearColor(c);
+      const fondoClaro = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
+      lineas.visible = !apagados;
+      lineas.material.color.setHex(marcar ? (fondoClaro ? 0x55595f : 0xc9ced6) : (fondoClaro ? 0xa3a8af : 0x6f757e));
+      lineas.material.opacity = marcar ? 0.85 : 0.22;
+      capa.style.display = (marcar && !apagados) ? '' : 'none';
+      capa.classList.toggle('oscuro', !fondoClaro);
+      const txt = marcar ? 'Atenuar ejes' : 'Marcar ejes';
       if (btn) btn.textContent = '# ' + txt;
-      if (bTb) { bTb.classList.toggle('active', ver); bTb.title = txt + ' (' + ejes.length + ')'; }
+      if (bTb) { bTb.classList.toggle('active', marcar); bTb.title = txt + ' (' + ejes.length + ')'; }
     }
     aplicar();
     BIM.ejes = {
       aplicar,
       paso(){
-        if (!lineas.visible) return;
+        if (capa.style.display === 'none') return;
         for (let i = 0; i < marcas.length; i++) {
           v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).project(BIM.camera);
           const m = marcas[i], ok = v.z < 1 && Math.abs(v.x) <= 1.02 && Math.abs(v.y) <= 1.02;
@@ -5969,6 +5979,8 @@
       sel.addEventListener('change', () => {
         BIM.filtros[sel.getAttribute('data-bim-filtro')] = sel.value;
         BIM.elementosVisibles = BIM.elementos.filter(el => cumpleFiltros(el));
+        // Filtrar una unidad (modelo o edificacion) apaga los ejes del proyecto
+        if (BIM.ejes) { BIM.ejesApagados = !!(BIM.filtros.modelo || BIM.filtros.edificacion); BIM.ejes.aplicar(); }
         reconstruirMallaBIM();
         const wrapVisor = document.getElementById('vp-bim-canvas-wrap');
         if (wrapVisor) mostrarPropiedadesBIM(wrapVisor, null); // la seleccion se reinicio

@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Ejes: grises y casi invisibles por defecto (sin nombres); el botón los marca en gris oscuro con nombres
+  pequeños. Al filtrar una unidad (modelo o edificación) en el detalle de actividad se apagan.
+
 - Control de actividades: el visor arranca con fondo claro (se puede cambiar a oscuro en 🎨).
 
 - Visores BIM: botón de ejes (rejilla de Revit, IfcGrid): líneas rojas punteadas con el nombre de cada eje en

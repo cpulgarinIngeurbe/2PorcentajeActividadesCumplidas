@@ -32,6 +32,8 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
     c.wait_for_timeout(800)
     ok(v['visible'] and v['antes']=='none' and v['despues']=='' and v['activo'] and v['marcas']==2*r['n'],'boton de ejes en el tablero: muestra/oculta '+str(v))
     if FOTO: c.screenshot(path=FOTO)
+    x=c.evaluate("(()=>{const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjes); const m=L.material.opacity; B.ejesApagados=true; B.ejes.aplicar(); const r=[m, L.visible, document.querySelector('.bim-ejes').style.display]; B.ejesApagados=false; B.ejes.aplicar(); return r;})()")
+    ok(x[0]>0.5 and x[1]==False and x[2]=='none','marcados en gris oscuro y apagados al filtrar una unidad '+str(x))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
