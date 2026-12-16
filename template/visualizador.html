@@ -1482,9 +1482,12 @@
   .ctl-pill[hidden], .ctl-aviso[hidden]{display:none;}
   .ctl-visor .bim-props{left:58px !important;}
   .bim-ejes{position:absolute; inset:0; pointer-events:none; z-index:2; overflow:hidden;}
-  .bim-ejes span{position:absolute; transform:translate(-50%, -50%); min-width:15px; height:15px; padding:0 3px; box-sizing:border-box; border-radius:8px; background:rgba(255,255,255,.92);
-    border:1px solid #8a8f96; color:#3c4149; font:600 8px/13px 'Segoe UI', sans-serif; text-align:center; white-space:nowrap;}
-  .bim-ejes.oscuro span{background:rgba(36,40,46,.9); border-color:#9aa0a8; color:#e6e9ef;}
+  .bim-ejes span{position:absolute; transform:translate(-50%, -50%); min-width:15px; height:15px; padding:0 3px; box-sizing:border-box; border-radius:8px; background:rgba(255,255,255,.7);
+    border:1px solid #c9ccd1; color:#9a9ea5; font:600 8px/13px 'Segoe UI', sans-serif; text-align:center; white-space:nowrap; pointer-events:auto; cursor:pointer; transition:color .15s, border-color .15s;}
+  .bim-ejes span:hover{border-color:#55595f; color:#2d2d35;}
+  .bim-ejes span.marcado{background:#fff; border-color:#55595f; color:#2d2d35; font-weight:700;}
+  .bim-ejes.oscuro span{background:rgba(36,40,46,.6); border-color:#555b63; color:#8a9099;}
+  .bim-ejes.oscuro span.marcado{background:rgba(36,40,46,.95); border-color:#c9ced6; color:#f0f2f5;}
   .ctl-visor.claro{background:#fff;}
   .ctl-visor.claro .ctl-msg{color:#6b6b7a;}
   .ctl-sim-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;}
@@ -3283,7 +3286,7 @@
       else if (acc === 'planta') ctlVistaPlanta();
       else if (acc === 'limpiar') { BIM.seleccionados.clear(); colorearSeleccion(); mostrarPropiedadesBIM(wrap, null); }
       else if (acc === 'esq') { try { localStorage.setItem('pac_bim_esqueleto', ctlEsqueletoVisible() ? '0' : '1'); } catch (e) {} ctlAplicarVista(V); }
-      else if (acc === 'ejes') { try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {} if (BIM.ejes) BIM.ejes.aplicar(); }
+      else if (acc === 'ejes') { if (BIM.ejes) BIM.ejes.alternar(); }
       else if (acc === 'color') { menu.hidden = !menu.hidden; if (!menu.hidden) ctlPintarMenuColor(V, menu); }
       else if (b.hasAttribute('data-ctl-color')) { ctlPrefSet('color', b.getAttribute('data-ctl-color')); menu.hidden = true; ctlPintarVisor({ camara: false }); }
       else if (b.hasAttribute('data-ctl-tema')) { ctlPrefSet('tema', b.getAttribute('data-ctl-tema')); ctlAplicarVista(V); ctlPintarMenuColor(V, menu); }
@@ -5582,6 +5585,7 @@
     if (BIM.geoAristas) { try { BIM.geoAristas.dispose(); } catch (e) {} }
     if (BIM.geoAristasProp) { try { BIM.geoAristasProp.dispose(); } catch (e) {} }
     if (BIM.geoEjes) { try { BIM.geoEjes.dispose(); } catch (e) {} }
+    if (BIM.geoEjesM) { try { BIM.geoEjesM.dispose(); } catch (e) {} }
     BIM = null;
   }
 
@@ -5594,46 +5598,77 @@
   function montarEjesBIM(canvasWrap, ejes, conBoton){
     const pos = new Float32Array(ejes.length * 6);
     ejes.forEach((e, i) => e.p.forEach((q, j) => { const k = i * 6 + j * 3; pos[k] = q[0]; pos[k + 1] = q[2]; pos[k + 2] = -q[1]; })); // Z-up -> Y-up
+    const mat = () => new THREE.LineDashedMaterial({ dashSize: 0.8, gapSize: 0.5, depthTest: false, transparent: true });
+    // Todos los ejes, tenues
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const lineas = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xa3a8af, dashSize: 0.8, gapSize: 0.5, depthTest: false, transparent: true, opacity: 0.22 }));
+    const lineas = new THREE.LineSegments(geo, mat());
     lineas.computeLineDistances();
     lineas.renderOrder = 6;
-    BIM.scene.add(lineas); BIM.geoEjes = geo;
+    // Los marcados (uno a uno con clic en su nombre, o todos con el boton)
+    const posM = new Float32Array(pos.length);
+    const geoM = new THREE.BufferGeometry();
+    geoM.setAttribute('position', new THREE.BufferAttribute(posM, 3));
+    const lineasM = new THREE.LineSegments(geoM, mat());
+    lineasM.renderOrder = 7;
+    BIM.scene.add(lineas, lineasM); BIM.geoEjes = geo; BIM.geoEjesM = geoM;
+    const marcados = new Set();
     const capa = document.createElement('div');
     capa.className = 'bim-ejes';
-    capa.innerHTML = ejes.map(e => { const t = '<span>' + escapeHtml(e.tag || '·') + '</span>'; return t + t; }).join('');
+    capa.innerHTML = ejes.map((e, i) => { const t = '<span data-eje="' + i + '" title="Eje ' + escapeHtml(e.tag) + ': clic para marcarlo o atenuarlo">' + escapeHtml(e.tag || '·') + '</span>'; return t + t; }).join('');
     canvasWrap.appendChild(capa);
     const marcas = capa.children, v = new THREE.Vector3();
+    capa.addEventListener('pointerdown', ev => ev.stopPropagation());
+    capa.addEventListener('click', ev => {
+      const s = ev.target.closest('[data-eje]');
+      if (!s) return;
+      ev.stopPropagation();
+      const i = +s.getAttribute('data-eje');
+      // Con todos marcados, el clic deja marcados los demas
+      if (ejesVisiblesBIM()) { try { localStorage.setItem('pac_bim_ejes', '0'); } catch (e) {} ejes.forEach((_, k) => marcados.add(k)); }
+      if (marcados.has(i)) marcados.delete(i); else marcados.add(i);
+      aplicar();
+    });
     let btn = null;
     if (conBoton) {
       btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'bim-btn-ejes';
       btn.style.cssText = 'position:absolute; bottom:40px; right:8px; z-index:3; background:rgba(255,255,255,.9); border:1px solid #d6d6d6; border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer;';
-      btn.addEventListener('click', ev => { ev.stopPropagation(); try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {} aplicar(); });
+      btn.addEventListener('click', ev => { ev.stopPropagation(); alternar(); });
       canvasWrap.appendChild(btn);
     }
     const bTb = canvasWrap.querySelector('.ctl-btn-ejes');
     if (bTb) bTb.hidden = false;
-    // Sin marcar: casi invisibles (como esqueleto), sin nombres. Marcados:
-    // gris oscuro (claro sobre fondo oscuro) con su nombre. Al filtrar una
-    // unidad (modelo o edificacion) se apagan del todo (BIM.ejesApagados).
+    function alternar(){
+      try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {}
+      marcados.clear();
+      aplicar();
+    }
+    // Siempre se ven tenues (casi invisibles) con su nombre; un eje marcado
+    // queda en gris oscuro (claro sobre fondo oscuro). Al filtrar una unidad
+    // (modelo o edificacion) se apagan del todo (BIM.ejesApagados).
     function aplicar(){
-      const marcar = ejesVisiblesBIM(), apagados = !!BIM.ejesApagados;
+      const todos = ejesVisiblesBIM(), apagados = !!BIM.ejesApagados;
       const c = new THREE.Color(); BIM.renderer.getClearColor(c);
       const fondoClaro = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
-      lineas.visible = !apagados;
-      lineas.material.color.setHex(marcar ? (fondoClaro ? 0x55595f : 0xc9ced6) : (fondoClaro ? 0xa3a8af : 0x6f757e));
-      lineas.material.opacity = marcar ? 0.85 : 0.22;
-      capa.style.display = (marcar && !apagados) ? '' : 'none';
+      lineas.material.color.setHex(fondoClaro ? 0xa3a8af : 0x6f757e); lineas.material.opacity = 0.22;
+      lineasM.material.color.setHex(fondoClaro ? 0x55595f : 0xc9ced6); lineasM.material.opacity = 0.85;
+      let n = 0;
+      ejes.forEach((_, i) => { if (todos || marcados.has(i)) { posM.set(pos.subarray(i * 6, i * 6 + 6), n * 6); n++; } });
+      geoM.setDrawRange(0, n * 2);
+      geoM.attributes.position.needsUpdate = true;
+      lineasM.computeLineDistances();
+      lineas.visible = !apagados; lineasM.visible = !apagados && n > 0;
+      capa.style.display = apagados ? 'none' : '';
       capa.classList.toggle('oscuro', !fondoClaro);
-      const txt = marcar ? 'Atenuar ejes' : 'Marcar ejes';
+      for (let k = 0; k < marcas.length; k++) marcas[k].classList.toggle('marcado', todos || marcados.has(k >> 1));
+      const txt = todos ? 'Atenuar ejes' : 'Marcar ejes';
       if (btn) btn.textContent = '# ' + txt;
-      if (bTb) { bTb.classList.toggle('active', marcar); bTb.title = txt + ' (' + ejes.length + ')'; }
+      if (bTb) { bTb.classList.toggle('active', todos); bTb.title = txt + ' (' + ejes.length + ') · clic en el nombre de un eje para marcar solo ese'; }
     }
     aplicar();
     BIM.ejes = {
-      aplicar,
+      aplicar, alternar,
       paso(){
         if (capa.style.display === 'none') return;
         for (let i = 0; i < marcas.length; i++) {

@@ -27,12 +27,15 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
       await __t.cargarScriptThree(); localStorage.setItem('pac_bim_ejes','0'); await __t.mostrarControlActividades(); await __t.ctlCargarProyecto('sin');
       document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
       document.querySelector('[data-ctl-estado=""]').click();
-      const b=document.querySelector('#ctl-visor .ctl-btn-ejes'), r={visible:!b.hidden, antes:document.querySelector('.bim-ejes').style.display};
-      b.click(); r.despues=document.querySelector('.bim-ejes').style.display; r.marcas=document.querySelectorAll('.bim-ejes span').length; r.activo=b.classList.contains('active'); return r;}""")
+      const b=document.querySelector('#ctl-visor .ctl-btn-ejes'), M=()=>document.querySelectorAll('.bim-ejes span.marcado').length;
+      const r={visible:!b.hidden, nombres:document.querySelector('.bim-ejes').style.display!=='none', antes:M()};
+      document.querySelector('.bim-ejes span[data-eje="0"]').click(); r.uno=M();
+      b.click(); r.todos=M(); r.activo=b.classList.contains('active'); r.marcas=document.querySelectorAll('.bim-ejes span').length; return r;}""")
     c.wait_for_timeout(800)
-    ok(v['visible'] and v['antes']=='none' and v['despues']=='' and v['activo'] and v['marcas']==2*r['n'],'boton de ejes en el tablero: muestra/oculta '+str(v))
-    if FOTO: c.screenshot(path=FOTO)
-    x=c.evaluate("(()=>{const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjes); const m=L.material.opacity; B.ejesApagados=true; B.ejes.aplicar(); const r=[m, L.visible, document.querySelector('.bim-ejes').style.display]; B.ejesApagados=false; B.ejes.aplicar(); return r;})()")
+    ok(v['visible'] and v['nombres'] and v['antes']==0 and v['uno']==2 and v['activo'] and v['todos']==v['marcas']==2*r['n'],'ejes tenues con nombre; clic en un nombre marca ese eje; el boton marca todos '+str(v))
+    if FOTO:
+        c.evaluate("document.querySelector('#ctl-visor .ctl-btn-ejes').click(); document.querySelector('.bim-ejes span[data-eje=\"3\"]').click()"); c.wait_for_timeout(500); c.screenshot(path=FOTO)
+    x=c.evaluate("(()=>{const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjesM); const m=L.material.opacity; B.ejesApagados=true; B.ejes.aplicar(); const r=[m, L.visible, document.querySelector('.bim-ejes').style.display]; B.ejesApagados=false; B.ejes.aplicar(); return r;})()")
     ok(x[0]>0.5 and x[1]==False and x[2]=='none','marcados en gris oscuro y apagados al filtrar una unidad '+str(x))
     ok(not errs,'sin errores: '+str(errs))
     b.close()

@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Ejes: siempre tenues con su nombre; clic en el nombre de un eje lo marca en gris oscuro (otro clic lo atenúa);
+  el botón marca o atenúa todos.
+
 - Ejes: grises y casi invisibles por defecto (sin nombres); el botón los marca en gris oscuro con nombres
   pequeños. Al filtrar una unidad (modelo o edificación) en el detalle de actividad se apagan.
 
