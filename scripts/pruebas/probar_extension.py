@@ -107,7 +107,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(ignore_cleanup_errors=T
     espera('el usuario ingresa y recorre la lista', 'terminada', 90)
     res = sw.evaluate(R); print('OK   ' if res == LISTO else 'FALLA', res)
     print(pestanas()[0].inner_text('#pac-acc-panel').replace(chr(10), ' / '))
-    t = pestanas()[0].inner_text('#pac-acc-panel'); print('OK   ' if 'No encontradas: Albura, Nativa, Piazza.' in t else 'FALLA', 'avisa las obras que no estan')
+    t = pestanas()[0].inner_text('#pac-acc-panel'); print('OK   ' if 'No encontradas: Albura, Nativa, Piazza, Alcazar.' in t else 'FALLA', 'avisa las obras que no estan')
     f = sorted(os.listdir(carpeta)); print('OK   ' if f == ['Treze (2)_2026-12-04_v2.mpp', 'Treze_2026-12-04_v2.mpp'] and not bajadas else 'FALLA', 'carpeta:', f, 'ventanas de Chrome:', bajadas)
     sim['obras'] = False
     sw.evaluate(CLIC); base.wait_for_timeout(1500); espera('sin construccion: avisa y termina', 'terminada', 30)
