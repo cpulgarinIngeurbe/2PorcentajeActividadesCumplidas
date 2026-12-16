@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Control de actividades más fluido: el Gantt dibuja solo las filas visibles y las aristas del modelo se
+  calculan una vez por elemento (repintar el Gantt 2,9 s → 0,02 s; cambiar de actividad ~2 s → <0,1 s).
+
 - Corrección: al reabrir otra vez la misma acta, las tareas eliminadas ya no reaparecen (el borrador recuerda
   sobre qué acta se hizo). La programación pendiente en Firestore se reemplaza completa (antes se mezclaba y
   podían quedar tareas eliminadas o volver a unirse al acta siguiente).

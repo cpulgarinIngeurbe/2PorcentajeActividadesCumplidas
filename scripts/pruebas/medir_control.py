@@ -1,0 +1,59 @@
+"""Mide la fluidez del tablero Control de actividades con un proyecto grande
+simulado (6.600 actividades, 30.000 elementos BIM). Uso:
+python scripts/pruebas/medir_control.py"""
+import os, json, random
+base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
+base = base[:base.index('    # --- formulario')]
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,cargarScriptThree,mostrarControlActividades,ctlCargarProyecto,ctlSeleccionar,ctlPintarGantt,ctl:()=>CTL,setModelo:(slug,els)=>{modeloBIMCache={slug,promesa:Promise.resolve({elements:els})}}")
+random.seed(1)
+T, i = [], 1
+for c in range(12):
+    T.append({'id': i, 'name': 'Capitulo %d' % c, 'level': 0, 'wbs': str(c), 'summary': True, 'pct': 0, 'start': '2026-01-01', 'finish': '2028-12-31'}); i += 1
+    for s in range(25):
+        T.append({'id': i, 'name': 'Sub %d.%d' % (c, s), 'level': 1, 'wbs': '%d.%d' % (c, s), 'summary': True, 'pct': 0, 'start': '2026-01-01', 'finish': '2028-12-31'}); i += 1
+        for a in range(21):
+            m = random.randint(1, 30)
+            T.append({'id': i, 'name': 'Actividad %d.%d.%d piso %d' % (c, s, a, a), 'level': 2, 'wbs': '%d.%d.%d' % (c, s, a), 'pct': random.randint(0, 100),
+                      'start': '2026-%02d-01' % (m % 12 + 1), 'finish': '2027-%02d-15' % (m % 12 + 1), 'baseline_start': '2026-%02d-01' % (m % 12 + 1), 'baseline_finish': '2027-%02d-20' % (m % 12 + 1)}); i += 1
+HOJAS = [t['wbs'] for t in T if t['level'] == 2]
+base = base.replace("            if u.startswith('http://app.test/') :",
+    "            if 'cdn.jsdelivr.net/npm/three' in u: return route.continue_()\n"
+    "            if u.split('?')[0].endswith('/data/sin.json'): return route.fulfill(body=" + repr(json.dumps(T)) + ",content_type='application/json')\n"
+    "            if u.startswith('http://app.test/') :")
+prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
+    s2=dict(seed); s2['modelosBIM/sin']={}
+    c=pag('admin@x.co',s2); c.goto('http://app.test/'); c.wait_for_function('window.__t && __t.FP().sin'); c.wait_for_timeout(500)
+    r=c.evaluate("""async(H)=>{document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); await __t.cargarScriptThree();
+      const F=[[0,1,2],[0,2,3],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+      const els=[]; for(let k=0;k<30000;k++){const x=(k%60)*1.2,y=Math.floor(k/60)%25*1.2,z=Math.floor(k/1500)*3;
+        els.push({globalId:'g'+k,nivel:'Piso '+Math.floor(k/1500),name:'Muro '+k,wbsVinculado:k%3?H[k%H.length]:null,vertices:[[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z],[x,y,z+2.8],[x+1,y,z+2.8],[x+1,y+1,z+2.8],[x,y+1,z+2.8]],faces:F});}
+      __t.setModelo('sin',els); await __t.mostrarControlActividades();
+      let t0=performance.now(); await __t.ctlCargarProyecto('sin'); const carga=performance.now()-t0;
+      document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
+      const C=__t.ctl(); const med=f=>{const t=performance.now(); f(); return Math.round(performance.now()-t);};
+      const gantt=med(()=>__t.ctlPintarGantt());
+      const hoja=C.tasks.find(t=>t.wbs===H[5]), cap=C.tasks.find(t=>t.wbs==='3');
+      const selHoja=med(()=>__t.ctlSeleccionar(hoja.id)), selHoja2=med(()=>__t.ctlSeleccionar(C.tasks.find(t=>t.wbs===H[9]).id));
+      const selCap=med(()=>__t.ctlSeleccionar(cap.id)), sinSel=med(()=>__t.ctlSeleccionar(null));
+      const inp=document.getElementById('ctl-buscar'); const buscar=med(()=>{inp.value='piso 7'; inp.dispatchEvent(new Event('input'));});
+      const limpiar=med(()=>{inp.value=''; inp.dispatchEvent(new Event('input'));});
+      const P=window.__perf||{}; Object.keys(P).forEach(k=>P[k]=Math.round(P[k])); return {perf:P,carga:Math.round(carga),filas:document.querySelectorAll('#ctl-gantt .ctl-row').length,gantt,selHoja,selHoja2,selCap,sinSel,buscar,limpiar};}""", HOJAS)
+    print('MEDIDA', json.dumps(r))
+    ok(r['gantt']<400 and r['selHoja2']<600,'tablero fluido: Gantt '+str(r['gantt'])+' ms, seleccion '+str(r['selHoja2'])+' ms')
+    g=c.locator('#ctl-gantt'); g.evaluate("e=>e.scrollTop=e.scrollHeight"); c.wait_for_timeout(300)
+    ult=c.evaluate("(()=>{const C=__t.ctl(); return [C.vg.filas[C.vg.filas.length-1].id, !!document.querySelector('.ctl-row[data-ctl-id=\"'+C.vg.filas[C.vg.filas.length-1].id+'\"]')];})()")
+    ok(ult[1],'al bajar hasta el final se dibujan las ultimas filas')
+    fila=c.locator('#ctl-filas .ctl-row').nth(5); fid=fila.get_attribute('data-ctl-id'); fila.locator('.ctl-c-f').first.click(); c.wait_for_timeout(300)
+    ok(str(c.evaluate("__t.ctl().sel"))==fid and c.locator('.ctl-row.sel').count()==1,'clic en una fila la selecciona')
+    g.evaluate("e=>e.scrollTop=0"); c.wait_for_timeout(300); n0=c.evaluate("__t.ctl().vg.filas.length")
+    c.locator('[data-ctl-tg]').first.click(); c.wait_for_timeout(300); n1=c.evaluate("__t.ctl().vg.filas.length")
+    ok(n1<n0,'contraer un capitulo oculta sus filas ('+str(n0)+' -> '+str(n1)+')')
+    c.fill('#ctl-buscar','Actividad 7.3.4 '); c.wait_for_timeout(500)
+    ok(c.evaluate("__t.ctl().vg.filas.length")==1,'buscar filtra al dejar de escribir')
+    c.fill('#ctl-buscar',''); c.wait_for_timeout(500)
+    lejos=c.evaluate("(()=>{const C=__t.ctl(); const t=C.tasks[C.tasks.length-3]; __t.ctlSeleccionar(t.id,true); return !!document.querySelector('.ctl-row.sel[data-ctl-id=\"'+t.id+'\"]');})()")
+    ok(lejos,'seleccionar desde el modelo lleva a la fila aunque no estuviera dibujada')
+    ok(not errs,'sin errores: '+str(errs))
+    b.close()
+'''
+exec(compile(base + prueba, 'medir_control', 'exec'))

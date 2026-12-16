@@ -2626,7 +2626,9 @@
     document.getElementById('ctl-salir').addEventListener('click', () => authFb.signOut());
     document.getElementById('ctl-ir-app').addEventListener('click', () => irAVista(null));
     document.getElementById('ctl-ir-pac').addEventListener('click', () => irAVista('dashboard'));
-    document.getElementById('ctl-buscar').addEventListener('input', ev => { CTL.q = ev.target.value; ctlPintarGantt(); });
+    // Buscar: se repinta al dejar de escribir (no en cada letra)
+    let ctlBuscarTimer = null;
+    document.getElementById('ctl-buscar').addEventListener('input', ev => { CTL.q = ev.target.value; clearTimeout(ctlBuscarTimer); ctlBuscarTimer = setTimeout(ctlPintarGantt, 180); });
     document.getElementById('ctl-solo-bim').addEventListener('change', ev => { CTL.soloBIM = ev.target.checked; ctlPintarGantt(); });
     document.getElementById('ctl-solo-fotos').addEventListener('change', ev => { CTL.soloFotos = ev.target.checked; ctlPintarGantt(); });
     document.getElementById('ctl-contratista').addEventListener('change', ev => {
@@ -2863,10 +2865,11 @@
     const dCorte = parseDate(CTL.fechaCorte);
     const xCorte = dCorte && !isNaN(dCorte) ? x(+dCorte) : null;
 
-    // Registros fotograficos por fila (los resumenes suman los de sus actividades)
+    // Registros fotograficos por fila (los resumenes suman los de sus
+    // actividades): se calculan solo para las filas que se dibujan
     const nFotos = {};
-    filas.forEach(t => { const n = ctlFotosDe(t).length; if (n) nFotos[t.id] = n; });
-    const html = filas.map(t => {
+    const filaHtml = t => {
+      if (!(t.id in nFotos)) nFotos[t.id] = ctlFotosDe(t).length;
       const resumen = !!t.summary || CTL.conHijos.has(t.id);
       const pct = Math.max(0, Math.min(100, parseFloat(t.pct) || 0));
       const bim = CTL.wbsBIM.has(t.wbs);
@@ -2901,7 +2904,7 @@
           '<span class="ctl-c-f">' + ctlFecha(t.start) + '</span><span class="ctl-c-f">' + ctlFecha(t.finish) + '</span>' +
         '</div>' +
         '<div class="ctl-tl" style="width:' + W + 'px;">' + barras + '</div></div>';
-    }).join('');
+    };
 
     const izq = cont.scrollLeft, arriba = cont.scrollTop;
     cont.innerHTML = '<div class="ctl-gantt-in" style="width:' + (CTL_COLS + W) + 'px;">' +
@@ -2913,11 +2916,14 @@
       '</div>' +
       lineas + '<div class="ctl-hoy" style="left:' + (CTL_COLS + xHoy) + 'px;"></div>' +
       (xCorte !== null ? '<div class="ctl-corte" style="left:' + (CTL_COLS + xCorte) + 'px;"></div>' : '') +
-      html +
+      '<div class="ctl-filas" id="ctl-filas" style="height:' + (filas.length * CTL_FILA_H) + 'px;"></div>' +
     '</div>';
+    CTL.vg = { filas, filaHtml, a: -1, b: -1 };
+    CTL.porId = new Map(ts.map(t => [String(t.id), t]));
     if (CTL.simFecha) ctlLineaSim(CTL.simFecha);
     if (irAHoy) { cont.scrollLeft = Math.max(0, xHoy - Math.max(120, (cont.clientWidth - CTL_COLS) * 0.6)); cont.scrollTop = 0; }
     else { cont.scrollLeft = izq; cont.scrollTop = arriba; }
+    ctlPintarFilasVisibles(true);
     // Arrastrar el borde de la tabla cambia su ancho; doble clic vuelve al automatico
     const res = document.getElementById('ctl-col-res');
     res.addEventListener('dblclick', ev => { ev.stopPropagation(); try { localStorage.removeItem('pac_ctl_cols'); } catch (e) {} ctlPintarGantt(); });
@@ -2933,21 +2939,48 @@
       };
       res.addEventListener('pointermove', mover); res.addEventListener('pointerup', soltar);
     });
-    cont.querySelectorAll('[data-ctl-tg]').forEach(b => b.addEventListener('click', ev => {
-      ev.stopPropagation();
-      const id = ts.find(z => String(z.id) === b.getAttribute('data-ctl-tg')).id;
-      if (CTL.colapsados.has(id)) CTL.colapsados.delete(id); else CTL.colapsados.add(id);
-      ctlPintarGantt();
-    }));
-    cont.querySelectorAll('[data-ctl-fotos]').forEach(b => b.addEventListener('click', ev => {
-      ev.stopPropagation();
-      const t = ts.find(z => String(z.id) === b.getAttribute('data-ctl-fotos'));
-      if (t) ctlHistoricoFotos(t);
-    }));
-    cont.querySelectorAll('.ctl-row[data-ctl-id]').forEach(r => r.addEventListener('click', () => {
-      const t = ts.find(z => String(z.id) === r.getAttribute('data-ctl-id'));
-      if (t) ctlSeleccionar(t.id === CTL.sel ? null : t.id);
-    }));
+    // Un solo manejador para todas las filas (se dibujan y se reemplazan al desplazarse)
+    if (!cont.__ctlEventos) {
+      cont.__ctlEventos = true;
+      cont.addEventListener('click', ev => {
+        const tg = ev.target.closest('[data-ctl-tg]'), fo = ev.target.closest('[data-ctl-fotos]'), fila = ev.target.closest('.ctl-row[data-ctl-id]');
+        if (tg) {
+          ev.stopPropagation();
+          const t = CTL.porId.get(tg.getAttribute('data-ctl-tg')); if (!t) return;
+          if (CTL.colapsados.has(t.id)) CTL.colapsados.delete(t.id); else CTL.colapsados.add(t.id);
+          ctlPintarGantt();
+        } else if (fo) {
+          ev.stopPropagation();
+          const t = CTL.porId.get(fo.getAttribute('data-ctl-fotos'));
+          if (t) ctlHistoricoFotos(t);
+        } else if (fila) {
+          const t = CTL.porId.get(fila.getAttribute('data-ctl-id'));
+          if (t) ctlSeleccionar(t.id === CTL.sel ? null : t.id);
+        }
+      });
+      let agendado = false;
+      const alMover = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; ctlPintarFilasVisibles(false); }); };
+      cont.addEventListener('scroll', alMover, { passive: true });
+      window.addEventListener('resize', alMover);
+    }
+  }
+
+  // Gantt virtual: con miles de actividades solo se dibujan las filas
+  // visibles (mas un margen); el resto es espacio vacio con su altura.
+  const CTL_FILA_H = 34;
+  function ctlPintarFilasVisibles(forzar){
+    const cont = document.getElementById('ctl-gantt'), box = document.getElementById('ctl-filas'), vg = CTL.vg;
+    if (!cont || !box || !vg) return;
+    const n = vg.filas.length, H = CTL_FILA_H;
+    // En px de la pagina (el body tiene zoom): se pasa a px de estilo
+    const rb = box.getBoundingClientRect(), rc = cont.getBoundingClientRect();
+    const esc = (box.offsetHeight ? rb.height / box.offsetHeight : 1) || 1;
+    const arriba = Math.max(0, (rc.top - rb.top) / esc), alto = rc.height / esc;
+    const va = Math.max(0, Math.floor(arriba / H)), vb = Math.min(n, Math.ceil((arriba + alto) / H) + 1);
+    if (!forzar && va >= vg.a && vb <= vg.b) return;
+    const a = Math.max(0, va - 60), b = Math.min(n, vb + 60);
+    vg.a = a; vg.b = b;
+    box.innerHTML = '<div style="height:' + (a * H) + 'px;"></div>' + vg.filas.slice(a, b).map(vg.filaHtml).join('') + '<div style="height:' + ((n - b) * H) + 'px;"></div>';
   }
 
   function ctlIrAHoy(){
@@ -2961,11 +2994,16 @@
     const cont = document.getElementById('ctl-gantt');
     cont.querySelectorAll('.ctl-row.sel').forEach(r => r.classList.remove('sel'));
     if (id !== null) {
-      const r = cont.querySelector('.ctl-row[data-ctl-id="' + id + '"]');
-      if (r) {
-        r.classList.add('sel');
-        if (desplazar) r.scrollIntoView({ block: 'center' });
+      let r = cont.querySelector('.ctl-row[data-ctl-id="' + id + '"]');
+      // Fila fuera de lo dibujado: se lleva a la vista y se dibuja
+      const i = desplazar && CTL.vg ? CTL.vg.filas.findIndex(t => t.id === id) : -1;
+      if (i >= 0 && (!r || desplazar)) {
+        const box = document.getElementById('ctl-filas');
+        cont.scrollTop = Math.max(0, box.offsetTop + i * CTL_FILA_H - cont.clientHeight / 2);
+        ctlPintarFilasVisibles(true);
+        r = cont.querySelector('.ctl-row[data-ctl-id="' + id + '"]');
       }
+      if (r) r.classList.add('sel');
     }
     ctlPintarVisor();
   }
@@ -5179,6 +5217,30 @@
 
   // Geometria liviana del resto del modelo (solo posiciones, sin colores ni
   // mapa de caras): es contexto visual, no se selecciona.
+  // Aristas (vista esqueleto) de una lista de elementos. Se calculan una vez
+  // por elemento y se guardan: al cambiar de actividad solo se juntan (antes
+  // se recalculaban las de todo el modelo, ~1 s en un proyecto grande).
+  const aristasPorElementoBIM = new WeakMap();
+  function aristasDeElementosBIM(elementos){
+    let n = 0;
+    const partes = elementos.map(el => {
+      let a = aristasPorElementoBIM.get(el);
+      if (!a) {
+        const g = construirMallaContextoBIM([el]), eg = new THREE.EdgesGeometry(g, 20);
+        a = eg.attributes.position.array;
+        g.dispose(); eg.dispose();
+        aristasPorElementoBIM.set(el, a);
+      }
+      n += a.length;
+      return a;
+    });
+    const pos = new Float32Array(n);
+    let k = 0;
+    partes.forEach(a => { pos.set(a, k); k += a.length; });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    return geo;
+  }
   function construirMallaContextoBIM(elementos){
     let nV = 0;
     elementos.forEach(el => { nV += (el.faces || []).length * 3; });
@@ -5485,7 +5547,7 @@
       scene.add(mallaCtx);
       // Vista esqueleto: aristas de lo que no esta en la seleccion
       if (estado.contextoEsqueleto) {
-        BIM.geoAristas = new THREE.EdgesGeometry(BIM.geoContexto, 20);
+        BIM.geoAristas = aristasDeElementosBIM(estado.contexto);
         const aristas = new THREE.LineSegments(BIM.geoAristas, new THREE.LineBasicMaterial({ color: 0xc3c8d1, transparent: true, opacity: 0.32, depthWrite: false }));
         aristas.renderOrder = 2;
         scene.add(aristas);
