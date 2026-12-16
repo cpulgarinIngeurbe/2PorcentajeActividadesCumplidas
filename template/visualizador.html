@@ -3296,7 +3296,7 @@
     return V;
   }
   function ctlPintarMenuColor(V, menu){
-    const modo = ctlPref('color', 'estado'), tema = ctlPref('tema', 'oscuro'), marcadas = ctlPref('aristas', '0') === '1';
+    const modo = ctlPref('color', 'estado'), tema = ctlPref('tema', 'claro'), marcadas = ctlPref('aristas', '0') === '1';
     const op = (attr, v, act, txt, nota, bloqueo) => '<button type="button" ' + attr + '="' + v + '"' + (act ? ' class="activo"' : '') +
       (bloqueo ? ' disabled title="' + escapeHtml(bloqueo) + '"' : '') + '><span class="cm-chk">✓</span><span>' + txt + '</span>' + (nota ? '<small>' + nota + '</small>' : '') + '</button>';
     menu.innerHTML = '<div class="color-menu-tit">Colorear por</div>' +
@@ -3374,7 +3374,7 @@
     if (cfg.encuadrar) ctlEncuadrar(V);
   }
   function ctlAplicarVista(V){
-    const nombre = ctlPref('tema', 'oscuro'), T = CTL_TEMAS[nombre] || CTL_TEMAS.oscuro;
+    const nombre = ctlPref('tema', 'claro'), T = CTL_TEMAS[nombre] || CTL_TEMAS.claro;
     const esq = ctlEsqueletoVisible(), marcadas = ctlPref('aristas', '0') === '1';
     if ((esq || marcadas) && !V.arCtx && V.cfg) { ctlActualizarVisor(V, Object.assign({}, V.cfg, { encuadrar: false })); return; }
     BIM.renderer.setClearColor(T.fondo);
@@ -3417,7 +3417,7 @@
     const wrap = document.getElementById('ctl-visor');
     const hdr = document.getElementById('ctl-visor-hdr');
     if (!wrap || CTL.modelo === null) return;
-    wrap.classList.toggle('claro', ctlPref('tema', 'oscuro') === 'claro');
+    wrap.classList.toggle('claro', ctlPref('tema', 'claro') === 'claro');
     if (!CTL.modelo.length) {
       try { disposeBIM(); } catch (e) {}
       hdr.innerHTML = '<strong>Modelo BIM</strong>';
