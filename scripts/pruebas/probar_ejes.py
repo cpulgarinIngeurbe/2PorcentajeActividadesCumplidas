@@ -33,6 +33,13 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
       b.click(); r.todos=M(); r.activo=b.classList.contains('active'); r.marcas=document.querySelectorAll('.bim-ejes span').length; return r;}""")
     c.wait_for_timeout(800)
     ok(v['visible'] and v['nombres'] and v['antes']==0 and v['uno']==2 and v['activo'] and v['todos']==v['marcas']==2*r['n'],'ejes tenues con nombre; clic en un nombre marca ese eje; el boton marca todos '+str(v))
+    l=c.evaluate("""(()=>{const B=__t.bim(), cv=B.renderer.domElement, r=cv.getBoundingClientRect(), p=B.geoEjes.attributes.position.array;
+      const a=new THREE.Vector3(p[0],p[1],p[2]).project(B.camera), b=new THREE.Vector3(p[3],p[4],p[5]).project(B.camera);
+      const x=r.left+((a.x+b.x)/4+0.5)*r.width, y=r.top+(0.5-(a.y+b.y)/4)*r.height; return [x,y];})()""")
+    antes=c.evaluate("document.querySelectorAll('.bim-ejes span.marcado').length")
+    c.mouse.click(l[0],l[1]); c.wait_for_timeout(200)
+    despues=c.evaluate("document.querySelectorAll('.bim-ejes span.marcado').length")
+    ok(despues!=antes,'clic sobre la linea de un eje lo marca/atenua ('+str(antes)+' -> '+str(despues)+')')
     if FOTO:
         c.evaluate("document.querySelector('#ctl-visor .ctl-btn-ejes').click(); document.querySelector('.bim-ejes span[data-eje=\"3\"]').click()"); c.wait_for_timeout(500); c.screenshot(path=FOTO)
     x=c.evaluate("(()=>{const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjesM); const m=L.material.opacity; B.ejesApagados=true; B.ejes.aplicar(); const r=[m, L.visible, document.querySelector('.bim-ejes').style.display]; B.ejesApagados=false; B.ejes.aplicar(); return r;})()")
