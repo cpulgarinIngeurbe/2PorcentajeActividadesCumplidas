@@ -1452,7 +1452,7 @@
   .ctl-tabs{display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid #e2e2e2; background:#fafbf6;}
   .ctl-tabs button{border:none; background:none; padding:7px 14px; font-size:12.5px; color:#6a6a6a; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit;}
   .ctl-tabs button.activo{color:#1c1d18; font-weight:700; border-bottom-color:#a8c96a;}
-  .ctl-leyenda{position:absolute; right:12px; bottom:12px; z-index:3; background:rgba(255,255,255,.97); color:#6b6b7a; border:1px solid #CDCED1; border-radius:8px;
+  .ctl-leyenda{position:absolute; left:12px; bottom:12px; z-index:3; background:rgba(255,255,255,.97); color:#6b6b7a; border:1px solid #CDCED1; border-radius:8px;
     box-shadow:0 1px 4px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.04); padding:10px 12px; font-size:11px; display:flex; flex-direction:column; gap:3px;
     max-width:min(300px, 60%); max-height:calc(100% - 160px); overflow:hidden; pointer-events:none;}
   .ctl-leyenda b{font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#6b6b7a; margin-bottom:5px;}
@@ -1518,6 +1518,48 @@
   .ctl-aviso{position:absolute; left:50%; transform:translateX(-50%); top:50px; z-index:3; text-align:center; background:rgba(28,29,24,.85); color:#fff; font-size:11.5px; padding:6px 10px; border-radius:4px; max-width:60%;}
   .ctl-vacio{padding:16px; color:#6a6a6a; font-size:12.5px;}
   @media (max-width:1000px){ .ctl-split{grid-template-columns:1fr; height:auto;} .ctl-panel{height:72vh;} }
+
+  /* Control de actividades a pagina completa, con la estetica de la Bitacora BIM */
+  html.vista-control body{zoom:1; padding:0; background:#fff; min-height:0;}
+  html.vista-control #ctl-root.active{display:flex; flex-direction:column; height:100vh; padding:0; color:#2d2d35; background:#fff;}
+  #ctl-root .ctl-hdr{flex:none; height:52px; flex-wrap:nowrap; gap:16px; padding:0 20px; background:#fff; color:#2d2d35; border-radius:0; border-bottom:1px solid #E4E3E5;
+    box-shadow:0 1px 4px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.04); position:relative; z-index:10;}
+  #ctl-root .ctl-hdr img{height:32px; object-fit:contain;}
+  .ctl-hdr-div{width:1px; height:28px; background:#CDCED1; flex:none;}
+  .mod-tabs{display:flex; gap:6px; margin-left:4px;}
+  .mod-tab{padding:5px 16px; font-size:12px; font-weight:600; font-family:inherit; border:1px solid #CDCED1; border-radius:5px; background:#fff; color:#6b6b7a; cursor:pointer; white-space:nowrap; transition:border-color .15s, background .15s;}
+  .mod-tab:hover{border-color:#a8c96a; color:#2d2d35;}
+  .mod-tab.activo{background:#BEDD81; border-color:#a8c96a; color:#2d2d35; cursor:default;}
+  #ctl-root .project-name{margin-left:auto; font-size:12px; color:#6b6b7a; text-align:right; line-height:1.4; white-space:nowrap;}
+  #ctl-root .project-name strong{display:block; font-size:13px; color:#2d2d35;}
+  #ctl-root .ctl-bar{flex:none; margin:0; border:none; border-bottom:1px solid #E4E3E5; border-radius:0;}
+  #ctl-root .ctl-contr{flex:none; margin:0; padding:6px 12px; background:#fff; border-bottom:1px solid #E4E3E5; color:#8a8a96; font-size:11px;}
+  #ctl-root .ctl-contr button{border-color:#E4E3E5; background:#f5f5f6; border-radius:20px; color:#4a4a55; font-size:11px;}
+  #ctl-root .ctl-contr button:hover{background:#BEDD81; border-color:#a8c96a; color:#2d2d35;}
+  #ctl-root .ctl-contr button.activo{background:#BEDD81; border-color:#a8c96a; box-shadow:none; color:#2d2d35; font-weight:600;}
+  #ctl-root .ctl-split{flex:1; height:auto; min-height:0; gap:0; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);}
+  #ctl-root .ctl-panel{border:none; border-radius:0; box-shadow:none; background:#fff;}
+  #ctl-root .ctl-panel + .ctl-panel{border-left:1px solid #E4E3E5;}
+  #ctl-root .ctl-panel-hdr{background:#fff; border-bottom:1px solid #E4E3E5; font-size:12.5px; color:#2d2d35; min-height:40px;}
+  #ctl-root .ctl-ley{color:#6b6b7a; font-size:11px;}
+  #ctl-root .ctl-tabs{padding:0; gap:0; background:#fff; border-bottom:1px solid #E4E3E5;}
+  #ctl-root .ctl-tabs button{flex:1; padding:10px 4px; font-size:11.5px; font-weight:600; color:#BCBABF; border-bottom:2px solid transparent; transition:all .15s;}
+  #ctl-root .ctl-tabs button:hover{color:#6b6b7a; background:#f5f5f6;}
+  #ctl-root .ctl-tabs button.activo{color:#2d2d35; border-bottom-color:#a8c96a;}
+  #ctl-root .ctl-lnk{color:#6b6b7a; font-size:12px; font-weight:600;}
+  #ctl-root .ctl-lnk:hover{color:#2d2d35; text-decoration:none;}
+  #ctl-root .ctl-sep{background:#CDCED1;}
+  #ctl-root .ctl-tools select, #ctl-root .ctl-asig select{border:1px solid #CDCED1; border-radius:5px; padding:5px 8px; font-size:12px; color:#2d2d35; background:#fff;}
+  #ctl-root .ctl-tools select:focus, #ctl-root .ctl-asig select:focus{outline:none; border-color:#a8c96a;}
+  #ctl-root .ctl-search{border:1px solid #CDCED1; border-radius:5px; background:#f5f5f6;}
+  #ctl-root .ctl-search:focus-within{border-color:#a8c96a; background:#fff;}
+  #ctl-root .ctl-row:hover, #ctl-root .ctl-row:hover .ctl-cols{background:#f5f5f6;}
+  #ctl-root .ctl-row.sel, #ctl-root .ctl-row.sel .ctl-cols{background:#eef6e0;}
+  #ctl-root .ctl-row.sel .ctl-b-t{box-shadow:0 0 0 2px #fff, 0 0 0 3px #a8c96a;}
+  #ctl-root .ctl-head, #ctl-root .ctl-head .ctl-cols, #ctl-root .ctl-head .ctl-tl{color:#6b6b7a;}
+  #ctl-root .ctl-col-res:hover, #ctl-root .ctl-col-res.activo{background:linear-gradient(90deg, transparent 3px, #a8c96a 3px, #a8c96a 5px, transparent 5px);}
+  #ctl-root .ctl-vacio{color:#BCBABF; text-align:center; padding:28px 16px;}
+  @media (max-width:1000px){ html.vista-control #ctl-root.active{height:auto;} #ctl-root .ctl-split{flex:none;} #ctl-root .ctl-panel + .ctl-panel{border-left:none; border-top:1px solid #E4E3E5;} #ctl-root .ctl-hdr{height:auto; flex-wrap:wrap; padding:8px 12px;} }
 
   /* --- Vista sencilla (pestañas en pildora con indicador deslizante) --- */
   :root{
@@ -2627,10 +2669,12 @@
     document.getElementById('mpp-root').style.display = 'none';
     const root = document.getElementById('ctl-root');
     root.classList.add('active');
+    document.documentElement.classList.add('vista-control'); // pagina completa, estilo Bitacora BIM
     root.innerHTML =
-      '<div class="dash-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe">' +
-        '<div><h1>Control de actividades</h1><p>Programación y modelo BIM por actividad · ' + escapeHtml(SESION.nombre) + '</p></div>' +
-        '<div class="dash-acciones"><button type="button" id="ctl-ir-pac">📊 Tablero PAC</button><button type="button" id="ctl-ir-app">Ir a la programación</button><button type="button" id="ctl-salir">Salir</button></div>' +
+      '<div class="dash-hdr ctl-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe"><span class="ctl-hdr-div"></span>' +
+        '<div class="mod-tabs"><button type="button" class="mod-tab activo">Control de actividades</button><button type="button" class="mod-tab" id="ctl-ir-pac">📊 Tablero PAC</button><button type="button" class="mod-tab" id="ctl-ir-app">Ir a la programación</button></div>' +
+        '<div class="project-name"><strong>Programación y modelo BIM</strong>' + escapeHtml(SESION.nombre) + '</div>' +
+        '<button type="button" class="mod-tab" id="ctl-salir">Salir</button>' +
       '</div>' +
       '<div class="ctl-bar">' +
         '<span class="ctl-lbl">Proyecto</span><select id="ctl-proyecto"><option value="">Cargando proyectos…</option></select>' +

@@ -6,6 +6,10 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Control de actividades a página completa con la estética de la Bitácora BIM: encabezado blanco con pestañas
+  (Control de actividades / Tablero PAC / Ir a la programación), barra de filtros a todo el ancho, paneles sin
+  tarjetas separados por líneas, pestañas Control/Simulación subrayadas en verde y fila elegida en verde claro.
+
 - Control de actividades: los filtros (estado, contratista, actividad) ya no rearman el visor: se arma una vez
   por modelo y cada filtro solo cambia qué se dibuja y su color (de segundos a ~30 ms). El filtro de estado
   arranca en "Programados" (ámbar). Estética de la Bitácora BIM: barra de filtros con rótulos, chips y botones

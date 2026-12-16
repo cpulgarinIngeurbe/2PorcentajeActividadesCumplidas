@@ -44,6 +44,7 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     g=c.locator('#ctl-gantt'); g.evaluate("e=>e.scrollTop=e.scrollHeight"); c.wait_for_timeout(300)
     ult=c.evaluate("(()=>{const C=__t.ctl(); return [C.vg.filas[C.vg.filas.length-1].id, !!document.querySelector('.ctl-row[data-ctl-id=\"'+C.vg.filas[C.vg.filas.length-1].id+'\"]')];})()")
     ok(ult[1],'al bajar hasta el final se dibujan las ultimas filas')
+    g.evaluate("e=>e.scrollTop=0"); c.wait_for_timeout(300)
     fila=c.locator('#ctl-filas .ctl-row').nth(5); fid=fila.get_attribute('data-ctl-id'); fila.locator('.ctl-c-f').first.click(); c.wait_for_timeout(300)
     ok(str(c.evaluate("__t.ctl().sel"))==fid and c.locator('.ctl-row.sel').count()==1,'clic en una fila la selecciona')
     g.evaluate("e=>e.scrollTop=0"); c.wait_for_timeout(300); n0=c.evaluate("__t.ctl().vg.filas.length")
