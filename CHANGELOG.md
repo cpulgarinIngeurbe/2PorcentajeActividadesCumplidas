@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Visores BIM de programar y de Control de actividades: solo se dibujan los elementos vinculados a alguna
+  actividad (más rápido). Para vincular (Detalle de actividad / Programación visual) se sigue viendo todo.
+
 - Visor BIM (programar y Control de actividades): botón "🦴 Ocultar esqueleto" / "Encender esqueleto" para ver
   solo los elementos de la actividad; se recuerda en el navegador.
 

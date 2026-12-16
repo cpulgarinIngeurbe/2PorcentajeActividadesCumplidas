@@ -3152,18 +3152,20 @@
       // a pintarlo completo en azul y parecia que el filtro no funcionaba)
       estado = propios.length
         ? { elementos: propios, elementosVisibles: propios, filtros: {}, colorPor: el => CTL_COLOR[colorDe(el)],
-            contexto: CTL.modelo.filter(e => !idsPropios.has(e.globalId)), contextoEsqueleto: true }
-        : { elementos: [], elementosVisibles: [], filtros: {}, colorPor: el => CTL_COLOR[colorDe(el)], contexto: CTL.modelo, contextoEsqueleto: true, encuadrarContexto: true };
+            contexto: ctlModeloVinc().filter(e => !idsPropios.has(e.globalId)), contextoEsqueleto: true }
+        : { elementos: [], elementosVisibles: [], filtros: {}, colorPor: el => CTL_COLOR[colorDe(el)], contexto: ctlModeloVinc(), contextoEsqueleto: true, encuadrarContexto: true };
       if (!propios.length && CTL.filtroEstado === 'amarillo') aviso += CTL.ultimaActa ? ' La programación más reciente (' + (CTL.ultimaActa.actaDate || '') + ') no tiene elementos del modelo en este alcance.' : ' Todavía no hay programación guardada.';
       estado.etiquetaHover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '') +
         (idsPropios.has(el.globalId) ? '<br><span style="opacity:.8;">' + (CTL.noEjec.has(el.globalId) ? 'No ejecutado (' + escapeHtml(CTL.noEjec.get(el.globalId)) + ')' : escapeHtml(estadoDe(el.globalId))) + '</span>' : '');
     } else {
-      hdr.innerHTML = '<strong>Modelo completo</strong>' +
+      hdr.innerHTML = '<strong>Modelo · elementos vinculados</strong>' +
         '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento azul para ir a su actividad</span>';
       if (t) aviso = 'La selección no tiene elementos del modelo vinculados.';
-      estado = { wbsTarea: null, elementos: CTL.modelo, elementosVisibles: CTL.modelo, filtros: {} };
+      // Solo los elementos vinculados a alguna actividad (mas liviano)
+      estado = { wbsTarea: null, elementos: ctlModeloVinc(), elementosVisibles: ctlModeloVinc(), filtros: {} };
+      if (!ctlModeloVinc().length) aviso = 'Ningún elemento del modelo está vinculado a una actividad todavía.';
       // Con contratistas asignados, cada elemento toma el color del
       // contratista de su actividad
       const nPorContr = new Map();
@@ -3172,10 +3174,10 @@
         const rgb = new Map(Array.from(CTL.coloresContr.entries()).map(([c, h]) => [c, ctlRgb(h)]));
         estado.colorPor = el => (el.wbsVinculado && rgb.get(ctlContrDe(el.wbsVinculado))) || (el.wbsVinculado ? COLORES_BIM.otraTarea : COLORES_BIM.base);
         leyenda = ctlLeyenda(Array.from(nPorContr.entries()).sort((a, b) => b[1] - a[1])
-          .map(([c, n]) => [CTL.coloresContr.get(c) || '#5a7fc0', ctlNombreCorto(c) + ' · ' + n.toLocaleString('es-CO')]).concat([['#c7c7cc', 'Sin vincular']]));
-        hdr.innerHTML = '<strong>Modelo completo · por contratista</strong>' +
+          .map(([c, n]) => [CTL.coloresContr.get(c) || '#5a7fc0', ctlNombreCorto(c) + ' · ' + n.toLocaleString('es-CO')]));
+        hdr.innerHTML = '<strong>Modelo · elementos vinculados, por contratista</strong>' +
           '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento para ir a su actividad</span>';
-      } else leyenda = ctlLeyenda([['#5a7fc0', 'Vinculado a una actividad'], ['#c7c7cc', 'Sin vincular']]);
+      } else leyenda = ctlLeyenda([['#5a7fc0', 'Vinculado a una actividad']]);
       estado.etiquetaHover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '');
@@ -3232,6 +3234,13 @@
     hojas.slice(0, 40).forEach(h => ctlMarcadorFotos(wrap, h, CTL.modelo.filter(e => e.wbsVinculado === h.wbs)));
   }
 
+  // Elementos del modelo vinculados a alguna actividad: lo unico que se
+  // dibuja en el tablero (se recalcula cuando cambian los vinculos)
+  function ctlModeloVinc(){
+    if (!CTL.modelo) return [];
+    if (!CTL.vinc || CTL.vinc.de !== CTL.modelo || CTL.vinc.wbs !== CTL.wbsBIM) CTL.vinc = { de: CTL.modelo, wbs: CTL.wbsBIM, arr: CTL.modelo.filter(e => e.wbsVinculado) };
+    return CTL.vinc.arr;
+  }
   // Puede asignar contratista: quien escribe en el proyecto (regla de
   // cantidadesPac: no contratista y admin o proyecto de sus entornos)
   function ctlPuedeAsignar(){
@@ -3372,7 +3381,7 @@
     };
     montarVisorBIM(wrap, wrap.querySelector('canvas'), {
       elementos: elems, elementosVisibles: elems, filtros: {}, colorPor: colorDe,
-      contexto: CTL.modelo.filter(e => !ids.has(e.globalId)), contextoEsqueleto: true,
+      contexto: ctlModeloVinc().filter(e => !ids.has(e.globalId)), contextoEsqueleto: true,
       etiquetaHover: el => { const z = tareaPorWbs.get(el.wbsVinculado); return '<strong>' + escapeHtml(z ? z.name : '') + '</strong>' +
         (ctlContrDe(el.wbsVinculado) ? '<br>👷 ' + escapeHtml(ctlContrDe(el.wbsVinculado)) : '') +
         (z ? '<br>LB: ' + escapeHtml(ctlFecha(z.baseline_start) + ' – ' + ctlFecha(z.baseline_finish)) + '<br>Proy.: ' + escapeHtml(ctlFecha(z.start) + ' – ' + ctlFecha(z.finish)) : ''); },
@@ -8268,7 +8277,8 @@
       montarVisorBIM(overlay.querySelector('#qt-bim-canvas-wrap'), overlay.querySelector('#qt-bim-canvas'), {
         elementos: elementos, elementosVisibles: elementos, estados: estados,
         // Todo el IFC como esqueleto translucido alrededor de la actividad
-        contexto: todos.filter(el => !idsElegibles.has(el.globalId)),
+        // (solo lo vinculado a alguna actividad: lo demas no aporta y pesa)
+        contexto: todos.filter(el => el.wbsVinculado && !idsElegibles.has(el.globalId)),
         etiquetaHover: el => '<strong>' + escapeHtml(el.nivel || 'Sin nivel') + '</strong>' +
           (el.name ? '<br>' + escapeHtml(el.name) : '') +
           '<br><span style="opacity:.8;">' + escapeHtml(estados.get(el.globalId) || 'Pendiente') + '</span>',

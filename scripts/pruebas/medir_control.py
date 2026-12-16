@@ -4,7 +4,7 @@ python scripts/pruebas/medir_control.py"""
 import os, json, random
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
 base = base[:base.index('    # --- formulario')]
-base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,cargarScriptThree,mostrarControlActividades,ctlCargarProyecto,ctlSeleccionar,ctlPintarGantt,ctl:()=>CTL,setModelo:(slug,els)=>{modeloBIMCache={slug,promesa:Promise.resolve({elements:els})}}")
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,cargarScriptThree,mostrarControlActividades,ctlCargarProyecto,ctlSeleccionar,ctlPintarGantt,ctl:()=>CTL,bim:()=>BIM,setModelo:(slug,els)=>{modeloBIMCache={slug,promesa:Promise.resolve({elements:els})}}")
 random.seed(1)
 T, i = [], 1
 for c in range(12):
@@ -58,6 +58,9 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id);})()".replace('HOJA',repr(HOJAS[9]))); b2=c.inner_text('#ctl-visor .bim-btn-esqueleto')
     c.click('#ctl-visor .bim-btn-esqueleto'); b3=c.inner_text('#ctl-visor .bim-btn-esqueleto')
     ok('Ocultar' in b0 and 'Encender' in b1 and 'Encender' in b2 and 'Ocultar' in b3,'esqueleto: ocultar/encender y se recuerda al cambiar de actividad ('+b0+' > '+b1+' > '+b2+' > '+b3+')')
+    v=c.evaluate("(()=>{__t.ctlSeleccionar(null); const B=__t.bim(), C=__t.ctl(); return [B.elementos.length, C.modelo.filter(e=>e.wbsVinculado).length, C.modelo.length];})()")
+    v2=c.evaluate("(()=>{const C=__t.ctl(); __t.ctlSeleccionar(C.tasks.find(t=>t.wbs===HOJA).id); const B=__t.bim(); return [B.elementos.length+(B.geoContexto?B.geoContexto.attributes.position.count/36:0)];})()".replace('HOJA',repr(HOJAS[5])))
+    ok(v[0]==v[1] and v[1]<v[2] and v2[0]==v[1],'el visor solo dibuja los elementos vinculados ('+str(v[0])+' de '+str(v[2])+'; con actividad '+str(v2[0])+')')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
