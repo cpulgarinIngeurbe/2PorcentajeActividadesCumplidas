@@ -6,6 +6,12 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Visores BIM: botón de ejes (rejilla de Revit, IfcGrid): líneas rojas punteadas con el nombre de cada eje en
+  sus extremos, visibles a través del modelo (para pilotes y cimentación). Se leen al subir el IFC (una rejilla
+  por eje, la del nivel más bajo); los modelos ya subidos los tienen al volver a subir el IFC.
+- "Color por > Materialidad" funciona con los modelos ya subidos si sus elementos traen un parámetro de
+  material (color por nombre); con el IFC subido de nuevo usa el color del material del IFC.
+
 - Control de actividades a página completa con la estética de la Bitácora BIM: encabezado blanco con pestañas
   (Control de actividades / Tablero PAC / Ir a la programación), barra de filtros a todo el ancho, paneles sin
   tarjetas separados por líneas, pestañas Control/Simulación subrayadas en verde y fila elegida en verde claro.

@@ -1481,6 +1481,9 @@
     box-shadow:0 2px 8px rgba(0,0,0,.10), 0 4px 20px rgba(0,0,0,.06); border:1px solid #CDCED1; white-space:nowrap; pointer-events:none; max-width:calc(100% - 270px); overflow:hidden; text-overflow:ellipsis;}
   .ctl-pill[hidden], .ctl-aviso[hidden]{display:none;}
   .ctl-visor .bim-props{left:58px !important;}
+  .bim-ejes{position:absolute; inset:0; pointer-events:none; z-index:2; overflow:hidden;}
+  .bim-ejes span{position:absolute; transform:translate(-50%, -50%); min-width:22px; height:22px; padding:0 4px; box-sizing:border-box; border-radius:11px; background:#fff;
+    border:1.5px solid #e05050; color:#b3261e; font:700 10px/19px 'Segoe UI', sans-serif; text-align:center; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.3);}
   .ctl-visor.claro{background:#fff;}
   .ctl-visor.claro .ctl-msg{color:#6b6b7a;}
   .ctl-sim-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;}
@@ -3229,6 +3232,7 @@
         '<button type="button" class="tb-btn" data-ctl-tb="limpiar" title="Limpiar selección">✕</button>' +
         '<div class="tb-sep"></div>' +
         '<button type="button" class="tb-btn bim-btn-esqueleto" data-ctl-tb="esq">🦴</button>' +
+        '<button type="button" class="tb-btn ctl-btn-ejes" data-ctl-tb="ejes" hidden><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2v14M13 2v14M2 6h14M2 12h14" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 1.5"/></svg></button>' +
         '<div class="tb-color"><button type="button" class="tb-btn" data-ctl-tb="color" title="Color por, aristas y fondo">🎨</button><div class="color-menu" hidden></div></div>' +
       '</div>' +
       '<div class="ctl-pill" hidden></div><div class="ctl-ley-wrap"></div><div class="ctl-aviso" hidden></div>';
@@ -3262,6 +3266,12 @@
       V.cajas[i * 6 + 3] = x1; V.cajas[i * 6 + 4] = y1; V.cajas[i * 6 + 5] = z1;
     });
     V.nMat = base.filter(e => e.colorIFC).length;
+    // Parametro con el nombre del material (Material, Material estructural...)
+    const cuentaMat = new Map();
+    base.slice(0, 6000).forEach(e => Object.keys(e.extra || {}).forEach(k => { if (/material/i.test(k) && e.extra[k] !== '' && e.extra[k] != null) cuentaMat.set(k, (cuentaMat.get(k) || 0) + 1); }));
+    V.matKey = Array.from(cuentaMat.entries()).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '';
+    V.nMatNom = V.matKey ? base.filter(e => e.extra && e.extra[V.matKey] !== undefined && e.extra[V.matKey] !== '').length : 0;
+    V.hayMat = !!(V.nMat || V.nMatNom);
     // Barra de herramientas (como la de la Bitacora BIM)
     const tb = wrap.querySelector('.ctl-tb'), menu = tb.querySelector('.color-menu');
     tb.addEventListener('click', ev => {
@@ -3272,6 +3282,7 @@
       else if (acc === 'planta') ctlVistaPlanta();
       else if (acc === 'limpiar') { BIM.seleccionados.clear(); colorearSeleccion(); mostrarPropiedadesBIM(wrap, null); }
       else if (acc === 'esq') { try { localStorage.setItem('pac_bim_esqueleto', ctlEsqueletoVisible() ? '0' : '1'); } catch (e) {} ctlAplicarVista(V); }
+      else if (acc === 'ejes') { try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {} if (BIM.ejes) BIM.ejes.aplicar(); }
       else if (acc === 'color') { menu.hidden = !menu.hidden; if (!menu.hidden) ctlPintarMenuColor(V, menu); }
       else if (b.hasAttribute('data-ctl-color')) { ctlPrefSet('color', b.getAttribute('data-ctl-color')); menu.hidden = true; ctlPintarVisor({ camara: false }); }
       else if (b.hasAttribute('data-ctl-tema')) { ctlPrefSet('tema', b.getAttribute('data-ctl-tema')); ctlAplicarVista(V); ctlPintarMenuColor(V, menu); }
@@ -3290,8 +3301,8 @@
       (bloqueo ? ' disabled title="' + escapeHtml(bloqueo) + '"' : '') + '><span class="cm-chk">✓</span><span>' + txt + '</span>' + (nota ? '<small>' + nota + '</small>' : '') + '</button>';
     menu.innerHTML = '<div class="color-menu-tit">Colorear por</div>' +
       CTL_MODOS_COLOR.map(([v, l]) => v === 'material'
-        ? op('data-ctl-color', v, modo === v && V.nMat, l, V.nMat ? V.nMat.toLocaleString('es-CO') : 'sin datos', V.nMat ? '' : 'Este modelo no trae el color de los materiales: se tiene al volver a subir el IFC.')
-        : op('data-ctl-color', v, modo === v || (v === 'estado' && modo === 'material' && !V.nMat), l)).join('') +
+        ? op('data-ctl-color', v, modo === v && V.hayMat, l, V.hayMat ? (V.nMat ? 'color IFC' : V.matKey) : 'sin datos', V.hayMat ? '' : 'Este modelo no trae el material de los elementos: se tiene al volver a subir el IFC.')
+        : op('data-ctl-color', v, modo === v || (v === 'estado' && modo === 'material' && !V.hayMat), l)).join('') +
       '<hr><div class="color-menu-tit">Visualización</div>' + op('data-ctl-aristas', '1', marcadas, 'Aristas marcadas') +
       '<hr><div class="color-menu-tit">Fondo del visor</div>' + op('data-ctl-tema', 'oscuro', tema === 'oscuro', 'Oscuro') + op('data-ctl-tema', 'claro', tema === 'claro', 'Claro');
   }
@@ -3378,6 +3389,7 @@
     wrap.classList.toggle('claro', nombre === 'claro');
     const b = wrap.querySelector('.bim-btn-esqueleto');
     if (b) { b.classList.toggle('active', esq); b.title = esq ? 'Ocultar esqueleto (ver solo los elementos filtrados)' : 'Encender esqueleto (ver el resto del modelo)'; }
+    if (BIM.ejes) BIM.ejes.aplicar();
   }
   // Camara sobre lo filtrado (o todo el modelo si no hay nada filtrado)
   function ctlEncuadrar(V){
@@ -3420,7 +3432,7 @@
     const estadoDe = g => CTL.estados.get(g) || 'Pendiente';
     const modoControl = wbsAlcance.size > 0 && (t || contr || CTL.filtroEstado);
     let modo = ctlPref('color', 'estado');
-    if (modo === 'material' && !V.nMat) modo = 'estado';
+    if (modo === 'material' && !V.hayMat) modo = 'estado';
     const nombreEstado = (CTL_ESTADOS.find(x => x[0] === CTL.filtroEstado) || ['', ''])[1].replace(/^\S+ /, '');
     let aviso = '', leyendaEstado = [], dibujados, idsPropios = null, colorEstado;
 
@@ -3490,9 +3502,13 @@
       const lista = contar(e => e.wbsVinculado || '');
       items = lista.slice(0, 10).map(([w, n]) => [ctlHex(w ? ctlColorActividad(w) : CTL_COLOR.neutro), (w ? nombreAct(w) : 'Sin actividad') + ' · ' + n.toLocaleString('es-CO')]).concat(resto(lista, 10));
     } else if (modo === 'material') {
-      colorDe = el => ctlColorMaterial(el.colorIFC);
-      const lista = contar(e => (e.colorIFC || '').toLowerCase());
-      items = [[null, 'Color del material en el IFC']].concat(lista.slice(0, 8).map(([h, n]) => [h ? ctlHex(ctlColorMaterial(h)) : '#bfc2c7', (h ? 'Material' : 'Sin color') + ' · ' + n.toLocaleString('es-CO')]), resto(lista, 8));
+      // Color del material en el IFC; si no viene, un color por nombre de material
+      const nomMat = el => V.matKey && el.extra && el.extra[V.matKey] != null ? String(el.extra[V.matKey]) : '';
+      colorDe = el => el.colorIFC ? ctlColorMaterial(el.colorIFC) : (nomMat(el) ? ctlColorActividad('mat:' + nomMat(el)) : [0.75, 0.76, 0.78]);
+      const lista = contar(e => nomMat(e) || (e.colorIFC || '').toLowerCase());
+      const muestra = new Map();
+      dibujados.forEach(e => { const k = nomMat(e) || (e.colorIFC || '').toLowerCase(); if (!muestra.has(k)) muestra.set(k, e); });
+      items = lista.slice(0, 10).map(([k, n]) => [ctlHex(colorDe(muestra.get(k))), (k && !/^#[0-9a-f]{6}$/.test(k) ? k : k ? 'Material' : 'Sin material') + ' · ' + n.toLocaleString('es-CO')]).concat(resto(lista, 10));
     }
     if (modoControl) items = items.concat([['silueta', 'Resto del modelo (esqueleto)'], ['#f28c28', '● Registro fotográfico (clic para ver)']]);
     // Contratista de la actividad elegida (igual que en su detalle en la
@@ -4825,6 +4841,64 @@
     });
   }
 
+  // Ejes (IfcGrid > IfcGridAxis): extremos de cada eje en coordenadas del
+  // mundo IFC (Z arriba), movidos como la geometria (COORDINATE_TO_ORIGIN:
+  // app = IFC + origen).
+  function leerEjesIFC(api, mid, idsGrid, origen){
+    const L = id => api.GetLine(mid, id, false);
+    const rid = r => (r && r.value !== undefined) ? r.value : r;
+    const val = x => (x && x.value !== undefined) ? x.value : x;
+    const arr = x => !x ? [] : Array.isArray(x) ? x : [x];
+    const coords = p => arr(L(rid(p)).Coordinates).map(val);
+    const dir = d => d ? arr(L(rid(d)).DirectionRatios).map(val) : null;
+    const norm = a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+    // Matriz (filas 3x4) de una IfcLocalPlacement con sus padres
+    const mul = (A, B) => [0, 1, 2].map(i => [0, 1, 2, 3].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j] + (j === 3 ? A[i][3] : 0)));
+    const I = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]];
+    const matDe = ref => {
+      if (!ref) return I;
+      const lp = L(rid(ref));
+      const padre = lp.PlacementRelTo ? matDe(lp.PlacementRelTo) : I;
+      const ap = L(rid(lp.RelativePlacement));
+      const o = ap.Location ? coords(ap.Location) : [0, 0, 0];
+      while (o.length < 3) o.push(0);
+      const z = norm(((dir(ap.Axis) || [0, 0, 1]).concat([0, 0, 1])).slice(0, 3));
+      let x = ((dir(ap.RefDirection) || [1, 0, 0]).concat([0, 0])).slice(0, 3);
+      const d = x[0] * z[0] + x[1] * z[1] + x[2] * z[2];
+      x = norm([x[0] - d * z[0], x[1] - d * z[1], x[2] - d * z[2]]);
+      const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+      return mul(padre, [[x[0], y[0], z[0], o[0]], [x[1], y[1], z[1], o[1]], [x[2], y[2], z[2], o[2]]]);
+    };
+    const o = origen || [0, 0, 0];
+    const out = [];
+    idsGrid.forEach(gid => {
+      try {
+        const g = L(gid), M = matDe(g.ObjectPlacement);
+        const aplicar = q => [0, 1, 2].map(i => Math.round((M[i][0] * q[0] + M[i][1] * q[1] + M[i][2] * (q[2] || 0) + M[i][3] + o[i]) * 1000) / 1000);
+        ['UAxes', 'VAxes', 'WAxes'].forEach(k => arr(g[k]).forEach(ref => {
+          try {
+            const ax = L(rid(ref)), curva = L(rid(ax.AxisCurve));
+            const pts = arr(curva && curva.Points).map(coords);
+            if (pts.length < 2) return;
+            out.push({ tag: String(val(ax.AxisTag) || ''), p: [aplicar(pts[0]), aplicar(pts[pts.length - 1])] });
+          } catch (e) {}
+        }));
+      } catch (e) {}
+    });
+    return unirEjesBIM(out);
+  }
+  // Un eje por nombre y posicion en planta: Revit exporta una rejilla por
+  // nivel; queda la mas baja (la que sirve para pilotes y cimentacion)
+  function unirEjesBIM(ejes){
+    const m = new Map();
+    ejes.forEach(e => {
+      const k = e.tag + '|' + e.p.map(v => Math.round(v[0] * 10) + ',' + Math.round(v[1] * 10)).join('|');
+      const z = Math.min(e.p[0][2], e.p[1][2]), y = m.get(k);
+      if (!y || z < Math.min(y.p[0][2], y.p[1][2])) m.set(k, e);
+    });
+    return Array.from(m.values());
+  }
+
   async function convertirIFCaJSON(arrayBuffer, filename, onProgreso){
     const msg = t => {
       if (onProgreso) onProgreso(t);
@@ -5080,6 +5154,9 @@
       const cm = api.GetCoordinationMatrix(modelID);
       if (cm && cm.length >= 16) origen = [cm[12], -cm[14], cm[13]].map(v => Math.round(v * 1000) / 1000);
     } catch (e) { console.warn('Sin matriz de coordinacion del IFC:', e); }
+    let ejes = [];
+    try { ejes = leerEjesIFC(api, modelID, idsOfType(modelID, WebIFC.IFCGRID, api), origen); }
+    catch (e) { console.warn('No se pudieron leer los ejes del IFC:', e); }
     api.CloseModel(modelID);
 
     msg('Construyendo datos del modelo...'); await yld();
@@ -5133,7 +5210,7 @@
       }
       bbox = { min:[mnx,mny,mnz], max:[mxx,mxy,mxz], center:[(mnx+mxx)/2,(mny+mxy)/2,(mnz+mxz)/2] };
     }
-    return { meta: { schema: 'IFC', totalElements: elements.length, generatedAt: new Date().toISOString(), sourceFile: filename, origen }, bbox, elements };
+    return { meta: { schema: 'IFC', totalElements: elements.length, generatedAt: new Date().toISOString(), sourceFile: filename, origen }, bbox, elements, ejes };
   }
 
   // ── Modelo ya convertido (model.json de Bitacora BIM / EURBEV1) ──
@@ -5362,7 +5439,8 @@
   // segundo plano y el clic en "Programar" compartan una sola descarga.
   let modeloBIMCache = null; // { slug, promesa }
   function cargarModeloBIM(slug){
-    if (modeloBIMCache && modeloBIMCache.slug === slug) return modeloBIMCache.promesa;
+    const conEjes = d => { EJES_BIM = (d && d.ejes) || null; return d; };
+    if (modeloBIMCache && modeloBIMCache.slug === slug) return modeloBIMCache.promesa.then(conEjes);
     const promesa = descargarModeloBIM(slug).then(data => {
       if (!data && modeloBIMCache && modeloBIMCache.promesa === promesa) modeloBIMCache = null;
       return data;
@@ -5371,7 +5449,7 @@
       throw e;
     });
     modeloBIMCache = { slug, promesa };
-    return promesa;
+    return promesa.then(conEjes);
   }
 
   // Al abrir un proyecto con actividades vinculadas al modelo, se adelanta
@@ -5467,11 +5545,14 @@
     if (!validas.length) return null;
     const ref = validas.find(x => x.d.meta && x.d.meta.origen);
     const o0 = ref ? ref.d.meta.origen : null;
-    const elements = [];
+    const elements = [], ejes = [];
     validas.forEach(({ m, d }) => {
       const o = d.meta && d.meta.origen;
       const dx = (o0 && o) ? [o0[0] - o[0], o0[1] - o[1], o0[2] - o[2]] : null;
       const mover = dx && (dx[0] || dx[1] || dx[2]);
+      (d.ejes || []).forEach(e => {
+        ejes.push({ tag: e.tag, p: mover ? e.p.map(v => [v[0] + dx[0], v[1] + dx[1], v[2] + dx[2]]) : e.p });
+      });
       const marca = marcaModeloBIM(slug, m.id);
       d.elements.forEach(el => {
         if (mover) el.vertices = (el.vertices || []).map(v => [v[0] + dx[0], v[1] + dx[1], v[2] + dx[2]]);
@@ -5483,7 +5564,7 @@
     });
     try { await reconciliarVinculosBIM(slug, elements); }
     catch (e) { console.warn('No se pudieron leer los vínculos BIM:', e); }
-    return { meta: { schema: 'MULTI', modelos: validas.map(x => x.m.nombre), totalElements: elements.length }, elements };
+    return { meta: { schema: 'MULTI', modelos: validas.map(x => x.m.nombre), totalElements: elements.length }, elements, ejes: unirEjesBIM(ejes) };
   }
 
   // Estado del visor (uno a la vez; se reinicia cada vez que se abre la
@@ -5499,7 +5580,60 @@
     if (BIM.geoContexto) { try { BIM.geoContexto.dispose(); } catch (e) {} }
     if (BIM.geoAristas) { try { BIM.geoAristas.dispose(); } catch (e) {} }
     if (BIM.geoAristasProp) { try { BIM.geoAristasProp.dispose(); } catch (e) {} }
+    if (BIM.geoEjes) { try { BIM.geoEjes.dispose(); } catch (e) {} }
     BIM = null;
+  }
+
+  // Ejes del proyecto (rejilla de Revit, IfcGrid): lineas rojas punteadas
+  // con su nombre en un circulo en cada extremo, como en los planos. Se ven a
+  // traves del modelo (para ubicar pilotes, columnas...). Encendidos o no se
+  // recuerda en este navegador. EJES_BIM: los del ultimo modelo cargado.
+  let EJES_BIM = null;
+  function ejesVisiblesBIM(){ try { return localStorage.getItem('pac_bim_ejes') === '1'; } catch (e) { return false; } }
+  function montarEjesBIM(canvasWrap, ejes, conBoton){
+    const pos = new Float32Array(ejes.length * 6);
+    ejes.forEach((e, i) => e.p.forEach((q, j) => { const k = i * 6 + j * 3; pos[k] = q[0]; pos[k + 1] = q[2]; pos[k + 2] = -q[1]; })); // Z-up -> Y-up
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const lineas = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xe05050, dashSize: 1, gapSize: 0.5, depthTest: false, transparent: true, opacity: 0.9 }));
+    lineas.computeLineDistances();
+    lineas.renderOrder = 6;
+    BIM.scene.add(lineas); BIM.geoEjes = geo;
+    const capa = document.createElement('div');
+    capa.className = 'bim-ejes';
+    capa.innerHTML = ejes.map(e => { const t = '<span>' + escapeHtml(e.tag || '·') + '</span>'; return t + t; }).join('');
+    canvasWrap.appendChild(capa);
+    const marcas = capa.children, v = new THREE.Vector3();
+    let btn = null;
+    if (conBoton) {
+      btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'bim-btn-ejes';
+      btn.style.cssText = 'position:absolute; bottom:40px; right:8px; z-index:3; background:rgba(255,255,255,.9); border:1px solid #d6d6d6; border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer;';
+      btn.addEventListener('click', ev => { ev.stopPropagation(); try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {} aplicar(); });
+      canvasWrap.appendChild(btn);
+    }
+    const bTb = canvasWrap.querySelector('.ctl-btn-ejes');
+    if (bTb) bTb.hidden = false;
+    function aplicar(){
+      const ver = ejesVisiblesBIM();
+      lineas.visible = ver; capa.style.display = ver ? '' : 'none';
+      const txt = ver ? 'Ocultar ejes' : 'Ver ejes';
+      if (btn) btn.textContent = '# ' + txt;
+      if (bTb) { bTb.classList.toggle('active', ver); bTb.title = txt + ' (' + ejes.length + ')'; }
+    }
+    aplicar();
+    BIM.ejes = {
+      aplicar,
+      paso(){
+        if (!lineas.visible) return;
+        for (let i = 0; i < marcas.length; i++) {
+          v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).project(BIM.camera);
+          const m = marcas[i], ok = v.z < 1 && Math.abs(v.x) <= 1.02 && Math.abs(v.y) <= 1.02;
+          m.style.display = ok ? '' : 'none';
+          if (ok) { m.style.left = ((v.x + 1) / 2 * 100) + '%'; m.style.top = ((1 - v.y) / 2 * 100) + '%'; }
+        }
+      },
+    };
   }
 
   // Verde: vinculado a la actividad abierta; azul: vinculado a otra
@@ -6021,12 +6155,16 @@
 
     const cubo = crearCuboVistaBIM(canvasWrap, camera, controls);
     BIM.cubo = cubo;
+    // Ejes del proyecto (rejilla de Revit), si el modelo los trae
+    const ejes = estado.ejes !== undefined ? estado.ejes : EJES_BIM;
+    if (ejes && ejes.length) montarEjesBIM(canvasWrap, ejes, !estado.ctlVis);
 
     function animarBIM(){
       if (!BIM || BIM.renderer !== renderer) return; // se reemplazo el visor, se detiene este bucle
       requestAnimationFrame(animarBIM);
       cubo.paso();
       controls.update();
+      if (BIM.ejes) BIM.ejes.paso();
       renderer.render(scene, camera);
       cubo.render();
     }

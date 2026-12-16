@@ -1,0 +1,38 @@
+"""Ejes del IFC (rejilla de Revit) en el visor del tablero. Convierte un IFC
+local (no se sube a ningun lado), revisa que los ejes caigan sobre el modelo y
+que el boton los muestre/oculte. Uso:
+python scripts/pruebas/probar_ejes.py <archivo.ifc> [captura.png]"""
+import os, sys, json
+IFC = sys.argv[1]; FOTO = sys.argv[2] if len(sys.argv) > 2 else ''
+base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
+base = base[:base.index('    # --- formulario')]
+base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcionActiva,cargarScriptThree,convertirIFCaJSON,mostrarControlActividades,ctlCargarProyecto,ctl:()=>CTL,bim:()=>BIM,setModelo:(slug,els,ejes)=>{modeloBIMCache={slug,promesa:Promise.resolve({elements:els,ejes})}}")
+base = base.replace("            if u.startswith('http://app.test/') :",
+    "            if 'cdn.jsdelivr.net/npm/three' in u or 'cdn.jsdelivr.net/npm/web-ifc' in u: return route.continue_()\n"
+    "            if u.startswith('http://app.test/') :")
+prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
+    s2=dict(seed); s2['modelosBIM/sin']={}
+    c=pag('admin@x.co',s2); c.goto('http://app.test/'); c.wait_for_function('window.__t && __t.FP().sin'); c.wait_for_timeout(500)
+    c.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove())")
+    datos=list(open(IFC,'rb').read())
+    c.evaluate("d=>{window.__ifc=new Uint8Array(d).buffer; window.__conv=__t.convertirIFCaJSON(window.__ifc,'m.ifc',()=>{});}", datos)
+    c.wait_for_selector('#btn-confirmar-mapeo-ifc',timeout=120000); c.click('#btn-confirmar-mapeo-ifc')
+    r=c.evaluate("""async()=>{const d=await window.__conv; window.__d=d; const bb=d.bbox; const xs=d.ejes.flatMap(e=>e.p);
+      const dentro=xs.filter(p=>p[0]>=bb.min[0]-30&&p[0]<=bb.max[0]+30&&p[1]>=bb.min[1]-30&&p[1]<=bb.max[1]+30).length;
+      return {n:d.ejes.length, tags:d.ejes.slice(0,6).map(e=>e.tag), dentro, puntos:xs.length, bb, conColor:d.elements.filter(e=>e.colorIFC).length, total:d.elements.length};}""")
+    print('EJES', json.dumps(r))
+    ok(r['n']>0 and r['dentro']==r['puntos'],'se leen los ejes del IFC y caen sobre el modelo ('+str(r['n'])+' ejes)')
+    ok(r['conColor']>0,'se guarda el color del material ('+str(r['conColor'])+' de '+str(r['total'])+')')
+    v=c.evaluate("""async()=>{const d=window.__d; d.elements.forEach((e,i)=>{e.wbsVinculado=i%2?'1.1':null;}); __t.setModelo('sin',d.elements,d.ejes);
+      await __t.cargarScriptThree(); localStorage.setItem('pac_bim_ejes','0'); await __t.mostrarControlActividades(); await __t.ctlCargarProyecto('sin');
+      document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
+      document.querySelector('[data-ctl-estado=""]').click();
+      const b=document.querySelector('#ctl-visor .ctl-btn-ejes'), r={visible:!b.hidden, antes:document.querySelector('.bim-ejes').style.display};
+      b.click(); r.despues=document.querySelector('.bim-ejes').style.display; r.marcas=document.querySelectorAll('.bim-ejes span').length; r.activo=b.classList.contains('active'); return r;}""")
+    c.wait_for_timeout(800)
+    ok(v['visible'] and v['antes']=='none' and v['despues']=='' and v['activo'] and v['marcas']==2*r['n'],'boton de ejes en el tablero: muestra/oculta '+str(v))
+    if FOTO: c.screenshot(path=FOTO)
+    ok(not errs,'sin errores: '+str(errs))
+    b.close()
+'''
+exec(compile(base + prueba, 'probar_ejes', 'exec'))
