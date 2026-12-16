@@ -10283,9 +10283,9 @@
         // Se borro todo lo que habia: queda la marca de cuando (vacia) para
         // que una copia anterior en Firestore no lo vuelva a cargar
         const prev = JSON.parse(localStorage.getItem(claveBorradorLocal(currentSlug)) || 'null');
-        if (prev && prev.tareas && Object.keys(prev.tareas).length) localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: {} }));
+        if (prev && prev.tareas && Object.keys(prev.tareas).length) localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: {}, reabierta: reabiertaDelBorrador() }));
       }
-      else localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: tareas }));
+      else localStorage.setItem(claveBorradorLocal(currentSlug), JSON.stringify({ guardadoEl: new Date().toISOString(), tareas: tareas, reabierta: reabiertaDelBorrador() }));
     } catch (e) { console.error('Error guardando borrador local de programacion:', e); }
     clearTimeout(pendTimer);
     if (pendListo === currentSlug) { const s = currentSlug; pendTimer = setTimeout(() => subirPendiente(s), 2000); }
@@ -10324,16 +10324,28 @@
     });
     return n;
   }
-  const clavePend = c => String(c || 'sin-sesion').replace(/[.\/]/g, '_');
+  // Sin . / ~ * [ ] (no validos en una ruta de campo de Firestore)
+  const clavePend = c => String(c || 'sin-sesion').replace(/[.\/~*\[\]]/g, '_');
+  // Acta (timestamp) sobre la que se hizo el borrador al reabrirla: al
+  // reabrir de nuevo esa misma acta, el borrador ya refleja lo editado y lo
+  // eliminado, y no se vuelven a cargar sus tareas.
+  let borradorReabierta = null;
+  const reabiertaDelBorrador = () => (actaReabierta && actaReabierta.timestamp) || borradorReabierta || null;
   function subirPendiente(slug){
     clearTimeout(pendTimer);
     if (!slug || !dbFb || !SESION.correo || pendListo !== slug) return Promise.resolve();
     const tareas = {};
     if (slug === currentSlug) Object.assign(tareas, tareasGuardables());
-    const valor = Object.keys(tareas).length
-      ? JSON.parse(JSON.stringify({ correo: SESION.correo, nombre: SESION.nombre || '', fecha: new Date().toISOString(), tareas }))
+    const reab = reabiertaDelBorrador();
+    // Vacio tras reabrir: se guarda vacio (no se borra) para que, al reabrir
+    // otra vez esa acta, lo eliminado no vuelva
+    const valor = Object.keys(tareas).length || reab
+      ? JSON.parse(JSON.stringify({ correo: SESION.correo, nombre: SESION.nombre || '', fecha: new Date().toISOString(), tareas, reabierta: reab }))
       : firebase.firestore.FieldValue.delete();
-    return dbFb.doc('estadoEjecucion/' + slug).set({ programacionPendiente: { [clavePend(SESION.correo)]: valor } }, { merge: true })
+    // mergeFields por ruta: reemplaza la entrada completa (con merge se
+    // mezclarian los mapas y lo eliminado seguiria en Firestore)
+    const k = clavePend(SESION.correo);
+    return dbFb.doc('estadoEjecucion/' + slug).set({ programacionPendiente: { [k]: valor } }, { mergeFields: ['programacionPendiente.' + k] })
       .catch(e => console.error('Error guardando programacion pendiente:', e));
   }
   async function leerPendientes(slug){
@@ -10359,6 +10371,7 @@
       }
     } else if (e && e.tareas && fLocal < (e.fecha || '')) {
       quickTasksByTask.clear(); manualesEnEspera.clear();
+      borradorReabierta = e.reabierta || null;
       const n = ponerTareasGuardadas(e.tareas, slug);
       if (n) mostrarToast('Se recuperó tu programación sin finalizar (' + n + ' actividad(es)).');
     }
@@ -10379,6 +10392,7 @@
       if (!crudo) return;
       const datos = JSON.parse(crudo);
       const tareas = (datos && datos.tareas) || {};
+      borradorReabierta = (datos && datos.reabierta) || null;
       // Si el cronograma cambio y esa tarea ya no existe, se descarta esa
       // entrada en vez de dejarla huerfana.
       const restauradas = ponerTareasGuardadas(tareas, slug);
@@ -10616,11 +10630,15 @@
       const clave = l => [l.text, String(l.qty ?? ''), l.unit || '', l.contractor || ''].join('|');
       const previas = new Map();
       quickTasksByTask.forEach((ls, id) => previas.set(id, ls.map(clave)));
+      // El borrador ya viene de reabrir esta misma acta: manda lo que tiene
+      // (incluido lo eliminado), no se vuelven a cargar las tareas del acta
+      const yaReabierta = borradorReabierta && borradorReabierta === acta.timestamp;
       (acta.contractors || []).forEach(c => {
         (c.tasks || []).forEach(t => {
           // Las tareas de otros registradores no se cargan (no se ven ni se
           // editan); al finalizar se unen solas al acta (lineasAjenasDe).
           if (!esAdministrador() && t.responsable && t.responsable !== SESION.correo) { deOtros++; return; }
+          if (yaReabierta) return;
           const taskId = t.manualId ? actividadManualTaskIdPorId.get(t.manualId) : idPorWbs.get(t.wbs);
           if (taskId === undefined || taskId === null) { noEncontradas++; return; }
           const existentes = quickTasksByTask.get(taskId) || [];
@@ -11257,12 +11275,12 @@
       const html2 = construirHtmlActa({ currentProjectName, totalTasks: c2.reduce((n, c) => n + g2.get(c).length, 0), actaDate, closureDate, priorPacSummary, priorCalificacion, priorRatings, priorContractorsSorted, priorGrouped, contractors: c2, grouped: g2, fotosBIM: fotos2, registrador: reg.nombre });
       await enviarActaPorCorreo(currentSlug, currentProjectName + ' · ' + reg.nombre, actaDate, html2, reg.correo);
     }
-    actaReabierta = null;
+    actaReabierta = null; borradorReabierta = null;
     // La programacion pendiente de los demas ya quedo en esta acta
     try {
       const ahora = new Date().toISOString(), cambios = { [clavePend(SESION.correo)]: firebase.firestore.FieldValue.delete() };
       pendientes.forEach(k => { cambios[k] = { consumidaEl: ahora }; });
-      await dbFb.doc('estadoEjecucion/' + currentSlug).set({ programacionPendiente: cambios }, { merge: true });
+      await dbFb.doc('estadoEjecucion/' + currentSlug).set({ programacionPendiente: cambios }, { mergeFields: Object.keys(cambios).map(k => 'programacionPendiente.' + k) });
     } catch (e) { console.error('Error cerrando programacion pendiente:', e); }
     // Varias lineas (de distintos contratistas) pueden programar la misma
     // actividad manual en la misma semana; se suman antes de guardar.
@@ -11411,7 +11429,7 @@
     quickTaskRowId = null;
     quickTaskDraftRows = [];
     quickTasksByTask.clear();
-    pendListo = null; manualesEnEspera = new Map(); manualesEsperaSlug = slug;
+    pendListo = null; manualesEnEspera = new Map(); manualesEsperaSlug = slug; borradorReabierta = null;
     cargarBorradorLocal(slug);
     onlyProgrammed = false;
     groupByContractor = false;

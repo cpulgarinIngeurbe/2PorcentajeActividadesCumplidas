@@ -6,6 +6,10 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Corrección: al reabrir otra vez la misma acta, las tareas eliminadas ya no reaparecen (el borrador recuerda
+  sobre qué acta se hizo). La programación pendiente en Firestore se reemplaza completa (antes se mezclaba y
+  podían quedar tareas eliminadas o volver a unirse al acta siguiente).
+
 - Control de actividades: el administrador puede vincular elementos del modelo a una actividad desde
   "🔗 Detalle de actividad" (mismo proceso que en la programación).
 

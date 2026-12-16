@@ -97,7 +97,18 @@ prueba = "    R1,R2='reg1@x.co','reg2@x.co'\n" + r'''
       await __t.reconciliarPendiente('sin'); return [fs, __t.qtt.size];}""")
     ok(antes and r[0] and r[1]==0,'eliminar todo y salir enseguida: la copia vieja de Firestore no vuelve a cargarse '+str(r))
     q.evaluate("document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active')); document.getElementById('btn-cerrar-sesion').click()"); q.wait_for_timeout(500)
-    ok(not (q.evaluate("__D['estadoEjecucion/sin'].programacionPendiente") or {}).get('reg1@x_co'),'Cerrar sesion deja Firestore al dia (sin tareas)')
+    pe=(q.evaluate("__D['estadoEjecucion/sin'].programacionPendiente") or {}).get('reg1@x_co')
+    ok(not pe or pe.get('tareas')=={},'Cerrar sesion deja Firestore al dia (sin tareas)')
+    # 7. Ana reabre, elimina una tarea, cierra sesion y vuelve a reabrir: no reaparece
+    for limpiar in [False, True]:
+        q=pag(R1,seed); q.goto('http://app.test/'); q.wait_for_function("window.__t && __t.FP().sin")
+        q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(1500)
+        q.evaluate("()=>{__t.qtt.delete(2); __t.updateActaButton(); document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active')); document.getElementById('btn-cerrar-sesion').click();}"); q.wait_for_timeout(800)
+        if limpiar: q.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('pac_borrador')).forEach(k=>localStorage.removeItem(k))")
+        q.reload(); q.wait_for_function("window.__t && __t.FP().sin")
+        q.evaluate("__t.reabrirActaDeProyecto('sin','Sin SSTA')"); q.wait_for_timeout(1500)
+        n=q.evaluate("[...__t.qtt.values()].reduce((a,l)=>a+l.length,0)")
+        ok(n==1,'reabrir otra vez: la tarea eliminada no reaparece ('+('desde Firestore' if limpiar else 'mismo navegador')+', '+str(n)+' tarea)')
     ok(not [e for e in errs if not e.startswith('alert')],'sin errores: '+str(errs))
     b.close()
 '''
