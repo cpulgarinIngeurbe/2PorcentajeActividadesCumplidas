@@ -8,6 +8,8 @@
 
 - La app pasa a pantalla completa con el primer clic o tecla (Esc queda para la app; para salir, mantener Esc).
 - Embebida (SharePoint): con el cursor sobre la app, la rueda no desplaza la página de afuera.
+- Embebida: el Esc que saca de pantalla completa cierra la ventana abierta y la pantalla completa vuelve con el
+  siguiente clic; con dos Esc seguidos se queda afuera.
 
 ## 2026-12-15 (hora Colombia) - PrePAC
 

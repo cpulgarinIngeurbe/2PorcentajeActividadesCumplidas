@@ -3769,11 +3769,14 @@
   // Pantalla completa al iniciar (enlace directo o embebida en SharePoint).
   // El navegador solo la permite tras un clic o una tecla del usuario: se
   // pide en la primera interaccion y, si un inicio de sesion la quita, otra
-  // vez hasta lograrla con la sesion abierta. Si luego el usuario sale, se
-  // respeta. Embebida, el iframe debe permitirla (allow="fullscreen").
-  // Esc se reserva para la app (cerrar ventanas, finalizar): para salir de
-  // pantalla completa se mantiene oprimido Esc (Chrome/Edge).
-  let pantallaCompletaLista = false;
+  // vez hasta lograrla con la sesion abierta. Embebida, el iframe debe
+  // permitirla (allow="fullscreen").
+  // Esc: abierta directamente (Chrome/Edge) se reserva para la app y para
+  // salir se mantiene oprimido. Embebida el navegador no deja reservarlo y
+  // sale con un Esc: ese Esc se aplica a la app (cierra la ventana abierta)
+  // y la pantalla completa vuelve con el siguiente clic; con dos Esc
+  // seguidos se queda afuera.
+  let pantallaCompletaLista = false, pcBloqueoEsc = false, pcEstaba = false, pcSalidaEn = 0, pcUltimoEsc = 0;
   function pedirPantallaCompleta(ev){
     if (pantallaCompletaLista || !ev.isTrusted || ev.key === 'Escape') return;
     if (document.fullscreenElement) { if (SESION.correo) pantallaCompletaLista = true; return; }
@@ -3781,11 +3784,31 @@
     if (!document.fullscreenEnabled || !el.requestFullscreen) { pantallaCompletaLista = true; return; }
     el.requestFullscreen({ navigationUI: 'hide' }).then(() => {
       if (SESION.correo) pantallaCompletaLista = true;
-      try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } catch (e) {}
+      try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).then(() => { pcBloqueoEsc = true; }).catch(() => {}); } catch (e) {}
     }).catch(() => {});
   }
   document.addEventListener('pointerdown', pedirPantallaCompleta, true);
   document.addEventListener('keydown', pedirPantallaCompleta, true);
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    if (pcSalidaEn && Date.now() - pcSalidaEn < 1500) {
+      // Segundo Esc tras salir: quedarse sin pantalla completa
+      pcSalidaEn = 0; pantallaCompletaLista = true;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      mostrarToast('Pantalla completa desactivada. Recarga la página para volver a activarla.');
+      return;
+    }
+    pcUltimoEsc = Date.now();
+  }, true);
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) { pcEstaba = true; return; }
+    if (!pcEstaba) return;
+    pcEstaba = false;
+    if (pcBloqueoEsc) { pcBloqueoEsc = false; return; } // salio a proposito (Esc sostenido)
+    pcSalidaEn = Date.now(); pantallaCompletaLista = false;
+    // Si el Esc no le llego a la app, se cierra aqui la ventana abierta
+    if (Date.now() - pcUltimoEsc > 400 && document.getElementById('admin-modal-overlay').classList.contains('active')) cerrarAdminModal();
+  });
   // Embebida (SharePoint): con el cursor sobre la app, la rueda no desplaza
   // la pagina de afuera. Solo se mueve lo que tenga scroll dentro de la app;
   // si nada puede moverse en esa direccion, se anula (no pasa al padre).
