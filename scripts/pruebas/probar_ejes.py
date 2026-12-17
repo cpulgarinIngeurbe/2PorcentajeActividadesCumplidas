@@ -48,6 +48,11 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
     ok(x[0]>0.5 and x[1]==False and x[2]=='none','marcados en gris oscuro y apagados al filtrar una unidad '+str(x))
     o=c.evaluate("(()=>{document.querySelector('#ctl-visor .ctl-btn-ejes').click(); const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjes); return [L.visible, document.querySelector('.bim-ejes').style.display, localStorage.getItem('pac_bim_ejes')];})()")
     ok(o==[False,'none','2'],'tercer clic: ejes invisibles '+str(o))
+    n=c.evaluate("""(()=>{const B=__t.bim(), V=B.ctlVis, p=B.geoEjes.attributes.position.array, ys=[]; for(let k=1;k<p.length;k+=3) ys.push(p[k]);
+      const bajo=Math.min(...ys), ctl=V.caja?V.caja[1]:B.geo.boundingBox.min.y;
+      const alto=B.geo.boundingBox.max.y-3; B.ejes.nivel(alto); const ys2=[]; for(let k=1;k<p.length;k+=3) ys2.push(p[k]);
+      B.ejes.nivel(ctl); return {bajo, ctl, subido:Math.min(...ys2), alto};})()""")
+    ok(n['bajo']>=n['ctl']-0.01 and abs(n['subido']-n['alto'])<0.01,'los ejes se dibujan en el primer nivel de lo visible '+str(n))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

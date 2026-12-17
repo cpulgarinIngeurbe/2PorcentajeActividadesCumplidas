@@ -6,6 +6,9 @@
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 
+- Ejes: se dibujan en el primer nivel de los elementos visibles (al filtrar un piso suben a ese piso; con
+  pilotes se quedan en el nivel de la rejilla).
+
 - Ejes: el botón tiene tres modos en ciclo: marcados (gris oscuro) → tenues → ocultos. Por defecto, ocultos.
 
 - Ejes: también se marcan o atenúan con clic sobre su línea (a menos de 4 px), no solo en el círculo.

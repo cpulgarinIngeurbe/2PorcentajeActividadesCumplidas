@@ -3374,6 +3374,7 @@
     }
     BIM.seleccionados.clear();
     V.caja = nm ? caja : null;
+    if (BIM.ejes) BIM.ejes.nivel(V.caja ? V.caja[1] : (BIM.geo.boundingBox ? BIM.geo.boundingBox.min.y : null));
     ctlAplicarVista(V);
     if (cfg.encuadrar) ctlEncuadrar(V);
   }
@@ -5601,6 +5602,7 @@
   function montarEjesBIM(canvasWrap, ejes, conBoton){
     const pos = new Float32Array(ejes.length * 6);
     ejes.forEach((e, i) => e.p.forEach((q, j) => { const k = i * 6 + j * 3; pos[k] = q[0]; pos[k + 1] = q[2]; pos[k + 2] = -q[1]; })); // Z-up -> Y-up
+    const alturaIFC = pos.filter((_, k) => k % 3 === 1); // altura de cada extremo en el IFC
     const mat = () => new THREE.LineDashedMaterial({ dashSize: 0.8, gapSize: 0.5, depthTest: false, transparent: true });
     // Todos los ejes, tenues
     const geo = new THREE.BufferGeometry();
@@ -5709,6 +5711,17 @@
     aplicar();
     BIM.ejes = {
       aplicar, alternar, alternarEje, ejeEn,
+      // Los ejes se dibujan en el primer nivel de lo que se ve: si los
+      // elementos visibles empiezan mas arriba que la rejilla (otro piso),
+      // la rejilla sube hasta ahi; si empiezan mas abajo (pilotes), se queda.
+      nivel(yMin){
+        const ok = yMin !== null && yMin !== undefined && isFinite(yMin);
+        for (let k = 0; k < alturaIFC.length; k++) pos[k * 3 + 1] = ok ? Math.max(alturaIFC[k], yMin) : alturaIFC[k];
+        geo.attributes.position.needsUpdate = true;
+        geo.computeBoundingSphere();
+        lineas.computeLineDistances();
+        aplicar();
+      },
       paso(){
         if (capa.style.display === 'none') return;
         for (let i = 0; i < marcas.length; i++) {
@@ -5936,6 +5949,7 @@
     BIM.scene.add(BIM.mesh);
     BIM.seleccionados.clear();
     actualizarContadorSeleccion();
+    if (BIM.ejes && geo.boundingBox) BIM.ejes.nivel(geo.boundingBox.min.y);
 
     // Encuadrar la camara al modelo filtrado
     if (geo.boundingBox && isFinite(geo.boundingBox.min.x)) {
@@ -6244,7 +6258,10 @@
     BIM.cubo = cubo;
     // Ejes del proyecto (rejilla de Revit), si el modelo los trae
     const ejes = estado.ejes !== undefined ? estado.ejes : EJES_BIM;
-    if (ejes && ejes.length) montarEjesBIM(canvasWrap, ejes, !estado.ctlVis);
+    if (ejes && ejes.length) {
+      montarEjesBIM(canvasWrap, ejes, !estado.ctlVis);
+      if (BIM.geo.boundingBox) BIM.ejes.nivel(BIM.geo.boundingBox.min.y);
+    }
 
     function animarBIM(){
       if (!BIM || BIM.renderer !== renderer) return; // se reemplazo el visor, se detiene este bucle
