@@ -24,15 +24,17 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
     ok(r['n']>0 and r['dentro']==r['puntos'],'se leen los ejes del IFC y caen sobre el modelo ('+str(r['n'])+' ejes)')
     ok(r['conColor']>0,'se guarda el color del material ('+str(r['conColor'])+' de '+str(r['total'])+')')
     v=c.evaluate("""async()=>{const d=window.__d; d.elements.forEach((e,i)=>{e.wbsVinculado=i%2?'1.1':null;}); __t.setModelo('sin',d.elements,d.ejes);
-      await __t.cargarScriptThree(); localStorage.setItem('pac_bim_ejes','0'); await __t.mostrarControlActividades(); await __t.ctlCargarProyecto('sin');
+      await __t.cargarScriptThree(); localStorage.removeItem('pac_bim_ejes'); await __t.mostrarControlActividades(); await __t.ctlCargarProyecto('sin');
       document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
       document.querySelector('[data-ctl-estado=""]').click();
       const b=document.querySelector('#ctl-visor .ctl-btn-ejes'), M=()=>document.querySelectorAll('.bim-ejes span.marcado').length;
-      const r={visible:!b.hidden, nombres:document.querySelector('.bim-ejes').style.display!=='none', antes:M()};
-      document.querySelector('.bim-ejes span[data-eje="0"]').click(); r.uno=M();
-      b.click(); r.todos=M(); r.activo=b.classList.contains('active'); r.marcas=document.querySelectorAll('.bim-ejes span').length; return r;}""")
+      const vis=()=>document.querySelector('.bim-ejes').style.display!=='none';
+      const r={visible:!b.hidden, ocultoInicial:!vis()};
+      b.click(); r.todos=M(); r.activo=b.classList.contains('active'); r.marcas=document.querySelectorAll('.bim-ejes span').length;
+      b.click(); r.nombres=vis(); r.antes=M();
+      document.querySelector('.bim-ejes span[data-eje="0"]').click(); r.uno=M(); return r;}""")
     c.wait_for_timeout(800)
-    ok(v['visible'] and v['nombres'] and v['antes']==0 and v['uno']==2 and v['activo'] and v['todos']==v['marcas']==2*r['n'],'ejes tenues con nombre; clic en un nombre marca ese eje; el boton marca todos '+str(v))
+    ok(v['visible'] and v['ocultoInicial'] and v['nombres'] and v['antes']==0 and v['uno']==2 and v['activo'] and v['todos']==v['marcas']==2*r['n'],'ejes: ocultos -> marcados -> tenues; clic en un nombre marca ese eje '+str(v))
     l=c.evaluate("""(()=>{const B=__t.bim(), cv=B.renderer.domElement, r=cv.getBoundingClientRect(), p=B.geoEjes.attributes.position.array;
       const a=new THREE.Vector3(p[0],p[1],p[2]).project(B.camera), b=new THREE.Vector3(p[3],p[4],p[5]).project(B.camera);
       const x=r.left+((a.x+b.x)/4+0.5)*r.width, y=r.top+(0.5-(a.y+b.y)/4)*r.height; return [x,y];})()""")
@@ -41,9 +43,11 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
     despues=c.evaluate("document.querySelectorAll('.bim-ejes span.marcado').length")
     ok(despues!=antes,'clic sobre la linea de un eje lo marca/atenua ('+str(antes)+' -> '+str(despues)+')')
     if FOTO:
-        c.evaluate("document.querySelector('#ctl-visor .ctl-btn-ejes').click(); document.querySelector('.bim-ejes span[data-eje=\"3\"]').click()"); c.wait_for_timeout(500); c.screenshot(path=FOTO)
+        c.evaluate("document.querySelector('.bim-ejes span[data-eje=\"3\"]').click()"); c.wait_for_timeout(500); c.screenshot(path=FOTO)
     x=c.evaluate("(()=>{const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjesM); const m=L.material.opacity; B.ejesApagados=true; B.ejes.aplicar(); const r=[m, L.visible, document.querySelector('.bim-ejes').style.display]; B.ejesApagados=false; B.ejes.aplicar(); return r;})()")
     ok(x[0]>0.5 and x[1]==False and x[2]=='none','marcados en gris oscuro y apagados al filtrar una unidad '+str(x))
+    o=c.evaluate("(()=>{document.querySelector('#ctl-visor .ctl-btn-ejes').click(); const B=__t.bim(); const L=B.scene.children.find(o=>o.isLineSegments&&o.geometry===B.geoEjes); return [L.visible, document.querySelector('.bim-ejes').style.display, localStorage.getItem('pac_bim_ejes')];})()")
+    ok(o==[False,'none','2'],'tercer clic: ejes invisibles '+str(o))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

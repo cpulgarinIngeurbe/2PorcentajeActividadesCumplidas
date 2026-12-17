@@ -5594,7 +5594,10 @@
   // traves del modelo (para ubicar pilotes, columnas...). Encendidos o no se
   // recuerda en este navegador. EJES_BIM: los del ultimo modelo cargado.
   let EJES_BIM = null;
-  function ejesVisiblesBIM(){ try { return localStorage.getItem('pac_bim_ejes') === '1'; } catch (e) { return false; } }
+  // Tres modos del boton de ejes, en ciclo: oscuro (todos marcados) ->
+  // tenue (casi invisibles, se marcan uno a uno) -> oculto. Por defecto oculto.
+  function ejesModoBIM(){ let v = null; try { v = localStorage.getItem('pac_bim_ejes'); } catch (e) {} return v === '1' ? 'oscuro' : v === '0' ? 'tenue' : 'oculto'; }
+  function ejesVisiblesBIM(){ return ejesModoBIM() === 'oscuro'; }
   function montarEjesBIM(canvasWrap, ejes, conBoton){
     const pos = new Float32Array(ejes.length * 6);
     ejes.forEach((e, i) => e.p.forEach((q, j) => { const k = i * 6 + j * 3; pos[k] = q[0]; pos[k + 1] = q[2]; pos[k + 2] = -q[1]; })); // Z-up -> Y-up
@@ -5635,7 +5638,7 @@
     // marca. Se atiende antes que la seleccion de elementos del visor.
     const lienzo = BIM.renderer.domElement, a = new THREE.Vector3(), b = new THREE.Vector3();
     const ejeEn = ev => {
-      if (BIM.ejesApagados) return -1;
+      if (BIM.ejesApagados || ejesModoBIM() === 'oculto') return -1;
       const r = lienzo.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
       let mejor = -1, dMin = 4;
       for (let i = 0; i < ejes.length; i++) {
@@ -5677,15 +5680,15 @@
     const bTb = canvasWrap.querySelector('.ctl-btn-ejes');
     if (bTb) bTb.hidden = false;
     function alternar(){
-      try { localStorage.setItem('pac_bim_ejes', ejesVisiblesBIM() ? '0' : '1'); } catch (e) {}
+      try { localStorage.setItem('pac_bim_ejes', { oscuro: '0', tenue: '2', oculto: '1' }[ejesModoBIM()]); } catch (e) {}
       marcados.clear();
       aplicar();
     }
-    // Siempre se ven tenues (casi invisibles) con su nombre; un eje marcado
+    // Tenues: casi invisibles con su nombre; un eje marcado
     // queda en gris oscuro (claro sobre fondo oscuro). Al filtrar una unidad
     // (modelo o edificacion) se apagan del todo (BIM.ejesApagados).
     function aplicar(){
-      const todos = ejesVisiblesBIM(), apagados = !!BIM.ejesApagados;
+      const modo = ejesModoBIM(), todos = modo === 'oscuro', apagados = !!BIM.ejesApagados || modo === 'oculto';
       const c = new THREE.Color(); BIM.renderer.getClearColor(c);
       const fondoClaro = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
       lineas.material.color.setHex(fondoClaro ? 0xa3a8af : 0x6f757e); lineas.material.opacity = 0.22;
@@ -5699,9 +5702,9 @@
       capa.style.display = apagados ? 'none' : '';
       capa.classList.toggle('oscuro', !fondoClaro);
       for (let k = 0; k < marcas.length; k++) marcas[k].classList.toggle('marcado', todos || marcados.has(k >> 1));
-      const txt = todos ? 'Atenuar ejes' : 'Marcar ejes';
-      if (btn) btn.textContent = '# ' + txt;
-      if (bTb) { bTb.classList.toggle('active', todos); bTb.title = txt + ' (' + ejes.length + ') · clic en el nombre de un eje para marcar solo ese'; }
+      const txt = { oscuro: 'Ejes marcados · clic: atenuar', tenue: 'Ejes tenues (clic en un eje para marcarlo) · clic: ocultar', oculto: 'Ejes ocultos · clic: marcar' }[modo];
+      if (btn) btn.textContent = '# ' + { oscuro: 'Atenuar ejes', tenue: 'Ocultar ejes', oculto: 'Ver ejes' }[modo];
+      if (bTb) { bTb.classList.toggle('active', modo !== 'oculto'); bTb.style.opacity = modo === 'tenue' ? '.7' : ''; bTb.title = txt + ' (' + ejes.length + ')'; }
     }
     aplicar();
     BIM.ejes = {
