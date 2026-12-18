@@ -2570,7 +2570,7 @@
     abrirMenuUsuario();
   });
   // --- Tablero PAC (?vista=dashboard, o .../dashboard que redirige aqui) ---
-  const VISTA_DASHBOARD = new URLSearchParams(location.search).get('vista') === 'dashboard';
+  let VISTA_DASHBOARD = new URLSearchParams(location.search).get('vista') === 'dashboard';
   // Tablero de un proyecto, en tres pestañas: semana evaluada (ultima acta
   // calificada), semana programada (ultima acta guardada) y evolucion del PAC.
   // Lee calificaciones/{slug}/historial (una por acta: vale la ultima) y
@@ -2605,15 +2605,14 @@
           return { actividad: r.activity || '', detalle: r.text || '', contratista: r.contractor || 'Sin contratista', responsable: quien(r, t),
                    fecha: (t && t.fecha) || '', cumplio: r.cumplio, causa: r.cumplio === false ? (r.reason || 'Sin causa') : '', cant: [r.qty, r.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') };
         });
-        // Fecha de corte: el dia en que se califico (se reporto la evaluacion)
-        const dc = new Date(c.timestamp), corte = isNaN(dc) ? '' : dc.getFullYear() + '-' + String(dc.getMonth() + 1).padStart(2, '0') + '-' + String(dc.getDate()).padStart(2, '0');
-        return { fecha: c.actaDate || String(c.actaTimestamp || c.timestamp || '').slice(0, 10), corte: corte || String(c.actaTimestamp || '').slice(0, 10), ts: c.actaTimestamp || '', lineas };
+        // Planeacion: dia en que se guardo el acta; corte: dia en que se califico
+        return { fecha: tpIsoLocal(c.actaTimestamp) || tpIsoLocal(c.timestamp), corte: tpIsoLocal(c.timestamp) || tpIsoLocal(c.actaTimestamp), ts: c.actaTimestamp || '', lineas };
       })
       .filter(s => s.lineas.length);
     semanas.forEach((s, i) => { s.n = i + 1; });
     const ult = actas[0];
     const programada = ult ? {
-      fecha: ult.actaDate || String(ult.timestamp || '').slice(0, 10),
+      fecha: tpIsoLocal(ult.timestamp),
       calificada: semanas.some(s => s.ts === ult.timestamp),
       lineas: tareasDe(ult).map(t => ({ actividad: t.activity || '', detalle: t.text || '', contratista: t.contractor || 'Sin contratista', responsable: quien(t),
         fecha: t.fecha || '', cant: [t.qty, t.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') }))
@@ -2630,7 +2629,15 @@
   function tpPac(lineas){ const c = lineas.filter(l => l.cumplio === true).length; return { c, n: lineas.length, pac: lineas.length ? c / lineas.length : 0 }; }
   function tpColor(p){ return p >= META_PAC ? 'verde' : p >= 0.6 ? 'ambar' : 'rojo'; }
   function tpPct(v){ return (Math.round(v * 1000) / 10) + '%'; }
-  function tpFecha(f){ const d = parseDate(f); return d ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '') : (f || ''); }
+  // 'AAAA-MM-DD' local de un timestamp ISO (la fecha del acta es texto libre)
+  function tpIsoLocal(ts){ const d = new Date(ts || ''); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // Semana de planeacion: del dia del acta a 7 dias despues ("15–22 nov")
+  function tpPlaneacion(f){
+    const a = parseDate(f); if (!a || isNaN(a)) return f || '';
+    const b = new Date(a.getTime() + 7 * 86400000), m = d => d.toLocaleDateString('es-CO', { month: 'short' }).replace(/\./g, '');
+    return a.getDate() + (m(a) === m(b) ? '' : ' ' + m(a)) + '–' + b.getDate() + ' ' + m(b) + (a.getFullYear() === new Date().getFullYear() ? '' : ' ' + a.getFullYear());
+  }
+  function tpFecha(f){ const d = parseDate(f); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '') : (f || ''); }
   function tpAgrupar(lineas, campo){
     const m = new Map();
     lineas.forEach(l => { const k = l[campo]; if (!m.has(k)) m.set(k, []); m.get(k).push(l); });
@@ -2689,7 +2696,7 @@
     if (!s) return { html: '<p class="tp-vacio">Este proyecto todavía no tiene semanas calificadas.</p>', vis: 0, tot: 0 };
     const base = tpFiltrar(s.lineas, false), ls = tpFiltrar(s.lineas, true), p = tpPac(base);
     const kpis = '<div class="tp-kpis">' +
-      tpKpi(p.pac >= META_PAC ? 'verde' : 'rojo', 'PAC semana evaluada', p.n ? tpPct(p.pac) : '—', escapeHtml(tpFecha(s.fecha)) + ' · S' + s.n,
+      tpKpi(p.pac >= META_PAC ? 'verde' : 'rojo', 'PAC semana evaluada', p.n ? tpPct(p.pac) : '—', 'Planeación ' + escapeHtml(tpPlaneacion(s.fecha)) + ' · corte ' + escapeHtml(tpFechaCorta(s.corte)),
         p.pac >= META_PAC ? '✓ Cumple meta ≥' + Math.round(META_PAC * 100) + '%' : '⚠ Bajo — Meta ≥' + Math.round(META_PAC * 100) + '%', p.pac >= META_PAC ? 'verde' : 'rojo') +
       tpKpi('verde', 'Actividades programadas', p.n, 'Tareas calificadas de la semana', 'Semana evaluada', 'gris') +
       tpKpi('verde', 'Cumplidas', p.c, 'Actividades ejecutadas', '✓ Completadas', 'verde') +
@@ -2700,10 +2707,10 @@
     const nc = tpFiltrar([].concat.apply([], TP.semanas.map(x => x.lineas)), false).filter(l => l.cumplio === false);
     const causas = Array.from(tpAgrupar(nc, 'causa').entries()).map(([k, l]) => ({ k, v: l.length, d: tpPct(l.length / nc.length) })).sort((a, b) => b.v - a.v);
     const html = kpis + '<div class="tp-dos">' +
-      tpCard('PAC por contratista — S' + s.n, 'Cumplidas / programadas · línea = meta ' + Math.round(META_PAC * 100) + '%', tpBarras(porContr, 'pac')) +
+      tpCard('PAC por contratista — ' + escapeHtml(tpPlaneacion(s.fecha)), 'Cumplidas / programadas · línea = meta ' + Math.round(META_PAC * 100) + '%', tpBarras(porContr, 'pac')) +
       tpCard('Causas de incumplimiento — histórico acumulado', 'Pareto desde el inicio de obra (' + nc.length + ' incumplimientos)', tpBarras(causas, 'causa') +
         '<h3 class="tp-h3b">Resumen por registrador</h3>' + tpTablaResp(base, true)) + '</div>' +
-      tpDetalle('Detalle — semana evaluada (' + escapeHtml(tpFecha(s.fecha)) + ')', ls, true);
+      tpDetalle('Detalle — semana evaluada (' + escapeHtml(tpPlaneacion(s.fecha)) + ')', ls, true);
     return { html, vis: ls.length, tot: s.lineas.length };
   }
   function tpProgramada(){
@@ -2711,7 +2718,7 @@
     if (!pr) return { html: '<p class="tp-vacio">Este proyecto todavía no tiene programaciones guardadas.</p>', vis: 0, tot: 0 };
     const ls = tpFiltrar(pr.lineas, false);
     const kpis = '<div class="tp-kpis">' +
-      tpKpi('verde', 'Actividades programadas', ls.length, 'Programación del ' + escapeHtml(tpFecha(pr.fecha)), pr.calificada ? '✓ Ya calificada' : 'Pendiente de calificar', pr.calificada ? 'verde' : 'ambar') +
+      tpKpi('verde', 'Actividades programadas', ls.length, 'Planeación ' + escapeHtml(tpPlaneacion(pr.fecha)), pr.calificada ? '✓ Ya calificada' : 'Pendiente de calificar', pr.calificada ? 'verde' : 'ambar') +
       tpKpi('verde', 'Contratistas', tpAgrupar(ls, 'contratista').size, 'Con actividades programadas') +
       tpKpi('verde', 'Registradores', tpAgrupar(ls, 'responsable').size, 'Quienes programaron') +
       tpKpi('ambar', 'Semana evaluada anterior', TP.semanas.length ? tpPct(tpPac(tpFiltrar(TP.semanas[TP.semanas.length - 1].lineas, false)).pac) : '—', 'PAC de la última semana calificada') + '</div>';
@@ -2719,11 +2726,11 @@
     const html = kpis + '<div class="tp-dos">' +
       tpCard('Actividades por contratista', 'Programadas para la semana', tpBarras(porContr, 'cuenta')) +
       tpCard('Resumen por registrador', 'Actividades que programó cada uno', tpTablaResp(ls, false)) + '</div>' +
-      tpDetalle('Detalle — semana programada (' + escapeHtml(tpFecha(pr.fecha)) + ')', ls, false);
+      tpDetalle('Detalle — semana programada (' + escapeHtml(tpPlaneacion(pr.fecha)) + ')', ls, false);
     return { html, vis: ls.length, tot: pr.lineas.length };
   }
   function tpGraficaEvolucion(puntos){
-    const W = 1200, H = 300, mi = 76, md = 40, ms = 34, mf = 34, n = puntos.length;
+    const W = 1200, H = 320, mi = 76, md = 40, ms = 34, mf = 54, n = puntos.length;
     const x = i => mi + (n === 1 ? (W - mi - md) / 2 : i * (W - mi - md) / (n - 1));
     const y = v => ms + (1 - v) * (H - ms - mf);
     let g = '<defs><linearGradient id="tp-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a2c617" stop-opacity=".35"/><stop offset="1" stop-color="#a2c617" stop-opacity=".02"/></linearGradient></defs>';
@@ -2742,14 +2749,15 @@
     puntos.forEach((p, i) => {
       const ok = p.pac >= META_PAC, ult = i === n - 1;
       g += '<circle cx="' + x(i) + '" cy="' + y(p.pac) + '" r="' + (ult ? 9 : 6) + '" fill="' + (ult ? '#a2c617' : ok ? '#6b7f1e' : '#d9a13b') + '" stroke="#fff" stroke-width="2.5">' +
-        '<title>Corte ' + escapeHtml(tpFecha(p.corte)) + ' (programación del ' + escapeHtml(tpFecha(p.fecha)) + ') · PAC ' + tpPct(p.pac) + ' (' + p.c + ' de ' + p.t + ')</title></circle>';
+        '<title>Planeación ' + escapeHtml(tpPlaneacion(p.fecha)) + ' · corte ' + escapeHtml(tpFecha(p.corte)) + ' · PAC ' + tpPct(p.pac) + ' (' + p.c + ' de ' + p.t + ')</title></circle>';
       if (i % paso && !ult) return;
       g += '<text x="' + x(i) + '" y="' + (y(p.pac) - 14) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + (ok ? '#5a6b17' : '#c98a22') + '">' + tpPct(p.pac) + '</text>' +
-        '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="14" fill="#8e8d85">' + escapeHtml(tpFechaCorta(p.corte)) + '</text>';
+        '<text x="' + x(i) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="14" font-weight="600" fill="#6a6a74">' + escapeHtml(tpFechaCorta(p.corte)) + '</text>' +
+        '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="#a3a59a">plan. ' + escapeHtml(tpPlaneacion(p.fecha)) + '</text>';
     });
     return '<div class="tp-graf"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución del PAC semanal">' + g + '</svg></div>';
   }
-  function tpFechaCorta(f){ const d = parseDate(f); return d ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace(/\./g, '').replace(' de ', ' ') : (f || ''); }
+  function tpFechaCorta(f){ const d = parseDate(f); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace(/\./g, '').replace(' de ', ' ') : (f || ''); }
   function tpEvolucion(){
     // Rango de revision: por defecto las ultimas 6 semanas calificadas
     const enRango = TP.rango ? TP.semanas.slice(-TP.rango) : TP.semanas;
@@ -2791,7 +2799,7 @@
     document.querySelectorAll('[data-tp-rango]').forEach(b => b.classList.toggle('activo', parseInt(b.getAttribute('data-tp-rango'), 10) === TP.rango));
     const semSel = document.getElementById('tp-f-sem');
     document.getElementById('tp-f-sem-w').style.display = TP.tab === 'evaluada' && TP.semanas.length ? '' : 'none';
-    semSel.innerHTML = TP.semanas.map((s, i) => '<option value="' + i + '"' + (i === TP.sem ? ' selected' : '') + '>S' + s.n + ' · ' + escapeHtml(tpFecha(s.fecha)) + '</option>').reverse().join('');
+    semSel.innerHTML = TP.semanas.map((s, i) => '<option value="' + i + '"' + (i === TP.sem ? ' selected' : '') + '>' + escapeHtml(tpPlaneacion(s.fecha)) + '</option>').reverse().join('');
     if (TP.cargando) { cuerpo.innerHTML = '<p class="tp-vacio">Cargando…</p>'; document.getElementById('tp-mostrando').textContent = ''; return; }
     const r = TP.tab === 'programada' ? tpProgramada() : TP.tab === 'evolucion' ? tpEvolucion() : tpEvaluada();
     cuerpo.innerHTML = r.html;
@@ -2882,8 +2890,34 @@
   function irAVista(v){
     const u = new URL(location.href);
     if (v) u.searchParams.set('vista', v); else u.searchParams.delete('vista');
+    // Entre Tablero PAC y Control de actividades: cambio de pestaña en la
+    // misma pagina (sin recargar ni splash; cada vista conserva su estado)
+    if ((v === 'control' || v === 'dashboard') && (VISTA_CONTROL || VISTA_DASHBOARD) && !EMBEBIDO) {
+      history.pushState({ vista: v }, '', u.toString());
+      cambiarVistaModulo(v);
+      return;
+    }
     location.href = u.toString();
   }
+  function cambiarVistaModulo(v){
+    VISTA_CONTROL = v === 'control'; VISTA_DASHBOARD = v === 'dashboard';
+    const ctl = document.getElementById('ctl-root'), dash = document.getElementById('dash-root');
+    document.documentElement.classList.toggle('vista-control', VISTA_CONTROL);
+    document.documentElement.classList.toggle('vista-tablero', VISTA_DASHBOARD);
+    window.scrollTo(0, 0);
+    if (VISTA_CONTROL) {
+      dash.classList.remove('active');
+      if (ctl.innerHTML) { ctl.classList.add('active'); window.dispatchEvent(new Event('resize')); } else mostrarControlActividades();
+    } else {
+      ctl.classList.remove('active');
+      if (dash.innerHTML) dash.classList.add('active'); else mostrarDashboard();
+    }
+  }
+  // Atras/adelante del navegador entre las dos vistas
+  window.addEventListener('popstate', () => {
+    const v = new URLSearchParams(location.search).get('vista');
+    if ((v === 'control' || v === 'dashboard') && (VISTA_CONTROL || VISTA_DASHBOARD) && !EMBEBIDO) cambiarVistaModulo(v);
+  });
 
   // --- Control de actividades (?vista=control) ---
   // Izquierda: Gantt del cronograma (linea base gris, barra con % de avance,
@@ -2891,7 +2925,7 @@
   // elementos coloreados por estado de ejecucion y el resto del modelo como
   // contexto. Sin actividad elegida se ve todo el modelo (azul = vinculado);
   // un clic en un elemento vinculado salta a su actividad.
-  const VISTA_CONTROL = new URLSearchParams(location.search).get('vista') === 'control';
+  let VISTA_CONTROL = new URLSearchParams(location.search).get('vista') === 'control';
   const CTL = { slug: null, tasks: [], modelo: null, estados: new Map(), wbsBIM: new Set(), sel: null, zoom: 1.8, soloBIM: false, soloFotos: false, q: '', colapsados: new Set(), padres: new Map(), conHijos: new Set(), jerDe: null,
     atributos: {}, noEjec: new Map(), contratista: '', fotos: {}, progContr: new Map(), filtroEstado: '', ultimaActa: null, idsUltimaActa: new Set(), wbsUltimaActa: new Set(), tab: 'control', sim: null, gx: null, simFecha: null, coloresContr: new Map() };
 
@@ -6578,6 +6612,7 @@
     function animarBIM(){
       if (!BIM || BIM.renderer !== renderer) return; // se reemplazo el visor, se detiene este bucle
       requestAnimationFrame(animarBIM);
+      if (!renderer.domElement.offsetParent) return; // vista oculta (p. ej. en el Tablero PAC): no se dibuja
       cubo.paso();
       controls.update();
       if (BIM.ejes) BIM.ejes.paso();

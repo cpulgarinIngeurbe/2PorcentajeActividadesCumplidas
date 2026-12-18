@@ -17,7 +17,7 @@ for w in range(8):  # 7 semanas calificadas + 1 programada sin calificar
         c = CONTR[i % len(CONTR)]; r = RESP[i % 2]
         tareas.append({'activity': 'Actividad %d' % i, 'contractor': c, 'wbs': str(i), 'text': 'Piso %d' % (i % 9), 'qty': '10', 'unit': 'm2',
                        'fecha': '2026-%02d-%02d' % (10 + w // 4, 2 + (w % 4) * 7), 'responsable': r[0], 'responsableNombre': r[1]})
-    acta = {'timestamp': ts, 'actaDate': ts[:10], 'project': 'Sin SSTA', 'contractors': [{'name': c, 'tasks': [t for t in tareas if t['contractor'] == c]} for c in CONTR]}
+    acta = {'timestamp': ts, 'actaDate': 'dia %d de la obra' % w, 'project': 'Sin SSTA', 'contractors': [{'name': c, 'tasks': [t for t in tareas if t['contractor'] == c]} for c in CONTR]}
     datos['actas/sin/historial/a%d' % w] = acta
     if w < 7:
         ratings = []
@@ -25,7 +25,7 @@ for w in range(8):  # 7 semanas calificadas + 1 programada sin calificar
             si = random.random() < 0.72
             ratings.append({'contractor': t['contractor'], 'activity': t['activity'], 'text': t['text'], 'qty': '10' if si else '4', 'unit': 'm2', 'wbs': t['wbs'],
                             'cumplio': si, 'reason': None if si else random.choice(CAUSAS), 'responsable': t['responsable'], 'responsableNombre': t['responsableNombre']})
-        datos['calificaciones/sin/historial/c%d' % w] = {'timestamp': ts.replace('15:00', '20:00'), 'actaTimestamp': ts, 'actaDate': ts[:10], 'ratings': ratings}
+        datos['calificaciones/sin/historial/c%d' % w] = {'timestamp': ts.replace('15:00', '20:00'), 'actaTimestamp': ts, 'actaDate': 'dia %d de la obra' % w, 'ratings': ratings}
         esperado[w] = (sum(r['cumplio'] for r in ratings), len(ratings), sum(r['cumplio'] for r in ratings if r['responsableNombre'] == 'Laura Torres'), sum(1 for r in ratings if r['responsableNombre'] == 'Laura Torres'))
 # Una calificacion repetida de la ultima semana, mas vieja: no debe contar
 datos['calificaciones/sin/historial/c6viejo'] = dict(datos['calificaciones/sin/historial/c6'], timestamp='2026-10-01T00:00:00Z', ratings=[])
@@ -54,7 +54,8 @@ prueba = r'''
     ok(pg.locator('.tp-barras').first.locator('.tp-barra').count()==5,'barras de PAC por contratista')
     ok(pg.locator('.tp-meta').count()==5,'linea de meta en cada barra')
     if SP_T: pg.screenshot(path=SP_T+'/tablero_evaluada.png',full_page=True)
-    pg.select_option('#tp-f-sem','0'); ok('S1' in pg.inner_text('.tp-kpi'),'elegir otra semana')
+    pg.select_option('#tp-f-sem','0'); ok('1–8 oct' in pg.inner_text('.tp-kpi'),'elegir otra semana (planeacion 1–8 oct): '+pg.inner_text('.tp-kpi .tp-kpi-s'))
+    ok(all(not o.startswith('S') for o in pg.locator('#tp-f-sem option').all_inner_texts()),'semanas por fecha de planeacion, no S1, S2...')
     pg.click('[data-tp-tab="programada"]'); k=kv()
     ok(k[0]=='31' and 'Pendiente de calificar' in pg.inner_text('.tp-kpis'),'semana programada: ultima acta, pendiente de calificar')
     pg.select_option('#tp-f-contr','ARCA'); ok(kv()[0]==str(len([i for i in range(31) if i%5==0])),'programada filtrada por contratista')
@@ -68,6 +69,14 @@ prueba = r'''
     ok(pg.locator('.tp-graf circle').count()==7,'rango Todo: un punto por semana calificada (repetida no cuenta)')
     ok(pg.is_visible('#tp-f-rango-w') and not pg.is_visible('#tp-f-sem'),'rango solo en evolucion')
     if SP_T: pg.screenshot(path=SP_T+'/tablero_evolucion.png',full_page=True)
+    # Cambio de pestaña sin recargar: la pagina sigue siendo la misma
+    pg.evaluate("window.__misma=1"); pg.click('#dash-ir-control'); pg.wait_for_selector('#ctl-root.active #ctl-proyecto')
+    ok(pg.evaluate("window.__misma===1") and 'vista=control' in pg.url and not pg.is_visible('#dash-root'),'Tablero -> Control sin recargar')
+    pg.click('#ctl-ir-pac'); pg.wait_for_selector('#dash-root.active')
+    ok(pg.evaluate("window.__misma===1") and 'vista=dashboard' in pg.url and pg.locator('[data-tp-tab="evolucion"].activo').count()==1,'Control -> Tablero sin recargar y conserva la pestaña')
+    pg.go_back(); pg.wait_for_selector('#ctl-root.active')
+    ok(pg.evaluate("window.__misma===1"),'atras del navegador vuelve a Control sin recargar')
+    ok('Invalid' not in pg.inner_text('body'),'sin fechas invalidas')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''.replace('C/N', str(c) + '/' + str(n)).replace('str(N)', "'" + str(n) + "'").replace('str(C)', "'" + str(c) + "'").replace('str(N-C)', "'" + str(n - c) + "'") \
