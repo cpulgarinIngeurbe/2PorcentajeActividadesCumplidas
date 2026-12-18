@@ -1375,6 +1375,11 @@
   .tp-filtros input{min-width:190px;}
   .tp-filtros button{padding:7px 14px; font-size:12px; font-weight:700; font-family:inherit; border:none; border-radius:5px; background:#55555f; color:#fff; cursor:pointer;}
   .tp-filtros button:hover{background:#3d3d45;}
+  .tp-seg{display:inline-flex !important; gap:0 !important; border:1px solid #CDCED1; border-radius:6px; overflow:hidden; background:#fff;}
+  .tp-filtros .tp-seg button{background:#fff; color:#55555f; border-radius:0; padding:7px 12px; font-weight:600; border-right:1px solid #e4e4e7;}
+  .tp-filtros .tp-seg button:last-child{border-right:none;}
+  .tp-filtros .tp-seg button:hover{background:#f2f5e8; color:#2d2d35;}
+  .tp-filtros .tp-seg button.activo{background:#BEDD81; color:#2d2d35;}
   .tp-mostrando{margin-left:auto; font-size:11.5px; color:#8a8a96;}
   .tp-cuerpo{padding:18px 20px 40px;}
   .tp-kpis{display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:16px;}
@@ -2572,7 +2577,7 @@
   // actas/{slug}/historial (fecha y registrador de cada tarea). Los filtros
   // (contratista, registrador, estado, texto) se aplican a todo.
   const META_PAC = 0.85;
-  const TP = { proyectos: [], slug: '', label: '', tab: 'evaluada', semanas: [], programada: null, sem: -1, f: { contr: '', resp: '', estado: '', q: '' }, pag: 0, cargando: false };
+  const TP = { proyectos: [], slug: '', label: '', tab: 'evaluada', rango: 6, semanas: [], programada: null, sem: -1, f: { contr: '', resp: '', estado: '', q: '' }, pag: 0, cargando: false };
   const TP_POR_PAG = 20;
 
   async function cargarDatosTablero(slug){
@@ -2600,7 +2605,9 @@
           return { actividad: r.activity || '', detalle: r.text || '', contratista: r.contractor || 'Sin contratista', responsable: quien(r, t),
                    fecha: (t && t.fecha) || '', cumplio: r.cumplio, causa: r.cumplio === false ? (r.reason || 'Sin causa') : '', cant: [r.qty, r.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') };
         });
-        return { fecha: c.actaDate || String(c.actaTimestamp || c.timestamp || '').slice(0, 10), ts: c.actaTimestamp || '', lineas };
+        // Fecha de corte: el dia en que se califico (se reporto la evaluacion)
+        const dc = new Date(c.timestamp), corte = isNaN(dc) ? '' : dc.getFullYear() + '-' + String(dc.getMonth() + 1).padStart(2, '0') + '-' + String(dc.getDate()).padStart(2, '0');
+        return { fecha: c.actaDate || String(c.actaTimestamp || c.timestamp || '').slice(0, 10), corte: corte || String(c.actaTimestamp || '').slice(0, 10), ts: c.actaTimestamp || '', lineas };
       })
       .filter(s => s.lineas.length);
     semanas.forEach((s, i) => { s.n = i + 1; });
@@ -2735,29 +2742,33 @@
     puntos.forEach((p, i) => {
       const ok = p.pac >= META_PAC, ult = i === n - 1;
       g += '<circle cx="' + x(i) + '" cy="' + y(p.pac) + '" r="' + (ult ? 9 : 6) + '" fill="' + (ult ? '#a2c617' : ok ? '#6b7f1e' : '#d9a13b') + '" stroke="#fff" stroke-width="2.5">' +
-        '<title>S' + p.n + ' · ' + escapeHtml(tpFecha(p.fecha)) + ' · PAC ' + tpPct(p.pac) + ' (' + p.c + ' de ' + p.t + ')</title></circle>';
+        '<title>Corte ' + escapeHtml(tpFecha(p.corte)) + ' (programación del ' + escapeHtml(tpFecha(p.fecha)) + ') · PAC ' + tpPct(p.pac) + ' (' + p.c + ' de ' + p.t + ')</title></circle>';
       if (i % paso && !ult) return;
       g += '<text x="' + x(i) + '" y="' + (y(p.pac) - 14) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + (ok ? '#5a6b17' : '#c98a22') + '">' + tpPct(p.pac) + '</text>' +
-        '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="14" fill="#8e8d85">S' + p.n + '</text>';
+        '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="14" fill="#8e8d85">' + escapeHtml(tpFechaCorta(p.corte)) + '</text>';
     });
     return '<div class="tp-graf"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución del PAC semanal">' + g + '</svg></div>';
   }
+  function tpFechaCorta(f){ const d = parseDate(f); return d ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace(/\./g, '').replace(' de ', ' ') : (f || ''); }
   function tpEvolucion(){
-    const puntos = TP.semanas.map(s => { const p = tpPac(tpFiltrar(s.lineas, false)); return { n: s.n, fecha: s.fecha, pac: p.pac, c: p.c, t: p.n }; }).filter(p => p.t);
+    // Rango de revision: por defecto las ultimas 6 semanas calificadas
+    const enRango = TP.rango ? TP.semanas.slice(-TP.rango) : TP.semanas;
+    const puntos = enRango.map(s => { const p = tpPac(tpFiltrar(s.lineas, false)); return { n: s.n, fecha: s.fecha, corte: s.corte, pac: p.pac, c: p.c, t: p.n }; }).filter(p => p.t);
     if (!puntos.length) return { html: '<p class="tp-vacio">No hay semanas calificadas con estos filtros.</p>', vis: 0, tot: 0 };
     const vals = puntos.map(p => p.pac), ult = puntos[puntos.length - 1];
     const prom = vals.reduce((a, b) => a + b, 0) / vals.length, mejor = puntos.reduce((a, b) => b.pac > a.pac ? b : a);
     const sobre = puntos.filter(p => p.pac >= META_PAC).length;
-    const todas = tpFiltrar([].concat.apply([], TP.semanas.map(s => s.lineas)), false);
+    const todas = tpFiltrar([].concat.apply([], enRango.map(s => s.lineas)), false);
     const porContr = Array.from(tpAgrupar(todas, 'contratista').entries()).map(([k, l]) => { const x = tpPac(l); return { k, v: x.pac, d: x.c + '/' + x.n }; })
       .sort((a, b) => b.v - a.v || a.k.localeCompare(b.k, 'es'));
     const html = '<div class="tp-kpis">' +
-      tpKpi(ult.pac >= META_PAC ? 'verde' : 'rojo', 'Última semana', tpPct(ult.pac), 'S' + ult.n + ' · ' + escapeHtml(tpFecha(ult.fecha))) +
-      tpKpi(prom >= META_PAC ? 'verde' : 'ambar', 'PAC promedio', tpPct(prom), puntos.length + ' semanas calificadas') +
-      tpKpi('verde', 'Mejor semana', tpPct(mejor.pac), 'S' + mejor.n + ' · ' + escapeHtml(tpFecha(mejor.fecha))) +
+      tpKpi(ult.pac >= META_PAC ? 'verde' : 'rojo', 'Última semana', tpPct(ult.pac), 'Corte ' + escapeHtml(tpFecha(ult.corte))) +
+      tpKpi(prom >= META_PAC ? 'verde' : 'ambar', 'PAC promedio', tpPct(prom), puntos.length + ' semanas en el rango') +
+      tpKpi('verde', 'Mejor semana', tpPct(mejor.pac), 'Corte ' + escapeHtml(tpFecha(mejor.corte))) +
       tpKpi(sobre ? 'verde' : 'rojo', 'Semanas en meta', sobre + ' / ' + puntos.length, 'Con PAC ≥ ' + Math.round(META_PAC * 100) + '%') + '</div>' +
-      tpCard('Evolución PAC histórico — S' + puntos[0].n + ' a S' + ult.n, 'Tendencia semanal desde el inicio de obra · línea roja = meta ' + Math.round(META_PAC * 100) + '%', tpGraficaEvolucion(puntos)) +
-      tpCard('PAC por contratista — histórico acumulado', 'Cumplidas / programadas en todas las semanas', tpBarras(porContr, 'pac'));
+      tpCard('Evolución PAC — ' + escapeHtml(tpFechaCorta(puntos[0].corte)) + ' a ' + escapeHtml(tpFechaCorta(ult.corte)),
+        (TP.rango ? 'Últimas ' + TP.rango + ' semanas' : 'Desde el inicio de obra') + ' · fecha de corte = día en que se calificó · línea roja = meta ' + Math.round(META_PAC * 100) + '%', tpGraficaEvolucion(puntos)) +
+      tpCard('PAC por contratista — en el rango', 'Cumplidas / programadas en las semanas del rango', tpBarras(porContr, 'pac'));
     return { html, vis: todas.length, tot: todas.length };
   }
 
@@ -2776,6 +2787,8 @@
     opciones('tp-f-contr', 'contratista', 'Todos');
     opciones('tp-f-resp', 'responsable', 'Todos');
     document.getElementById('tp-f-estado-w').style.display = TP.tab === 'evaluada' ? '' : 'none';
+    document.getElementById('tp-f-rango-w').style.display = TP.tab === 'evolucion' ? '' : 'none';
+    document.querySelectorAll('[data-tp-rango]').forEach(b => b.classList.toggle('activo', parseInt(b.getAttribute('data-tp-rango'), 10) === TP.rango));
     const semSel = document.getElementById('tp-f-sem');
     document.getElementById('tp-f-sem-w').style.display = TP.tab === 'evaluada' && TP.semanas.length ? '' : 'none';
     semSel.innerHTML = TP.semanas.map((s, i) => '<option value="' + i + '"' + (i === TP.sem ? ' selected' : '') + '>S' + s.n + ' · ' + escapeHtml(tpFecha(s.fecha)) + '</option>').reverse().join('');
@@ -2816,6 +2829,8 @@
         '<span id="tp-f-sem-w"><span class="tp-flbl">Semana</span><select id="tp-f-sem"></select></span>' +
         '<span class="tp-flbl">Contratista</span><select id="tp-f-contr"></select>' +
         '<span class="tp-flbl">Registrador</span><select id="tp-f-resp"></select>' +
+        '<span id="tp-f-rango-w"><span class="tp-flbl">Rango</span><span class="tp-seg">' + [[6, '6 sem'], [12, '12 sem'], [26, '26 sem'], [0, 'Todo']].map(([v, t]) =>
+          '<button type="button" data-tp-rango="' + v + '">' + t + '</button>').join('') + '</span></span>' +
         '<span id="tp-f-estado-w"><span class="tp-flbl">Estado</span><select id="tp-f-estado"><option value="">Todos</option><option value="si">Cumplidas</option><option value="no">No cumplidas</option></select></span>' +
         '<button type="button" id="tp-f-limpiar">↻ Limpiar</button>' +
         '<input type="search" id="tp-f-q" placeholder="🔍 Buscar actividad…">' +
@@ -2827,6 +2842,7 @@
       const u = new URL(location.href); u.searchParams.delete('vista'); location.href = u.toString();
     });
     root.querySelectorAll('[data-tp-tab]').forEach(b => b.addEventListener('click', () => { TP.tab = b.getAttribute('data-tp-tab'); TP.pag = 0; tpPintar(); }));
+    root.querySelectorAll('[data-tp-rango]').forEach(b => b.addEventListener('click', () => { TP.rango = parseInt(b.getAttribute('data-tp-rango'), 10); tpPintar(); }));
     const alCambiar = (id, fn) => document.getElementById(id).addEventListener(id === 'tp-f-q' ? 'input' : 'change', ev => { fn(ev.target.value); TP.pag = 0; tpPintar(); });
     alCambiar('tp-f-contr', v => { TP.f.contr = v; });
     alCambiar('tp-f-resp', v => { TP.f.resp = v; });
