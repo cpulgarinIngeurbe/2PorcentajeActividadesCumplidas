@@ -114,16 +114,23 @@
   .fn-switch input:focus-visible + span{outline:2px solid #a2c617; outline-offset:2px;}
   /* Boton PrePAC: pildora destacada (funcion clave); hover cambia a verde
      de marca y al oprimirlo se hunde con sombreado interior */
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos){display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 18px; border-radius:999px;
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt){display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 18px; border-radius:999px;
     background:linear-gradient(180deg, #ffffff, #eef0ea); color:#16180f; border:1px solid #dfe3d2; font-size:14.5px; font-weight:800; letter-spacing:.01em;
     cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.28), inset 0 1px 0 #fff; transition:background .2s, color .2s, box-shadow .2s, transform .12s; font-family:inherit;}
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos) svg{flex:none; transition:transform .25s;}
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):hover{background:linear-gradient(180deg, #b7dc2b, #8aa51f); color:#16180f; border-color:#a2c617;
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt) svg{flex:none; transition:transform .25s;}
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt):hover{background:linear-gradient(180deg, #b7dc2b, #8aa51f); color:#16180f; border-color:#a2c617;
     box-shadow:0 8px 24px rgba(162,198,23,.45), 0 0 0 4px rgba(162,198,23,.18); transform:translateY(-1px);}
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):hover svg{transform:rotate(-8deg) scale(1.12);}
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):active{transform:translateY(1px); background:linear-gradient(180deg, #8aa51f, #758b29);
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt):hover svg{transform:rotate(-8deg) scale(1.12);}
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt):active{transform:translateY(1px); background:linear-gradient(180deg, #8aa51f, #758b29);
     box-shadow:inset 0 3px 8px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);}
-  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):focus-visible{outline:none; box-shadow:0 0 0 3px #fff, 0 0 0 6px #a2c617;}
+  :is(#mpp-root, #ctl-root) :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos, #ctl-ver-gantt):focus-visible{outline:none; box-shadow:0 0 0 3px #fff, 0 0 0 6px #a2c617;}
+  #ctl-root #ctl-ver-gantt{padding:6px 16px 6px 13px; font-size:12.5px; box-shadow:0 2px 8px rgba(0,0,0,.14), inset 0 1px 0 #fff; margin-left:6px;}
+  #ctl-root #ctl-ver-gantt.activo{background:linear-gradient(180deg, #b7dc2b, #8aa51f); border-color:#a2c617; box-shadow:inset 0 2px 5px rgba(0,0,0,.25);}
+  /* Gantt apagado: solo la tabla (sin barras, escala ni lineas de hoy/corte) */
+  #ctl-gantt.sin-barras .ctl-tl, #ctl-gantt.sin-barras .ctl-vl, #ctl-gantt.sin-barras .ctl-hoy, #ctl-gantt.sin-barras .ctl-corte{display:none;}
+  #ctl-gantt.sin-barras .ctl-gantt-in{width:100% !important; min-width:var(--ctl-cols, 410px);}
+  #ctl-gantt.sin-barras .ctl-cols{width:100%; border-right:none;}
+  #ctl-gantt.sin-barras .ctl-col-res{display:none;}
   .prepac-opciones{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;}
   .prepac-frentes{margin:0 0 12px; padding:10px 12px; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; font-size:12.5px;}
   .prepac-frentes-hdr{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;}
@@ -2809,7 +2816,7 @@
   async function tpAbrirProyecto(slug){
     const p = TP.proyectos.find(x => x.slug === slug) || TP.proyectos[0];
     if (!p) { document.getElementById('tp-cuerpo').innerHTML = '<p class="tp-vacio">No hay proyectos publicados todavía.</p>'; return; }
-    TP.slug = p.slug; TP.label = p.label; TP.cargando = true; TP.pag = 0; TP.f = { contr: '', resp: '', estado: '', q: '' };
+    TP.slug = p.slug; TP.label = p.label; TP.cargando = true; TP.pag = 0; TP.f = { contr: TP.contrPendiente || '', resp: '', estado: '', q: '' }; TP.contrPendiente = '';
     document.getElementById('tp-f-q').value = ''; document.getElementById('tp-f-estado').value = '';
     try { localStorage.setItem('pac_tablero_slug', p.slug); } catch (e) {}
     tpPintar();
@@ -2893,6 +2900,7 @@
     // Entre Tablero PAC y Control de actividades: cambio de pestaña en la
     // misma pagina (sin recargar ni splash; cada vista conserva su estado)
     if ((v === 'control' || v === 'dashboard') && (VISTA_CONTROL || VISTA_DASHBOARD) && !EMBEBIDO) {
+      u.searchParams.delete('proyecto');
       history.pushState({ vista: v }, '', u.toString());
       cambiarVistaModulo(v);
       return;
@@ -2900,7 +2908,10 @@
     location.href = u.toString();
   }
   function cambiarVistaModulo(v){
+    // Proyecto y contratista elegidos en una vista pasan a la otra
+    const desde = VISTA_CONTROL ? { slug: CTL.slug, contr: CTL.contratista || '' } : VISTA_DASHBOARD ? { slug: TP.slug, contr: TP.f.contr || '' } : null;
     VISTA_CONTROL = v === 'control'; VISTA_DASHBOARD = v === 'dashboard';
+    if (desde && desde.slug) sincronizarFiltrosModulo(v, desde);
     const ctl = document.getElementById('ctl-root'), dash = document.getElementById('dash-root');
     document.documentElement.classList.toggle('vista-control', VISTA_CONTROL);
     document.documentElement.classList.toggle('vista-tablero', VISTA_DASHBOARD);
@@ -2911,6 +2922,23 @@
     } else {
       ctl.classList.remove('active');
       if (dash.innerHTML) dash.classList.add('active'); else mostrarDashboard();
+    }
+  }
+  function sincronizarFiltrosModulo(v, { slug, contr }){
+    if (v === 'control') {
+      const sel = document.getElementById('ctl-proyecto');
+      if (!sel) { try { localStorage.setItem('pac_ctl_proyecto', slug); } catch (e) {} CTL.contrPendiente = contr; return; }
+      if (![...sel.options].some(o => o.value === slug)) return; // proyecto sin Control de actividades
+      if (CTL.slug !== slug) { CTL.contrPendiente = contr; sel.value = slug; try { localStorage.setItem('pac_ctl_proyecto', slug); } catch (e) {} ctlCargarProyecto(slug); return; }
+      if ((CTL.contratista || '') === contr) return;
+      CTL.contratista = contr; CTL.sel = null;
+      const sc = document.getElementById('ctl-contratista'); if (sc) sc.value = contr;
+      ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor();
+    } else {
+      const sel = document.getElementById('tp-proy');
+      if (!sel) { try { localStorage.setItem('pac_tablero_slug', slug); } catch (e) {} TP.contrPendiente = contr; return; }
+      if (TP.slug !== slug) { TP.contrPendiente = contr; sel.value = slug; tpAbrirProyecto(slug); return; }
+      if ((TP.f.contr || '') !== contr) { TP.f.contr = contr; TP.pag = 0; tpPintar(); }
     }
   }
   // Atras/adelante del navegador entre las dos vistas
@@ -2955,6 +2983,7 @@
         '<div class="ctl-panel"><div class="ctl-panel-hdr"><div class="ctl-tools">' +
           '<button type="button" class="ctl-lnk" id="ctl-expandir">Expandir</button><span class="ctl-sep"></span>' +
           '<button type="button" class="ctl-lnk" id="ctl-contraer">Contraer</button>' +
+          '<button type="button" id="ctl-ver-gantt" title="Ver u ocultar las barras del Gantt">📊 Gantt</button>' +
           '<button type="button" class="ctl-btn" id="ctl-hoy"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.3"/></svg>Hoy</button>' +
           '<select id="ctl-escala" aria-label="Escala">' + [[1.8, 'Mes'], [5, 'Semana'], [16, 'Día']].map(([v, t]) => '<option value="' + v + '"' + (CTL.zoom === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
           '<div class="ctl-search"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#6a6a6a" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="#6a6a6a" stroke-width="1.5" stroke-linecap="round"/></svg>' +
@@ -3000,6 +3029,11 @@
     }));
     document.getElementById('ctl-escala').addEventListener('change', ev => { CTL.zoom = parseFloat(ev.target.value); ctlPintarGantt(true); });
     document.getElementById('ctl-hoy').addEventListener('click', ctlIrAHoy);
+    document.getElementById('ctl-ver-gantt').addEventListener('click', () => {
+      try { localStorage.setItem('pac_ctl_gantt', ctlVerGantt() ? '0' : '1'); } catch (e) {}
+      ctlAplicarVerGantt(); if (ctlVerGantt()) ctlPintarGantt(true);
+    });
+    ctlAplicarVerGantt();
     document.getElementById('ctl-expandir').addEventListener('click', () => { CTL.colapsados.clear(); ctlPintarGantt(); });
     document.getElementById('ctl-contraer').addEventListener('click', () => { CTL.colapsados = new Set(CTL.conHijos || []); ctlPintarGantt(); });
 
@@ -3023,7 +3057,7 @@
 
   async function ctlCargarProyecto(slug){
     CTL.slug = slug; CTL.sel = null; CTL.modelo = null; CTL.tasks = []; CTL.wbsBIM = new Set(); CTL.colapsados = new Set();
-    CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
+    CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = CTL.contrPendiente || ''; CTL.contrPendiente = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
     ctlPararSim(); CTL.sim = null;
     CTL.unidad = '';
     ctlPintarChipsEstado();
@@ -3174,6 +3208,7 @@
     const sel = document.getElementById('ctl-contratista');
     if (!sel) return;
     const lista = ctlListaContratistas();
+    if (CTL.contratista && !lista.includes(CTL.contratista)) lista.unshift(CTL.contratista); // llego del Tablero PAC
     sel.innerHTML = '<option value="">👷 Todos los contratistas</option>' + lista.map(c => '<option value="' + escapeHtml(c) + '"' + (c === CTL.contratista ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('');
     sel.disabled = !lista.length;
     sel.title = lista.length ? 'Filtra las actividades del contratista (asignadas en el detalle o programadas en las actas) y sus elementos del modelo' : 'Asigna el contratista en el detalle de cada actividad o prográmale tareas para poder filtrar';
@@ -3209,6 +3244,14 @@
   function ctlColorContr(wbs){ return (CTL.coloresContr && CTL.coloresContr.get(ctlContrDe(wbs))) || ''; }
   function ctlRgb(hex){ const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
 
+  // Barras del Gantt: apagadas por defecto; el boton "Gantt" las enciende
+  function ctlVerGantt(){ try { return localStorage.getItem('pac_ctl_gantt') === '1'; } catch (e) { return false; } }
+  function ctlAplicarVerGantt(){
+    const on = ctlVerGantt(), g = document.getElementById('ctl-gantt'), b = document.getElementById('ctl-ver-gantt');
+    if (g) g.classList.toggle('sin-barras', !on);
+    if (b) { b.classList.toggle('activo', on); b.title = on ? 'Ocultar las barras del Gantt' : 'Ver las barras del Gantt'; }
+    ['ctl-hoy', 'ctl-escala'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; });
+  }
   function ctlPintarGantt(irAHoy){
     const cont = document.getElementById('ctl-gantt');
     if (!cont) return;
