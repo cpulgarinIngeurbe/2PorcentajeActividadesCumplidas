@@ -29,11 +29,16 @@ prueba = r'''
                   "return {n:ids.length,fuera:ids.filter(i=>fuera(m.get(i))).length}}")
     print('prepac',r); ok(r['n']>0 and r['fuera']==0,'PrePAC solo agrega obra ('+str(r['n'])+')')
     ok(all('compra' not in f['nombre'].lower() for f in pg.evaluate("__t.FR()")),'frentes de PrePAC sin compras')
-    # Filtro por nombre: no muestra actividades fuera de obra sin programar
+    # Filtro por nombre: vista completa muestra todo; la sencilla, solo obra
     pg.fill('#name-filter','compra'); pg.wait_for_timeout(400)
     r=pg.evaluate("()=>{const fuera="+JS_FUERA+";const m=new Map(__t.R().map(t=>[t.id,t]));const ids=[...document.querySelectorAll('[data-row-id]')].map(e=>+e.getAttribute('data-row-id'));"
                   "return {n:ids.length,fuera:ids.filter(i=>m.get(i)&&!m.get(i).children.length&&fuera(m.get(i))).length}}")
-    print('filtro',r); ok(r['fuera']==0,'filtro "compra" no muestra actividades de compras ('+str(r['n'])+' filas)')
+    print('filtro completa',r); ok(r['fuera']>0,'vista completa: se ve toda la programacion, compras incluidas ('+str(r['fuera'])+')')
+    pg.click('label.vs-switch'); pg.wait_for_timeout(500)
+    r=pg.evaluate("()=>{const fuera="+JS_FUERA+";const m=new Map(__t.R().map(t=>[t.id,t]));const ids=[...document.querySelectorAll('[data-row-id]')].map(e=>+e.getAttribute('data-row-id'));"
+                  "return {n:ids.length,fuera:ids.filter(i=>m.get(i)&&!m.get(i).children.length&&fuera(m.get(i))).length}}")
+    print('filtro sencilla',r); ok(r['fuera']==0,'vista sencilla: "compra" no muestra actividades de compras')
+    pg.click('label.vs-switch'); pg.wait_for_timeout(300)
     pg.fill('#name-filter',''); pg.wait_for_timeout(300)
     # Plan CyC: no se abre solo; se abre con el boton
     pg.wait_for_timeout(1500)

@@ -9721,8 +9721,8 @@
         const bimOk = !onlyBIM || wbsConBIM.has(r.wbs);
         // "Solo programadas" en la vista sencilla: todo lo programado, sin importar la pestaña
         const sencillaOk = !vistaSencilla || (onlyProgrammed ? (!r.children.length && !r.summary) : vsCumplePestana(r, vsTab));
-        // Lo ya programado se ve siempre; lo demas, solo si es de obra
-        const obraOk = quickTasksByTask.has(r.id) || esDeObra(r);
+        // Vista sencilla: solo obra (lo ya programado se ve siempre). Vista completa: toda la programacion
+        const obraOk = !vistaSencilla || quickTasksByTask.has(r.id) || esDeObra(r);
         return nameOk && matchesDateFilter(r) && programmedOk && prevWeekOk && bimOk && sencillaOk && obraOk;
       });
       if (vistaSencilla) {
