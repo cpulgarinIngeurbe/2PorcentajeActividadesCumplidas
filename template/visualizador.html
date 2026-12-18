@@ -2806,13 +2806,13 @@
     root.innerHTML =
       '<div class="dash-hdr tp-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe"><span class="ctl-hdr-div"></span>' +
         '<div class="mod-tabs"><button type="button" class="mod-tab" id="dash-ir-control">Control de actividades</button><button type="button" class="mod-tab activo">Tablero PAC</button><button type="button" class="mod-tab" id="dash-ir-app">Ir a la programación</button></div>' +
-        '<select id="tp-proy" class="tp-proy" aria-label="Proyecto"><option>Cargando proyectos…</option></select>' +
         '<div class="project-name"><strong>Tablero PAC</strong>' + escapeHtml(SESION.nombre || '') + '</div>' +
         '<button type="button" class="mod-tab" id="dash-salir">Salir</button>' +
       '</div>' +
       '<div class="tp-tabs" role="tablist">' + [['evaluada', 'Semana evaluada'], ['programada', 'Semana programada'], ['evolucion', 'Evolución']].map(([k, t]) =>
         '<button type="button" role="tab" data-tp-tab="' + k + '">' + t + '</button>').join('') + '</div>' +
       '<div class="tp-filtros"><span class="tp-flbl verde">▸ Filtrar</span>' +
+        '<span class="tp-flbl">Proyecto</span><select id="tp-proy" class="tp-proy" aria-label="Proyecto"><option>Cargando proyectos…</option></select>' +
         '<span id="tp-f-sem-w"><span class="tp-flbl">Semana</span><select id="tp-f-sem"></select></span>' +
         '<span class="tp-flbl">Contratista</span><select id="tp-f-contr"></select>' +
         '<span class="tp-flbl">Registrador</span><select id="tp-f-resp"></select>' +
