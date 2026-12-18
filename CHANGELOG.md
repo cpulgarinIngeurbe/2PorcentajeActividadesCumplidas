@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: PrePAC, filtros y vista sencilla solo muestran construcción (fuera plan de contratación y compras y trámites de servicios públicos). En Alcázar la tarea raíz del cronograma se llama "PROGRAMACIÓN DE OBRA" y dejaba pasar todo.
 
 - Ejes: se dibujan en el primer nivel de los elementos visibles (al filtrar un piso suben a ese piso; con
   pilotes se quedan en el nivel de la rejilla).

@@ -9174,12 +9174,14 @@
   function vsInfo(r){
     if (vsInfoRaw !== raw) {
       vsInfoCache = new Map(); vsInfoRaw = raw;
-      vsHayProgramacion = raw.some(x => x.children.length && normalizarTexto(x.name).includes('programacion'));
+      vsHayProgramacion = raw.some(x => x.children.length && (x.level || 0) >= 0 && normalizarTexto(x.name).includes('programacion'));
     }
     let info = vsInfoCache.get(r.id);
     if (info) return info;
     const anc = [];
-    for (let a = (taskById.get(r.id) || r).parent; a; a = a.parent) anc.unshift(a.name.trim());
+    // La tarea raiz del proyecto (nivel -1) no cuenta: en Alcazar se llama
+    // "PROGRAMACION DE OBRA - ALCAZAR" y dejaba pasar compras y tramites.
+    for (let a = (taskById.get(r.id) || r).parent; a; a = a.parent) if ((a.level || 0) >= 0) anc.unshift(a.name.trim());
     let iProg = -1;
     anc.forEach((n, i) => { if (normalizarTexto(n).includes('programacion')) iProg = i; });
     const partes = iProg >= 0 ? anc.slice(iProg + 1) : anc.slice(1);
@@ -9194,6 +9196,9 @@
     return info;
   }
   function vsCapitulos(r){ return vsInfo(r); }
+  // Solo construccion: fuera plan de contratacion y compras, tramites de
+  // servicios publicos, etc. (PrePAC y filtros de programar)
+  function esDeObra(r){ return vsInfo(r).programacion; }
   function actualizarBarraSencilla(){
     document.getElementById('sencilla-bar').classList.toggle('activa', vistaSencilla);
     document.getElementById('vista-sencilla-switch').checked = vistaSencilla;
@@ -9283,7 +9288,9 @@
         const bimOk = !onlyBIM || wbsConBIM.has(r.wbs);
         // "Solo programadas" en la vista sencilla: todo lo programado, sin importar la pestaña
         const sencillaOk = !vistaSencilla || (onlyProgrammed ? (!r.children.length && !r.summary) : vsCumplePestana(r, vsTab));
-        return nameOk && matchesDateFilter(r) && programmedOk && prevWeekOk && bimOk && sencillaOk;
+        // Lo ya programado se ve siempre; lo demas, solo si es de obra
+        const obraOk = quickTasksByTask.has(r.id) || esDeObra(r);
+        return nameOk && matchesDateFilter(r) && programmedOk && prevWeekOk && bimOk && sencillaOk && obraOk;
       });
       if (vistaSencilla) {
         // Plana, sin filas de capitulo; las pestañas por fecha van en orden de fecha
@@ -12737,7 +12744,7 @@
   function frentesPrePac(){
     const m = new Map();
     raw.forEach(t => {
-      if (t.children.length) return;
+      if (t.children.length || !esDeObra(t)) return;
       unidadesDeTarea(t).forEach((nombre, clave) => {
         if (!m.has(clave)) m.set(clave, { clave, nombre, nivel: 1, hojas: 0 });
         m.get(clave).hojas++;
@@ -12763,7 +12770,7 @@
     raw.forEach(task => {
       if (task.children.length > 0) return; // solo actividades, no capitulos/subcapitulos
       // Terminadas: por PAC o con "% Avance" del cronograma al 100 %
-      if (esTerminadaPac(task) || (parseFloat(task.pct) || 0) >= 100 || !enFrentes(task, frentes)) return;
+      if (!esDeObra(task) || esTerminadaPac(task) || (parseFloat(task.pct) || 0) >= 100 || !enFrentes(task, frentes)) return;
       if (quickTasksByTask.has(task.id)) { yaProgramadas++; return; } // no se pisa lo que ya tiene algo
       const inicio = parseDate(task[cIni]);
       const fin = parseDate(task[cFin]);
