@@ -45,7 +45,7 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     ult=c.evaluate("(()=>{const C=__t.ctl(); return [C.vg.filas[C.vg.filas.length-1].id, !!document.querySelector('.ctl-row[data-ctl-id=\"'+C.vg.filas[C.vg.filas.length-1].id+'\"]')];})()")
     ok(ult[1],'al bajar hasta el final se dibujan las ultimas filas')
     g.evaluate("e=>e.scrollTop=0"); c.wait_for_timeout(300)
-    fila=c.locator('#ctl-filas .ctl-row').nth(5); fid=fila.get_attribute('data-ctl-id'); fila.locator('.ctl-c-f').first.click(); c.wait_for_timeout(300)
+    fila=c.locator('#ctl-filas .ctl-row').nth(5); fid=fila.get_attribute('data-ctl-id'); fila.locator('.ctl-c-nom').first.click(); c.wait_for_timeout(300)
     ok(str(c.evaluate("__t.ctl().sel"))==fid and c.locator('.ctl-row.sel').count()==1,'clic en una fila la selecciona')
     g.evaluate("e=>e.scrollTop=0"); c.wait_for_timeout(300); n0=c.evaluate("__t.ctl().vg.filas.length")
     c.locator('[data-ctl-tg]').first.click(); c.wait_for_timeout(300); n1=c.evaluate("__t.ctl().vg.filas.length")
@@ -86,6 +86,17 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
       sel.value=''; sel.dispatchEvent(new Event('change')); return r;})()""")
     print('UNIDAD', {k:v for k,v in u.items() if k!='ops'}, u['ops'][:5])
     ok('Torre 1' in u['ops'] and u['filas']>0 and u['fuera']==0 and u['dibujados']==u['esperados'],'filtro de unidad estructural: Gantt y modelo solo de la Torre 1')
+    fe=c.evaluate("""(()=>{const g=document.getElementById('ctl-gantt'); const r={oculto:g.classList.contains('sin-fechas'), chipRojo:!!document.querySelector('[data-ctl-estado="rojo"]')};
+      document.getElementById('ctl-ver-fechas').click(); const cab=[...document.querySelectorAll('.ctl-head .ctl-c-f')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent);
+      r.cab=cab; r.activo=document.getElementById('ctl-ver-fechas').classList.contains('activo'); document.getElementById('ctl-ver-fechas').click(); r.ocultoOtraVez=g.classList.contains('sin-fechas'); return r;})()""")
+    ok(fe['oculto'] and fe['activo'] and fe['cab']==['Inicio LB','Fin LB','Inicio proy.','Fin proy.'] and fe['ocultoOtraVez'],'boton Fechas: ocultas por defecto; muestra linea base y proyeccion '+str(fe['cab']))
+    ok(not fe['chipRojo'],'sin el filtro "No ejecutados" (queda dentro de Programados)')
+    nr=c.evaluate("""(()=>{__t.ctlSeleccionar(null); const C=__t.ctl(), B=__t.bim(); const chip=v=>document.querySelector('[data-ctl-estado="'+v+'"]').click();
+      chip(''); chip('amarillo'); const antes=B.geo.drawRange.count/36;
+      const nuevos=C.modelo.filter(e=>e.wbsVinculado && !C.idsUltimaActa.has(e.globalId) && (C.estados.get(e.globalId)||'Pendiente')==='Pendiente').slice(0,5);
+      nuevos.forEach(e=>C.noEjec.set(e.globalId,'2026-12-01')); chip(''); chip('amarillo'); const despues=__t.bim().geo.drawRange.count/36;
+      nuevos.forEach(e=>C.noEjec.delete(e.globalId)); return {antes, despues, n:nuevos.length};})()""")
+    ok(nr['n']==5 and nr['despues']==nr['antes']+5,'Programados incluye en rojo lo no cumplido '+str(nr))
     ok(not errs,'sin errores: '+str(errs))
     if os.environ.get('CTL_FOTO'):
         c.evaluate("(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=\"amarillo\"]').click(); document.querySelector('[data-ctl-tb=\"color\"]').click();})()"); c.wait_for_timeout(600); c.screenshot(path=os.environ['CTL_FOTO'])
