@@ -52,7 +52,7 @@ prueba = "    IFC=" + repr(IFC) + "; FOTO=" + repr(FOTO) + "\n" + r'''
       const bajo=Math.min(...ys), ctl=V.caja?V.caja[1]:B.geo.boundingBox.min.y;
       const alto=B.geo.boundingBox.max.y-3; B.ejes.nivel(alto); const ys2=[]; for(let k=1;k<p.length;k+=3) ys2.push(p[k]);
       B.ejes.nivel(ctl); return {bajo, ctl, subido:Math.min(...ys2), alto};})()""")
-    ok(n['bajo']>=n['ctl']-0.01 and abs(n['subido']-n['alto'])<0.01,'los ejes se dibujan en el primer nivel de lo visible '+str(n))
+    ok(abs(n['bajo']-n['ctl'])<0.01 and abs(n['subido']-n['alto'])<0.01,'los ejes se dibujan en el nivel del elemento visible mas bajo '+str(n))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

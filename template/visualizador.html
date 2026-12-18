@@ -114,16 +114,16 @@
   .fn-switch input:focus-visible + span{outline:2px solid #a2c617; outline-offset:2px;}
   /* Boton PrePAC: pildora destacada (funcion clave); hover cambia a verde
      de marca y al oprimirlo se hunde con sombreado interior */
-  #mpp-root #btn-crear-prepac{display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 18px; border-radius:999px;
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos){display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 18px; border-radius:999px;
     background:linear-gradient(180deg, #ffffff, #eef0ea); color:#16180f; border:1px solid #dfe3d2; font-size:14.5px; font-weight:800; letter-spacing:.01em;
     cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.28), inset 0 1px 0 #fff; transition:background .2s, color .2s, box-shadow .2s, transform .12s; font-family:inherit;}
-  #mpp-root #btn-crear-prepac svg{flex:none; transition:transform .25s;}
-  #mpp-root #btn-crear-prepac:hover{background:linear-gradient(180deg, #b7dc2b, #8aa51f); color:#16180f; border-color:#a2c617;
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos) svg{flex:none; transition:transform .25s;}
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):hover{background:linear-gradient(180deg, #b7dc2b, #8aa51f); color:#16180f; border-color:#a2c617;
     box-shadow:0 8px 24px rgba(162,198,23,.45), 0 0 0 4px rgba(162,198,23,.18); transform:translateY(-1px);}
-  #mpp-root #btn-crear-prepac:hover svg{transform:rotate(-8deg) scale(1.12);}
-  #mpp-root #btn-crear-prepac:active{transform:translateY(1px); background:linear-gradient(180deg, #8aa51f, #758b29);
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):hover svg{transform:rotate(-8deg) scale(1.12);}
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):active{transform:translateY(1px); background:linear-gradient(180deg, #8aa51f, #758b29);
     box-shadow:inset 0 3px 8px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);}
-  #mpp-root #btn-crear-prepac:focus-visible{outline:none; box-shadow:0 0 0 3px #fff, 0 0 0 6px #a2c617;}
+  #mpp-root :is(#btn-crear-prepac, #btn-plan-cyc, #btn-change-project, #btn-ver-restricciones, #btn-ver-lecciones, #btn-ver-fotos):focus-visible{outline:none; box-shadow:0 0 0 3px #fff, 0 0 0 6px #a2c617;}
   .prepac-opciones{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;}
   .prepac-frentes{margin:0 0 12px; padding:10px 12px; background:#f6f7f2; border:1px solid #e3e6d8; border-radius:10px; font-size:12.5px;}
   .prepac-frentes-hdr{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;}
@@ -710,7 +710,7 @@
   .ctr-tarea-btn:hover{background:#f1f3ea;}
   #project-select-modal .modal-hdr{
     background:linear-gradient(120deg, #23241c, #1c1d18 60%); color:#fff; padding:16px 20px; display:flex; align-items:center;
-    justify-content:space-between; gap:10px; position:sticky; top:0;
+    justify-content:space-between; gap:10px; position:sticky; top:0; z-index:6;
     border-bottom:3px solid; border-image:linear-gradient(90deg, #a2c617, #758b29) 1;
   }
   #project-select-modal .modal-hdr h2{font-size:14px; margin:0; font-weight:700;}
@@ -1669,6 +1669,7 @@
     <button id="btn-ver-restricciones" style="display:none;">🚧 Restricciones</button>
     <button id="btn-ver-lecciones" style="display:none;">📘 Lecciones aprendidas</button>
     <button id="btn-ver-fotos" style="display:none;">📷 Fotos</button>
+    <button id="btn-plan-cyc" style="display:none;" title="Plan de contratación y compras y restricciones del proyecto">📦 Plan CyC</button>
     <button id="btn-crear-prepac" style="display:none;" title="Programa de un clic las actividades en ejecución con su % teórico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20c2.2-6.5 4.3-9.5 6-9.5 2.1 0-.9 7 1.2 7 1.6 0 3.4-5.3 5.4-5.3 1.4 0 .6 3.6 2.4 3.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 4.5l1 2.2 2.3.4-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.4z" fill="currentColor"/></svg>PrePAC</button>
     <button id="btn-cerrar-sesion" type="button" title="Salir sin finalizar: lo programado queda guardado en este navegador para tu cuenta" style="margin-left:auto; background:#fff; color:#4a4a3d; border:1.5px solid #dfe3d2; padding:8px 16px; border-radius:10px; font-weight:700; cursor:pointer; font-size:12.5px;">🚪 Cerrar sesión</button>
     <button id="btn-generate-acta" style="display:none; margin-left:8px; background:linear-gradient(135deg, #ffd700, #ffb300); color:#16180f; border:none; padding:9px 18px; border-radius:10px; font-weight:700; cursor:pointer; font-size:12.5px; box-shadow:0 4px 12px rgba(255,183,0,.3);">📄 Finalizar reunión</button>
@@ -5711,12 +5712,11 @@
     aplicar();
     BIM.ejes = {
       aplicar, alternar, alternarEje, ejeEn,
-      // Los ejes se dibujan en el primer nivel de lo que se ve: si los
-      // elementos visibles empiezan mas arriba que la rejilla (otro piso),
-      // la rejilla sube hasta ahi; si empiezan mas abajo (pilotes), se queda.
+      // Los ejes se dibujan en el nivel del elemento visible mas bajo (suben
+      // o bajan con lo que se ve: otro piso, pilotes...).
       nivel(yMin){
         const ok = yMin !== null && yMin !== undefined && isFinite(yMin);
-        for (let k = 0; k < alturaIFC.length; k++) pos[k * 3 + 1] = ok ? Math.max(alturaIFC[k], yMin) : alturaIFC[k];
+        for (let k = 0; k < alturaIFC.length; k++) pos[k * 3 + 1] = ok ? yMin : alturaIFC[k];
         geo.attributes.position.needsUpdate = true;
         geo.computeBoundingSphere();
         lineas.computeLineDistances();
@@ -11352,6 +11352,7 @@
       aplicarFuncionesProyecto();
       document.getElementById('btn-ver-fotos').style.display = '';
       document.getElementById('btn-crear-prepac').style.display = '';
+      document.getElementById('btn-plan-cyc').style.display = '';
       closeProjectSelect();
       mostrarToast('Acta reabierta' + (noEncontradas ? ' (' + noEncontradas + ' tarea(s) ya no existen en el cronograma actual)' : '') + (deOtros ? '. Las ' + deOtros + ' tarea(s) de otros registradores se conservan en el acta' : '') + '. Puedes seguir agregando información.');
     } catch (err) {
@@ -12090,10 +12091,7 @@
     cargarRestricciones(slug).then(mapa => {
       restriccionesPorWbs = mapa;
       renderBody();
-      // Resumen de apertura de reunion: solo si este proyecto sigue siendo
-      // el que esta abierto (pudo haberse cambiado de proyecto mientras esta
-      // carga, que es asincrona, todavia estaba en curso).
-      if (currentSlug === slug) mostrarResumenReunion();
+      // El plan de contratacion y compras ya no se abre solo: boton "Plan CyC".
     });
 
     GLOBAL_MIN_DATE = null; GLOBAL_MAX_DATE = null;
@@ -12872,6 +12870,7 @@
     });
   }
   document.getElementById('btn-crear-prepac').addEventListener('click', abrirPrePac);
+  document.getElementById('btn-plan-cyc').addEventListener('click', () => mostrarResumenReunion());
 
   // Identifica si una actividad pertenece al capitulo de "Plan de
   // contratacion y compras": se busca por nombre (del capitulo o de
@@ -12897,8 +12896,7 @@
     return false;
   }
 
-  // Resumen que se muestra automaticamente cada vez que se abre un proyecto
-  // (como arranque de la reunion semanal): que hay que gestionar de compras
+  // Resumen del boton "Plan CyC" (arranque de la reunion semanal): que hay que gestionar de compras
   // en las proximas 6 semanas, y las restricciones completas del proyecto.
   function mostrarResumenReunion(){
     if (!currentSlug) return;
@@ -13562,6 +13560,7 @@
       aplicarFuncionesProyecto();
       document.getElementById('btn-ver-fotos').style.display = '';
       document.getElementById('btn-crear-prepac').style.display = '';
+      document.getElementById('btn-plan-cyc').style.display = '';
       closeProjectSelect();
     } catch (err) {
       projectStatus.textContent = 'Error: ' + String(err.message || err);

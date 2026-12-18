@@ -35,6 +35,19 @@ prueba = r'''
                   "return {n:ids.length,fuera:ids.filter(i=>m.get(i)&&!m.get(i).children.length&&fuera(m.get(i))).length}}")
     print('filtro',r); ok(r['fuera']==0,'filtro "compra" no muestra actividades de compras ('+str(r['n'])+' filas)')
     pg.fill('#name-filter',''); pg.wait_for_timeout(300)
+    # Plan CyC: no se abre solo; se abre con el boton
+    pg.wait_for_timeout(1500)
+    ok('Resumen de reuni' not in (pg.evaluate("(document.querySelector('#admin-modal-overlay.active')||{}).innerText||''")),'al abrir el proyecto no sale la ventana de compras')
+    ok(pg.is_visible('#btn-plan-cyc'),'boton Plan CyC visible')
+    est=pg.evaluate("['btn-crear-prepac','btn-plan-cyc','btn-ver-restricciones','btn-ver-fotos','btn-change-project'].map(i=>{const c=getComputedStyle(document.getElementById(i));return c.borderRadius+'|'+c.backgroundImage.slice(0,40)+'|'+c.fontWeight})")
+    ok(len(set(est))==1,'botones con la misma estetica que PrePAC '+str(set(est)))
+    pg.locator('.hdr').screenshot(path=SP+'/botones.png'); print('captura:',SP+'/botones.png')
+    pg.click('#btn-plan-cyc'); pg.wait_for_selector('#admin-modal-overlay.active')
+    ok('Plan de contrataci' in pg.inner_text('#admin-modal-overlay'),'Plan CyC abre plan de contratacion y compras')
+    pg.evaluate("document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'))")
+    # Seleccion de proyectos: el encabezado queda por encima de las tarjetas al bajar
+    z=pg.evaluate("getComputedStyle(document.querySelector('#project-select-modal .modal-hdr')).zIndex")
+    ok(z not in ('auto','0'),'encabezado del selector de proyectos por encima de las tarjetas (z '+z+')')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

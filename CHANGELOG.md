@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: el plan de contratación y compras ya no se abre solo al entrar; nuevo botón "Plan CyC". Botones Cambiar proyecto, Restricciones, Lecciones y Fotos con la estética de PrePAC. Selector de proyectos: al bajar, las tarjetas ya no tapan el encabezado. Ejes: en el nivel del elemento visible más bajo.
 - Programar: PrePAC, filtros y vista sencilla solo muestran construcción (fuera plan de contratación y compras y trámites de servicios públicos). En Alcázar la tarea raíz del cronograma se llama "PROGRAMACIÓN DE OBRA" y dejaba pasar todo.
 
 - Ejes: se dibujan en el primer nivel de los elementos visibles (al filtrar un piso suben a ese piso; con
