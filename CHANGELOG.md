@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Control de actividades: filtro de modelo BIM (todos por defecto) cuando el proyecto tiene varios modelos con elementos vinculados (p. ej. estructura y arquitectura); al pasar el cursor se ve el modelo del elemento.
 - Programar: la vista completa vuelve a mostrar toda la programación (compras, trámites, etc.); solo la vista sencilla y el PrePAC se limitan a construcción.
 - Control de actividades: botón 📅 Fechas (ocultas por defecto) con inicio/fin de línea base y de proyección. El filtro Programados muestra en amarillo la última programación y en rojo lo calificado como no cumplido; se quita el filtro "No ejecutados".
 - Programar: botón 📅 en cada tarea para indicar el día de terminación dentro de la semana de planeación (opcional). Sale "(Finaliza ...)" en lo programado, "Se terminará el ..." en el acta y en la calificación.

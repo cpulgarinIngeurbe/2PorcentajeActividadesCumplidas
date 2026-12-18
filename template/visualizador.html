@@ -2990,6 +2990,7 @@
         '<span class="corte-badge" id="ctl-corte" style="display:none;"></span>' +
         '<span class="ctl-fsep"></span><span class="ctl-lbl">Contratista</span><select id="ctl-contratista" aria-label="Contratista"><option value="">👷 Todos los contratistas</option></select>' +
         '<span class="ctl-fsep"></span><span class="ctl-lbl">Unidad</span><select id="ctl-unidad" aria-label="Unidad estructural"><option value="">🏢 Todas las unidades</option></select>' +
+        '<span id="ctl-modelo-wrap" style="display:none"><span class="ctl-fsep"></span><span class="ctl-lbl">Modelo</span><select id="ctl-modelo" aria-label="Modelo BIM"><option value="">📦 Todos los modelos</option></select></span>' +
         '<span class="ctl-fsep"></span><label><input type="checkbox" id="ctl-solo-bim"> Solo con modelo BIM</label>' +
         '<label title="Actividades con al menos un registro fotográfico"><input type="checkbox" id="ctl-solo-fotos"> Solo con registro 📷</label>' +
         '<span class="ctl-fsep"></span><span class="ctl-estados" id="ctl-estados"></span>' +
@@ -3040,6 +3041,7 @@
       if (CTL.sel !== null && CTL.unidad) { const t = CTL.tasks.find(z => z.id === CTL.sel); if (!t || !ctlEnUnidad(t)) CTL.sel = null; }
       ctlPintarGantt(); ctlPintarVisor();
     });
+    document.getElementById('ctl-modelo').addEventListener('change', ev => { CTL.modeloSel = ev.target.value; ctlPintarVisor(); });
     root.querySelectorAll('[data-ctl-tab]').forEach(b => b.addEventListener('click', () => {
       CTL.tab = b.getAttribute('data-ctl-tab');
       root.querySelectorAll('[data-ctl-tab]').forEach(x => x.classList.toggle('activo', x === b));
@@ -3081,7 +3083,7 @@
     CTL.slug = slug; CTL.sel = null; CTL.modelo = null; CTL.tasks = []; CTL.wbsBIM = new Set(); CTL.colapsados = new Set();
     CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = CTL.contrPendiente || ''; CTL.contrPendiente = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
     ctlPararSim(); CTL.sim = null;
-    CTL.unidad = '';
+    CTL.unidad = ''; CTL.modeloSel = ''; CTL.nModelos = 0;
     ctlPintarChipsEstado();
     ctlPintarFiltroContratista();
     ctlPintarFiltroUnidad();
@@ -3139,6 +3141,7 @@
       CTL.modelo = (data && data.elements) || [];
       CTL.estados = estados;
       CTL.wbsBIM = new Set(CTL.modelo.filter(e => e.wbsVinculado).map(e => e.wbsVinculado));
+      ctlPintarFiltroModelo();
       ctlPintarGantt();
       ctlPintarVisor();
     } catch (e) {
@@ -3226,6 +3229,20 @@
     if (CTL.unidad && !cuenta.has(CTL.unidad)) CTL.unidad = '';
     sel.innerHTML = '<option value="">🏢 Todas las unidades</option>' + lista.map(f => '<option value="' + escapeHtml(f.clave) + '"' + (f.clave === CTL.unidad ? ' selected' : '') + '>' + escapeHtml(f.nombre) + '</option>').join('');
     sel.disabled = !lista.length;
+  }
+  // Modelo BIM (arquitectura, estructura...): todos juntos por defecto; el
+  // filtro aparece solo con mas de un modelo con elementos vinculados
+  function ctlEnModelo(el){ return !CTL.modeloSel || el.modelo === CTL.modeloSel; }
+  function ctlPintarFiltroModelo(){
+    const sel = document.getElementById('ctl-modelo'), wrap = document.getElementById('ctl-modelo-wrap');
+    if (!sel) return;
+    const cuenta = new Map();
+    ctlModeloVinc().forEach(e => { if (e.modelo) cuenta.set(e.modelo, (cuenta.get(e.modelo) || 0) + 1); });
+    const lista = Array.from(cuenta.keys()).sort((a, b) => a.localeCompare(b, 'es'));
+    CTL.nModelos = lista.length;
+    if (CTL.modeloSel && !cuenta.has(CTL.modeloSel)) CTL.modeloSel = '';
+    sel.innerHTML = '<option value="">📦 Todos los modelos</option>' + lista.map(m => '<option value="' + escapeHtml(m) + '"' + (m === CTL.modeloSel ? ' selected' : '') + '>' + escapeHtml(m) + ' (' + cuenta.get(m).toLocaleString('es-CO') + ')</option>').join('');
+    wrap.style.display = lista.length > 1 ? 'contents' : 'none';
   }
   function ctlPintarFiltroContratista(){
     const sel = document.getElementById('ctl-contratista');
@@ -3733,6 +3750,7 @@
     const caja = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let i = 0; i < R.length; i++) {
       const r = R[i], el = V.base[r.elIndex], v0 = r.vStart, v1 = v0 + r.vCount;
+      if (CTL.modeloSel && el.modelo !== CTL.modeloSel) continue; // otro modelo: ni color ni esqueleto
       if (!cfg.propios || cfg.propios.has(el.globalId)) {
         for (let v = v0; v < v1; v++) iM[nm++] = v;
         const c = cfg.colorDe(el);
@@ -3827,7 +3845,7 @@
     let aviso = '', leyendaEstado = [], dibujados, idsPropios = null, colorEstado;
 
     if (modoControl) {
-      const baseAlcance = CTL.modelo.filter(e => e.wbsVinculado && wbsAlcance.has(e.wbsVinculado));
+      const baseAlcance = CTL.modelo.filter(e => e.wbsVinculado && wbsAlcance.has(e.wbsVinculado) && ctlEnModelo(e));
       const colorDe = el => {
         const g = el.globalId;
         const e = estadoDe(g);
@@ -3871,13 +3889,14 @@
         '<span class="ctl-ley">Elige una actividad o un capítulo para ver su estado · clic en un elemento para ir a su actividad</span>';
       if (t) aviso = 'La selección no tiene elementos del modelo vinculados.';
       if (!V.base.length) aviso = 'Ningún elemento del modelo está vinculado a una actividad todavía.';
-      dibujados = V.base;
+      dibujados = CTL.modeloSel ? V.base.filter(ctlEnModelo) : V.base;
       colorEstado = el => CTL_COLOR[ctlColorGeneral(el)];
       leyendaEstado = [[CTL_HEX.rojo, 'No ejecutado'], [CTL_HEX.amarillo, 'Programado'], [CTL_HEX.verde, 'Ejecutado'], [CTL_HEX.azul, 'Pendiente por ejecutar']];
       V.hover = el => '<strong>' + escapeHtml(el.name || el.ifcType || '') + '</strong>' +
         (el.nivel ? '<br>' + escapeHtml(el.nivel) : '') +
         (el.wbsVinculado ? '<br><span style="opacity:.8;">' + escapeHtml(nombreAct(el.wbsVinculado)) + '</span>' : '');
     }
+    if (CTL.nModelos > 1) { const hv = V.hover; V.hover = el => hv(el) + (el.modelo ? '<br><span style="opacity:.7;">📦 ' + escapeHtml(el.modelo) + '</span>' : ''); }
     // Color por: estado, contratista de la actividad, actividad o material
     let colorDe = colorEstado, items = leyendaEstado;
     const contar = f => { const m = new Map(); dibujados.forEach(e => { const k = f(e); m.set(k, (m.get(k) || 0) + 1); }); return Array.from(m.entries()).sort((a, b) => b[1] - a[1]); };

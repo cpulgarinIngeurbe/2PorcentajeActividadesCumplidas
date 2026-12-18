@@ -26,7 +26,7 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
     r=c.evaluate("""async(H)=>{document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); await __t.cargarScriptThree();
       const F=[[0,1,2],[0,2,3],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
       const els=[]; for(let k=0;k<30000;k++){const x=(k%60)*1.2,y=Math.floor(k/60)%25*1.2,z=Math.floor(k/1500)*3;
-        els.push({globalId:'g'+k,nivel:'Piso '+Math.floor(k/1500),name:'Muro '+k,wbsVinculado:k%3?H[k%H.length]:null,vertices:[[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z],[x,y,z+2.8],[x+1,y,z+2.8],[x+1,y+1,z+2.8],[x,y+1,z+2.8]],faces:F});}
+        els.push({globalId:'g'+k,modelo:k%2?'Estructura':'Arquitectura',nivel:'Piso '+Math.floor(k/1500),name:'Muro '+k,wbsVinculado:k%3?H[k%H.length]:null,vertices:[[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z],[x,y,z+2.8],[x+1,y,z+2.8],[x+1,y+1,z+2.8],[x,y+1,z+2.8]],faces:F});}
       __t.setModelo('sin',els); await __t.mostrarControlActividades();
       let t0=performance.now(); await __t.ctlCargarProyecto('sin'); const carga=performance.now()-t0;
       document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'));
@@ -97,6 +97,12 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
       nuevos.forEach(e=>C.noEjec.set(e.globalId,'2026-12-01')); chip(''); chip('amarillo'); const despues=__t.bim().geo.drawRange.count/36;
       nuevos.forEach(e=>C.noEjec.delete(e.globalId)); return {antes, despues, n:nuevos.length};})()""")
     ok(nr['n']==5 and nr['despues']==nr['antes']+5,'Programados incluye en rojo lo no cumplido '+str(nr))
+    mo=c.evaluate("""(()=>{__t.ctlSeleccionar(null); const C=__t.ctl(), B=__t.bim(); const chip=v=>document.querySelector('[data-ctl-estado="'+v+'"]').click(); chip('');
+      const sel=document.getElementById('ctl-modelo'); const r={visible:getComputedStyle(document.getElementById('ctl-modelo-wrap')).display!=='none', ops:[...sel.options].map(o=>o.value)};
+      const tot=()=>(B.geo.drawRange.count+B.geoContexto.drawRange.count)/36; r.todos=tot();
+      sel.value='Estructura'; sel.dispatchEvent(new Event('change')); r.est=tot(); r.esperado=C.modelo.filter(e=>e.wbsVinculado&&e.modelo==='Estructura').length;
+      sel.value=''; sel.dispatchEvent(new Event('change')); r.otraVez=tot(); return r;})()""")
+    ok(mo['visible'] and mo['ops']==['','Arquitectura','Estructura'] and mo['est']==mo['esperado'] and mo['otraVez']==mo['todos'] and mo['est']<mo['todos'],'filtro de modelo (todos por defecto; uno solo) '+str(mo))
     ok(not errs,'sin errores: '+str(errs))
     if os.environ.get('CTL_FOTO'):
         c.evaluate("(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=\"amarillo\"]').click(); document.querySelector('[data-ctl-tb=\"color\"]').click();})()"); c.wait_for_timeout(600); c.screenshot(path=os.environ['CTL_FOTO'])
