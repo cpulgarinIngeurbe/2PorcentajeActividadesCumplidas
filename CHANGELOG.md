@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: botón 📅 en cada tarea para indicar el día de terminación dentro de la semana de planeación (opcional). Sale "(Finaliza ...)" en lo programado, "Se terminará el ..." en el acta y en la calificación.
 - Tablero PAC y Control de actividades comparten proyecto y contratista al cambiar de pestaña. Control: las barras del Gantt se ven solo con el botón "📊 Gantt" (apagadas por defecto: queda la tabla).
 - Tablero PAC: entre Tablero y Control se cambia de pestaña sin recargar (sin splash; cada vista conserva su estado). Semanas por fecha de planeación ("15–22 nov") en vez de S1, S2…; Evolución con fecha de corte y rango (6 semanas por defecto).
 - Ejes: se leen en la unidad del IFC (mm, cm, pies); los de modelos ya subidos en mm o cm se corrigen al cargar (antes quedaban lejos del modelo y no se veían). Control de actividades: filtro de unidad estructural (Torre, UE, Plataforma...), igual que en PrePAC.

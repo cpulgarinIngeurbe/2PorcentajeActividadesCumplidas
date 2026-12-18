@@ -390,6 +390,20 @@
   #mpp-root .qt-row-inner input:focus, #mpp-root .qt-row-inner select:focus{
     outline:none; box-shadow:0 0 0 3px rgba(117,139,41,.18);
   }
+  #mpp-root .qt-fin-wrap{position:relative; display:inline-flex;}
+  #mpp-root .qt-fin-btn{height:36px; min-width:40px; padding:0 10px; border:1px solid #dfe3d2; border-radius:9px; background:#fff; cursor:pointer; font-size:13px; white-space:nowrap; font-family:inherit; color:#4a4a3d;}
+  #mpp-root .qt-fin-btn:hover{background:#f1f3ea;}
+  #mpp-root .qt-fin-btn.activo{background:#eef4dc; border-color:#a2c617; color:#3d4a0e; font-weight:700;}
+  #mpp-root .qt-fin-pop{position:absolute; top:calc(100% + 6px); right:0; z-index:30; background:#fff; border:1px solid #dfe3d2; border-radius:12px; padding:10px; box-shadow:0 10px 28px rgba(0,0,0,.18); width:max-content;}
+  #mpp-root .qt-fin-tit{font-size:11px; color:#6b6b5c; margin-bottom:6px; font-weight:600;}
+  #mpp-root .qt-fin-dias{display:flex; gap:4px;}
+  #mpp-root .qt-fin-dias button{width:40px; padding:5px 0; border:1px solid #e3e6d8; border-radius:8px; background:#fafbf6; cursor:pointer; font-size:14px; font-weight:700; color:#33352c; display:flex; flex-direction:column; align-items:center; line-height:1.1; font-family:inherit;}
+  #mpp-root .qt-fin-dias button small{font-size:9.5px; font-weight:500; color:#8e8d85; text-transform:capitalize;}
+  #mpp-root .qt-fin-dias button:hover{border-color:#a2c617; background:#f1f6e0;}
+  #mpp-root .qt-fin-dias button.activo{background:linear-gradient(180deg, #b7dc2b, #8aa51f); border-color:#8aa51f; color:#16180f;}
+  #mpp-root .qt-fin-dias button.activo small{color:#33352c;}
+  #mpp-root .qt-fin-quitar{margin-top:8px; width:100%; border:none; background:none; color:#8a5a3d; font-size:11.5px; cursor:pointer; text-decoration:underline; font-family:inherit;}
+  #mpp-root .qt-fin-tag{color:#8a5a00; font-weight:600;}
   #mpp-root .qt-mic-btn{
     border:1px solid var(--brand-end); background:#fff; border-radius:8px; width:32px; height:32px;
     font-size:14px; cursor:pointer; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
@@ -7065,7 +7079,7 @@
           contractor: contractor.name, activity: task.activity, wbs: task.wbs || null, text: task.text, qty: task.qty, unit: task.unit,
           aptos: task.aptos || [], elementosBIM: task.elementosBIM || [], manualId: task.manualId || null,
           orden: (task.orden === undefined || task.orden === null) ? 999999 : task.orden,
-          fecha: task.fecha || '',
+          fecha: task.fecha || '', finDia: task.finDia || null,
           responsable: task.responsable || null, responsableNombre: task.responsableNombre || null,
         });
       });
@@ -7125,7 +7139,7 @@
           ).join('');
           html += `<tr data-pos="${pos}" data-key="${key}" tabindex="0">
             <td>${escapeHtml(row.activity || '—')}</td>
-            <td>${escapeHtml(row.text || '—')}</td>
+            <td>${escapeHtml(row.text || '—')}${row.finDia ? `<div style="font-size:11px; color:#8a5a00; font-weight:600;">Finaliza ${escapeHtml(diaFinLargo(row.finDia))}</div>` : ''}</td>
             <td>${escapeHtml(row.contractor || '—')}</td>
             <td style="text-align:center; color:#5a5a4a;">${escapeHtml(row.qty != null && row.qty !== '' ? String(row.qty) : '—')}</td>
             <td style="text-align:center;"><input type="text" inputmode="decimal" class="rating-qty-input" data-qty-key="${key}" placeholder="0" title="Cantidad realmente ejecutada (vacío = 0)" value="${escapeHtml(draftQty != null ? String(draftQty) : '')}"></td>
@@ -9390,7 +9404,19 @@
     // equivalente de la antigua grilla de pisos/series (actas viejas).
     const tareaAbierta = quickTaskRowId !== null ? taskById.get(quickTaskRowId) : null;
     const contratistaAct = tareaAbierta ? contratistaDeActividad(tareaAbierta.wbs) : '';
-    return { text: '', qty: '', unit: defaultUnit, contractor: contratistaAct || defaultContractor, aptos: [], elementosBIM: [] };
+    return { text: '', qty: '', unit: defaultUnit, contractor: contratistaAct || defaultContractor, aptos: [], elementosBIM: [], finDia: '' };
+  }
+  // Dia de terminacion de una tarea dentro de la semana de planeacion ('AAAA-MM-DD')
+  function diaFinCorto(iso){ const d = parseDate(iso); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' }).replace(/\./g, '') : ''; }
+  function diaFinLargo(iso){ const d = parseDate(iso); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; }
+  function popDiasFin(actual){
+    const sp = semanaPlaneacion(), dias = [];
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    for (let d = new Date(sp.ini); d <= sp.fin; d = new Date(d.getTime() + 86400000)) dias.push(iso(d));
+    return '<div class="qt-fin-tit">¿Qué día termina?</div><div class="qt-fin-dias">' + dias.map(x => {
+      const d = parseDate(x);
+      return '<button type="button" data-fin="' + x + '"' + (x === actual ? ' class="activo"' : '') + '><small>' + d.toLocaleDateString('es-CO', { weekday: 'short' }).replace(/\./g, '') + '</small>' + d.getDate() + '</button>';
+    }).join('') + '</div><button type="button" class="qt-fin-quitar" data-fin="">Sin día específico</button>';
   }
   function quickTaskLineHasContent(d){
     return !!(d.text.trim() || d.qty);
@@ -10028,6 +10054,7 @@
       '<select class="qt-unit"><option value="">Unidad...</option>'+unitOptions+'</select>'+
       '<select class="qt-contractor"><option value="">Contratista...</option>'+contractorOptions+'<option value="Administrativo"'+(esAdmin?' selected':'')+'>Administrativo</option></select>'+
       '<select class="qt-admin-nombre" style="display:'+(esAdmin?'':'none')+';"><option value="">(sin especificar)</option>'+adminOptions+'</select>'+
+      '<span class="qt-fin-wrap"><button type="button" class="qt-fin-btn'+(d.finDia ? ' activo' : '')+'" title="'+(d.finDia ? 'Finaliza el '+escapeHtml(diaFinLargo(d.finDia)) : 'Día de terminación (opcional)')+'">📅'+(d.finDia ? ' '+escapeHtml(diaFinCorto(d.finDia)) : '')+'</button><div class="qt-fin-pop" hidden></div></span>'+
       (quickTaskLineHasContent(d) ? '<button type="button" class="qt-del-btn qt-line-del" title="Quitar esta tarea">🗑</button>' : '') +
       (i === 0 ? '<span class="qt-hint">Enter para guardar · Esc para cancelar</span>' : '') +
     '</div>';
@@ -10069,6 +10096,7 @@
         (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
       const resp = t.responsable ? '<span class="qt-resp" title="Responsable: ' + escapeHtml(t.responsableNombre || t.responsable) + '">' + escapeHtml(inicialesDe(t.responsableNombre || t.responsable)) + '</span>' : '';
       return '<div class="qt-summary-line">' + origen + resp + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
+        (t.finDia ? ' <span class="qt-fin-tag">(Finaliza ' + escapeHtml(diaFinLargo(t.finDia)) + ')</span>' : '') +
         (t.qty ? ' — ' + escapeHtml(t.qty) + (t.unit ? ' ' + escapeHtml(t.unit) : '') : '') +
         (t.contractor ? ' · ' + escapeHtml(t.contractor) : '') + '</span>' +
         (nBIM ? '<span class="qt-bim-tag" title="Programada sobre el modelo BIM">🧊 ' + nBIM + ' elem.</span>' : '') +
@@ -10274,7 +10302,7 @@
       }
       const filled = quickTaskDraftRows
         .filter(quickTaskLineHasContent)
-        .map(d => conResponsable(d, { text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], prepac: d.prepac || null, prepacFecha: d.prepacFecha || null }));
+        .map(d => conResponsable(d, { text: d.text.trim(), qty: d.qty, unit: d.unit, contractor: d.contractor, aptos: d.aptos || [], elementosBIM: d.elementosBIM || [], finDia: d.finDia || null, prepac: d.prepac || null, prepacFecha: d.prepacFecha || null }));
       // Si se borraron todas las lineas, la actividad queda sin tareas
       if (filled.length) quickTasksByTask.set(quickTaskRowId, filled);
       else quickTasksByTask.delete(quickTaskRowId);
@@ -10308,6 +10336,7 @@
     return true;
   }
 
+  document.addEventListener('click', ev => { if (!ev.target.closest('.qt-fin-wrap')) document.querySelectorAll('.qt-fin-pop').forEach(p => { p.hidden = true; }); });
   function wireQtLine(lineEl, i){
     const textEl = lineEl.querySelector('.qt-text');
     const qtyEl = lineEl.querySelector('.qt-qty');
@@ -10354,6 +10383,24 @@
       el.addEventListener('click', ev => ev.stopPropagation());
     });
 
+    const finBtn = lineEl.querySelector('.qt-fin-btn'), finPop = lineEl.querySelector('.qt-fin-pop');
+    finBtn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const abrir = finPop.hidden;
+      document.querySelectorAll('.qt-fin-pop').forEach(p => { p.hidden = true; });
+      if (abrir) { finPop.innerHTML = popDiasFin(quickTaskDraftRows[i].finDia || ''); finPop.hidden = false; }
+    });
+    finPop.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('[data-fin]');
+      if (!b) return;
+      const v = b.getAttribute('data-fin');
+      quickTaskDraftRows[i].finDia = v;
+      finBtn.classList.toggle('activo', !!v);
+      finBtn.textContent = '📅' + (v ? ' ' + diaFinCorto(v) : '');
+      finBtn.title = v ? 'Finaliza el ' + diaFinLargo(v) : 'Día de terminación (opcional)';
+      finPop.hidden = true;
+    });
     const micBtn = lineEl.querySelector('.qt-mic-btn');
     if (micBtn) wireMicBtn(micBtn, textEl, () => { quickTaskDraftRows[i].text = textEl.value; growIfNeeded(); });
 
@@ -11724,6 +11771,7 @@
           const contr = t.contractor || (c.name && c.name !== 'Sin contratista' ? c.name : '');
           const nueva = { text: t.text, qty: t.qty, unit: t.unit, contractor: contr, aptos: t.aptos || [], elementosBIM: t.elementosBIM || [] };
           if (t.responsable) { nueva.responsable = t.responsable; nueva.responsableNombre = t.responsableNombre || t.responsable; }
+          if (t.finDia) nueva.finDia = t.finDia;
           const ya = previas.get(taskId) || [], k = ya.indexOf(clave(nueva));
           if (k >= 0) { ya.splice(k, 1); return; }
           existentes.push(nueva);
@@ -12123,7 +12171,7 @@
         html += `
           <tr>
             <td>${t.manualId ? '<span style="display:inline-block; width:9px; height:9px; line-height:9px; border-radius:50%; background:#1f5f9e; color:#fff; font-size:6px; font-weight:800; text-align:center; margin-right:4px; vertical-align:middle; font-family:Arial,sans-serif;">C</span>' : ''}${escapeHtml(t.activity || '—')}${capituloLine}</td>
-            <td>${escapeHtml(t.text || '—')}${!registrador && t.responsableNombre ? `<div style="font-size: 7px; color: #6b7a99; margin-top: 2px;">Registró: ${escapeHtml(t.responsableNombre)}</div>` : ''}</td>
+            <td>${escapeHtml(t.text || '—')}${t.finDia ? `<div style="font-size: 7px; color: #8a5a00; font-weight: 700; margin-top: 2px;">Se terminará el ${escapeHtml(diaFinLargo(t.finDia))}</div>` : ''}${!registrador && t.responsableNombre ? `<div style="font-size: 7px; color: #6b7a99; margin-top: 2px;">Registró: ${escapeHtml(t.responsableNombre)}</div>` : ''}</td>
             <td style="text-align: center; font-weight: 600;">${escapeHtml(t.qty || '—')}</td>
             <td>${escapeHtml(t.unit || '—')}</td>
           </tr>
@@ -12321,6 +12369,7 @@
           aptos: t.aptos || [],
           elementosBIM: t.elementosBIM || [],
           manualId: t.manualId || null,
+          finDia: t.finDia || null,
           orden: t.orden,
           fecha: t.fecha || '',
           responsable: t.responsable || null,
