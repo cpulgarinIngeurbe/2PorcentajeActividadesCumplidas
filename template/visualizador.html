@@ -1547,7 +1547,7 @@
   .ctl-estados button.activo[data-ctl-estado="amarillo"]{background:#f5a132; border-color:#e08c1c; color:#2e1d05;}
   .ctl-estados button.activo[data-ctl-estado="rojo"]{background:#db3d33; border-color:#b8302a; color:#fff;}
   .ctl-estados button.activo[data-ctl-estado="verde"]{background:#54b84d; border-color:#43983d; color:#fff;}
-  .ctl-estados button.activo[data-ctl-estado="azul"]{background:#4380e6; border-color:#336bc6; color:#fff;}
+  .ctl-estados button.activo[data-ctl-estado="azul"]{background:#d9dbe0; border-color:#b8bbc3; color:#2d2d35;}
   .ctl-tabs{display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid #e2e2e2; background:#fafbf6;}
   .ctl-tabs button{border:none; background:none; padding:7px 14px; font-size:12.5px; color:#6a6a6a; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit;}
   .ctl-tabs button.activo{color:#1c1d18; font-weight:700; border-bottom-color:#a8c96a;}
@@ -3514,9 +3514,9 @@
   // pendientes de las actividades del contratista; gris = programado en
   // otra actividad. Sin contratista, el alcance es solo la actividad
   // elegida. El resto del modelo queda como silueta tenue.
-  const CTL_COLOR = { rojo: [0.86, 0.24, 0.2], amarillo: [0.961, 0.631, 0.196], verde: [0.33, 0.72, 0.3], azul: [0.26, 0.5, 0.9], neutro: [0.55, 0.57, 0.62] };
+  const CTL_COLOR = { rojo: [0.86, 0.24, 0.2], amarillo: [0.961, 0.631, 0.196], verde: [0.33, 0.72, 0.3], azul: [0.8, 0.81, 0.83], neutro: [0.55, 0.57, 0.62] };
 
-  const CTL_HEX = { rojo: '#db3d33', amarillo: '#f5a132', verde: '#54b84d', azul: '#4380e6', neutro: '#8c919e' };
+  const CTL_HEX = { rojo: '#db3d33', amarillo: '#f5a132', verde: '#54b84d', azul: '#c4c7ce', neutro: '#8c919e' };
 
   // Actividades (hojas) que cubre la seleccion: la actividad misma, o todas
   // las de un capitulo/subcapitulo.
@@ -3551,7 +3551,7 @@
   }
 
   // Estado de un elemento como color de control, sin seleccion de por medio
-  const CTL_ESTADOS = [['rojo', '🔴 No ejecutados'], ['amarillo', '🟡 Programados (última programación)'], ['verde', '🟢 Ejecutados'], ['azul', '🔵 Pendientes']];
+  const CTL_ESTADOS = [['rojo', '🔴 No ejecutados'], ['amarillo', '🟡 Programados (última programación)'], ['verde', '🟢 Ejecutados'], ['azul', '⚪ Pendientes']];
   function ctlColorGeneral(el){
     const e = CTL.estados.get(el.globalId) || 'Pendiente';
     if (e === 'Ejecutado') return 'verde';
@@ -14507,7 +14507,7 @@
   function ctlTextoElementos(c){
     if (!c.total) return 'No tiene elementos del modelo BIM vinculados.';
     return 'En el modelo tiene ' + c.total + ' elementos: ' + c.ejecutados + ' ejecutados (verde), ' + c.programados + ' programados (amarillo), ' +
-      c.pendientes + ' pendientes (azul) y ' + c.noEjecutados + ' no ejecutados (rojo).';
+      c.pendientes + ' pendientes (gris) y ' + c.noEjecutados + ' no ejecutados (rojo).';
   }
   function ctlAbrirModoSegunTexto(q){
     const n = normalizarTexto(q);
