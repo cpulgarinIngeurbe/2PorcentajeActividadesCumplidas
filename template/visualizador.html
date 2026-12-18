@@ -1354,6 +1354,76 @@
   .dash-vacio{color:#8e8d85; font-size:12.5px; margin:8px 0 0;}
   @media (max-width:640px){ .dash-grid{grid-template-columns:1fr;} .dash-hdr .dash-acciones{margin-left:0;} }
 
+  /* Tablero PAC de un proyecto (pestañas, tarjetas de indicadores, barras) */
+  html.vista-tablero body{zoom:1; padding:0; background:#eeefea; min-height:100vh;}
+  html.vista-tablero #dash-root{max-width:none; margin:0; font-family:'Segoe UI','Inter',system-ui,sans-serif; color:#2d2d35;}
+  #dash-root .tp-hdr{height:52px; flex-wrap:nowrap; gap:16px; padding:0 20px; background:#fff; color:#2d2d35; border-radius:0; border-bottom:1px solid #E4E3E5;
+    box-shadow:0 1px 4px rgba(0,0,0,.08); position:sticky; top:0; z-index:10;}
+  #dash-root .tp-hdr img{height:32px; object-fit:contain;}
+  #dash-root .tp-hdr .project-name{margin-left:auto; font-size:12px; color:#6b6b7a; text-align:right; line-height:1.4; white-space:nowrap;}
+  #dash-root .tp-hdr .project-name strong{display:block; font-size:13px; color:#2d2d35;}
+  .tp-proy{padding:6px 10px; font-size:13px; font-weight:600; border:1px solid #CDCED1; border-radius:6px; background:#fff; color:#2d2d35; font-family:inherit; min-width:180px; cursor:pointer;}
+  .tp-tabs{display:flex; gap:0; padding:0 20px; background:#fff; border-bottom:1px solid #E4E3E5;}
+  .tp-tabs button{padding:12px 22px; font-size:13px; font-weight:600; font-family:inherit; background:none; border:none; border-bottom:3px solid transparent; color:#7a7a86; cursor:pointer;}
+  .tp-tabs button:hover{color:#2d2d35;}
+  .tp-tabs button.activo{color:#2d2d35; border-bottom-color:#a2c617;}
+  .tp-filtros{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 20px; background:#f7f7f5; border-bottom:1px solid #E4E3E5; border-top:3px solid #a2c617;}
+  .tp-filtros > span{display:inline-flex; align-items:center; gap:10px;}
+  .tp-flbl{font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:#55555f;}
+  .tp-flbl.verde{color:#8aa51f; font-weight:700;}
+  .tp-filtros select, .tp-filtros input{padding:7px 10px; font-size:12.5px; border:1px solid #CDCED1; border-radius:5px; background:#fff; color:#2d2d35; font-family:inherit; min-width:140px; max-width:240px;}
+  .tp-filtros input{min-width:190px;}
+  .tp-filtros button{padding:7px 14px; font-size:12px; font-weight:700; font-family:inherit; border:none; border-radius:5px; background:#55555f; color:#fff; cursor:pointer;}
+  .tp-filtros button:hover{background:#3d3d45;}
+  .tp-mostrando{margin-left:auto; font-size:11.5px; color:#8a8a96;}
+  .tp-cuerpo{padding:18px 20px 40px;}
+  .tp-kpis{display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:16px;}
+  .tp-kpi{background:#fff; border-radius:10px; padding:16px 18px; border-top:4px solid #a2c617; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .tp-kpi.rojo{border-top-color:#e04b3a;} .tp-kpi.ambar{border-top-color:#e0a33c;}
+  .tp-kpi-t{font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#7a7a86;}
+  .tp-kpi-v{font-size:34px; font-weight:700; color:#4a4a52; line-height:1.15; margin:4px 0 2px; font-variant-numeric:tabular-nums;}
+  .tp-kpi-s{font-size:11.5px; color:#9a9aa3; margin-bottom:6px;}
+  .tp-chip{display:inline-block; font-size:11px; padding:2px 9px; border-radius:4px; background:#eceef0; color:#4a4a52; white-space:nowrap;}
+  .tp-chip.verde{background:#e8f3cf; color:#4f6512;} .tp-chip.rojo{background:#fbe3df; color:#c0392b;} .tp-chip.ambar{background:#fcefd6; color:#9a6510;} .tp-chip.gris{background:#eceef0;}
+  .tp-dos{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;}
+  .tp-card{background:#fff; border-radius:10px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin-bottom:16px; min-width:0;}
+  .tp-dos .tp-card{margin-bottom:0;}
+  .tp-card h3, .tp-h3b{font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:#2d2d35; margin:0; padding-bottom:8px; border-bottom:2px solid #e6e6e9; font-weight:700;}
+  .tp-card h3::before, .tp-h3b::before{content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#a2c617; margin-right:8px; vertical-align:1px;}
+  .tp-h3b{margin-top:22px; border-bottom:none;}
+  .tp-cuenta{font-weight:400; color:#9a9aa3; letter-spacing:.05em;}
+  .tp-card-sub{font-size:11px; color:#9a9aa3; margin:6px 0 12px;}
+  .tp-barras{display:flex; flex-direction:column; gap:8px;}
+  .tp-barra{display:grid; grid-template-columns:minmax(90px, 30%) 1fr 54px; align-items:center; gap:10px; font-size:12px;}
+  .tp-barra-n{text-align:right; color:#4a4a52; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tp-barra-p{position:relative; height:24px; background:#e2e2e4; border-radius:5px;}
+  .tp-barra-p b{position:absolute; left:0; top:0; bottom:0; border-radius:5px; color:#fff; font-size:11.5px; font-weight:700; line-height:24px; padding-left:8px; white-space:nowrap; overflow:visible;}
+  .tp-barra-p b.verde{background:linear-gradient(90deg, #6b7f1e, #a2c617);}
+  .tp-barra-p b.ambar{background:linear-gradient(90deg, #c98a10, #e0a64a);}
+  .tp-barra-p b.rojo{background:linear-gradient(90deg, #c0392b, #ee5b45);}
+  .tp-barra-p b.causa{background:#e0a64a;}
+  .tp-barra-p b.cuenta{background:linear-gradient(90deg, #6b7f1e, #a2c617);}
+  .tp-meta{position:absolute; top:-2px; bottom:-2px; width:2px; background:#6a6a6a; z-index:1; opacity:.6;}
+  .tp-barra-d{font-size:11.5px; color:#7a7a86; text-align:right; font-variant-numeric:tabular-nums;}
+  .tp-tabla{width:100%; border-collapse:collapse; font-size:12px;}
+  .tp-tabla th{text-align:left; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:#55555f; background:#f2f2f3; padding:8px 10px;}
+  .tp-tabla td{padding:8px 10px; border-bottom:1px solid #eeeef0; color:#2d2d35; vertical-align:top;}
+  .tp-tabla .num{text-align:center; font-variant-numeric:tabular-nums;}
+  .tp-tabla td.ok{color:#5a7a12; font-weight:700;} .tp-tabla td.no{color:#d0352b; font-weight:700;}
+  .tp-det th{background:#55555f; color:#fff;}
+  .tp-det td small{display:block; color:#8a8a96; font-size:11px; margin-top:2px;}
+  .tp-idx, .tp-fecha{color:#9a9aa3; white-space:nowrap;}
+  .tp-resp{font-size:11px; letter-spacing:.04em; text-transform:uppercase;}
+  .tp-causa{color:#6a6a74; font-size:11.5px;}
+  .tp-scroll{overflow:auto; margin-top:12px;}
+  .tp-pag{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:11.5px; color:#7a7a86;}
+  .tp-pag span{margin-right:auto;}
+  .tp-pag button{padding:6px 12px; font-size:12px; border:1px solid #CDCED1; border-radius:5px; background:#fff; cursor:pointer; font-family:inherit;}
+  .tp-pag button[disabled]{opacity:.4; cursor:default;}
+  .tp-graf svg{width:100%; height:auto; display:block; overflow:visible; margin-top:6px;}
+  .tp-vacio{color:#8e8d85; font-size:12.5px; padding:12px 2px;}
+  @media (max-width:1000px){ .tp-kpis{grid-template-columns:1fr 1fr;} .tp-dos{grid-template-columns:1fr;} #dash-root .tp-hdr{height:auto; flex-wrap:wrap; padding:8px 12px;} }
+
   /* --- Control de actividades (?vista=control): Gantt estilo ACC + visor BIM --- */
   #ctl-root{display:none; padding:12px 16px; color:#3c3c3c; font-family:'Segoe UI','Inter',system-ui,sans-serif;}
   #ctl-root.active{display:block;}
@@ -2495,154 +2565,290 @@
     abrirMenuUsuario();
   });
   // --- Tablero PAC (?vista=dashboard, o .../dashboard que redirige aqui) ---
-  // PAC de cada proyecto permitido: ultima semana calificada (con su estado),
-  // tendencia semanal y detalle por contratista. Lee pac/{slug}/historial.
   const VISTA_DASHBOARD = new URLSearchParams(location.search).get('vista') === 'dashboard';
-  let dashSemanas = 12;
+  // Tablero de un proyecto, en tres pestañas: semana evaluada (ultima acta
+  // calificada), semana programada (ultima acta guardada) y evolucion del PAC.
+  // Lee calificaciones/{slug}/historial (una por acta: vale la ultima) y
+  // actas/{slug}/historial (fecha y registrador de cada tarea). Los filtros
+  // (contratista, registrador, estado, texto) se aplican a todo.
+  const META_PAC = 0.85;
+  const TP = { proyectos: [], slug: '', label: '', tab: 'evaluada', semanas: [], programada: null, sem: -1, f: { contr: '', resp: '', estado: '', q: '' }, pag: 0, cargando: false };
+  const TP_POR_PAG = 20;
 
-  function estadoPac(pac){
-    if (pac >= 0.85) return { cls: 'bueno', txt: '✓ Bueno' };
-    if (pac >= 0.6) return { cls: 'atencion', txt: '▲ Atención' };
-    return { cls: 'critico', txt: '✕ Crítico' };
-  }
-  function pctTxt(v){ return Math.round(v * 100) + '%'; }
-
-  // Una entrada por acta (si una semana se califico dos veces, vale la ultima)
-  async function cargarSemanasPac(slug){
-    const snap = await dbFb.collection('pac/' + slug + '/historial').get();
+  async function cargarDatosTablero(slug){
+    const leer = (col, lim) => {
+      let q = dbFb.collection(col + '/' + slug + '/historial');
+      if (lim) q = q.orderBy('timestamp', 'desc').limit(lim);
+      return q.get().then(s => s.docs.map(d => d.data())).catch(e => { console.warn('Tablero ' + col + ':', e); return []; });
+    };
+    const [cals, actas] = await Promise.all([leer('calificaciones'), leer('actas', 120)]);
     const porActa = new Map();
-    snap.forEach(d => {
-      const r = d.data();
-      const clave = r.actaTimestamp || r.actaDate || d.id;
-      const previo = porActa.get(clave);
-      if (!previo || String(r.timestamp) > String(previo.timestamp)) porActa.set(clave, r);
+    cals.forEach(c => {
+      const k = c.actaTimestamp || c.actaDate || c.timestamp, p = porActa.get(k);
+      if (!p || String(c.timestamp) > String(p.timestamp)) porActa.set(k, c);
     });
-    return Array.from(porActa.values()).map(r => {
-      const cs = r.contractors || [];
-      const cumplidas = cs.reduce((a, c) => a + (c.cumplidas || 0), 0);
-      const total = cs.reduce((a, c) => a + (c.total || 0), 0);
-      return { fecha: r.actaDate || String(r.actaTimestamp || r.timestamp || '').slice(0, 10), orden: String(r.actaTimestamp || r.timestamp || ''),
-               cumplidas, total, pac: total ? cumplidas / total : 0, contratistas: cs };
-    }).filter(w => w.total > 0).sort((a, b) => a.orden.localeCompare(b.orden));
+    const actaPorTs = new Map(actas.map(a => [a.timestamp, a]));
+    const clave = (c, a, t) => [c || '', a || '', t || ''].join('|');
+    const tareasDe = a => (a && a.contractors || []).flatMap(c => (c.tasks || []).map(t => Object.assign({ contractor: c.name }, t)));
+    const quien = (x, y) => x.responsableNombre || x.responsable || (y && (y.responsableNombre || y.responsable)) || 'Sin registrador';
+    const semanas = Array.from(porActa.values())
+      .sort((a, b) => String(a.actaTimestamp || a.timestamp).localeCompare(String(b.actaTimestamp || b.timestamp)))
+      .map(c => {
+        const porClave = new Map(tareasDe(actaPorTs.get(c.actaTimestamp)).map(t => [clave(t.contractor, t.activity, t.text), t]));
+        const lineas = (c.ratings || []).filter(r => r && (r.cumplio === true || r.cumplio === false)).map(r => {
+          const t = porClave.get(clave(r.contractor, r.activity, r.text));
+          return { actividad: r.activity || '', detalle: r.text || '', contratista: r.contractor || 'Sin contratista', responsable: quien(r, t),
+                   fecha: (t && t.fecha) || '', cumplio: r.cumplio, causa: r.cumplio === false ? (r.reason || 'Sin causa') : '', cant: [r.qty, r.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') };
+        });
+        return { fecha: c.actaDate || String(c.actaTimestamp || c.timestamp || '').slice(0, 10), ts: c.actaTimestamp || '', lineas };
+      })
+      .filter(s => s.lineas.length);
+    semanas.forEach((s, i) => { s.n = i + 1; });
+    const ult = actas[0];
+    const programada = ult ? {
+      fecha: ult.actaDate || String(ult.timestamp || '').slice(0, 10),
+      calificada: semanas.some(s => s.ts === ult.timestamp),
+      lineas: tareasDe(ult).map(t => ({ actividad: t.activity || '', detalle: t.text || '', contratista: t.contractor || 'Sin contratista', responsable: quien(t),
+        fecha: t.fecha || '', cant: [t.qty, t.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') }))
+    } : null;
+    return { semanas, programada };
   }
 
-  // Linea del PAC semanal (0-100%) con la meta de 85% punteada. El tooltip
-  // se ubica en % del ancho (el body tiene zoom, los px del mouse no sirven).
-  // Ancho del viewBox cercano al ancho real de la tarjeta, para que el texto
-  // de los ejes no quede diminuto; margen derecho para la etiqueta de meta.
-  const DASH_W = 400, DASH_MI = 34, DASH_MD = 50;
-  function graficaPacHtml(semanas, id){
-    const W = DASH_W, H = 150, mi = DASH_MI, md = DASH_MD, ms = 8, mf = 22;
-    const n = semanas.length;
+  function tpFiltrar(lineas, conEstado){
+    const f = TP.f, q = normalizarTexto(f.q || '');
+    return lineas.filter(l => (!f.contr || l.contratista === f.contr) && (!f.resp || l.responsable === f.resp) &&
+      (!conEstado || !f.estado || (f.estado === 'si') === (l.cumplio === true)) &&
+      (!q || normalizarTexto([l.actividad, l.detalle, l.contratista, l.responsable, l.causa].join(' ')).includes(q)));
+  }
+  function tpPac(lineas){ const c = lineas.filter(l => l.cumplio === true).length; return { c, n: lineas.length, pac: lineas.length ? c / lineas.length : 0 }; }
+  function tpColor(p){ return p >= META_PAC ? 'verde' : p >= 0.6 ? 'ambar' : 'rojo'; }
+  function tpPct(v){ return (Math.round(v * 1000) / 10) + '%'; }
+  function tpFecha(f){ const d = parseDate(f); return d ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '') : (f || ''); }
+  function tpAgrupar(lineas, campo){
+    const m = new Map();
+    lineas.forEach(l => { const k = l[campo]; if (!m.has(k)) m.set(k, []); m.get(k).push(l); });
+    return m;
+  }
+  function tpKpi(color, titulo, valor, sub, chip, chipCls){
+    return '<div class="tp-kpi ' + color + '"><div class="tp-kpi-t">' + titulo + '</div><div class="tp-kpi-v">' + valor + '</div>' +
+      '<div class="tp-kpi-s">' + sub + '</div>' + (chip ? '<span class="tp-chip ' + (chipCls || '') + '">' + chip + '</span>' : '') + '</div>';
+  }
+  function tpCard(titulo, sub, cuerpo, extraCls){
+    return '<div class="tp-card' + (extraCls ? ' ' + extraCls : '') + '"><h3>' + titulo + '</h3>' + (sub ? '<p class="tp-card-sub">' + sub + '</p>' : '') + cuerpo + '</div>';
+  }
+  // Barras de PAC (con la meta marcada) o de conteo
+  function tpBarras(filas, modo){
+    if (!filas.length) return '<p class="tp-vacio">Sin datos con estos filtros.</p>';
+    const max = Math.max.apply(null, filas.map(f => f.v));
+    return '<div class="tp-barras">' + filas.map(f => {
+      const ancho = modo === 'pac' ? f.v * 100 : (max ? f.v / max * 100 : 0);
+      const cls = modo === 'pac' ? tpColor(f.v) : modo === 'causa' ? 'causa' : 'cuenta';
+      return '<div class="tp-barra"><span class="tp-barra-n" title="' + escapeHtml(f.k) + '">' + escapeHtml(f.k) + '</span>' +
+        '<span class="tp-barra-p">' + (modo === 'pac' ? '<i class="tp-meta" style="left:' + META_PAC * 100 + '%"></i>' : '') +
+          '<b class="' + cls + '" style="width:' + Math.max(ancho, 0.8) + '%">' + (modo === 'pac' ? tpPct(f.v) : '') + '</b></span>' +
+        '<span class="tp-barra-d">' + f.d + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function tpTablaResp(lineas, conPac){
+    const filas = Array.from(tpAgrupar(lineas, 'responsable').entries()).sort((a, b) => b[1].length - a[1].length);
+    if (!filas.length) return '<p class="tp-vacio">Sin datos con estos filtros.</p>';
+    return '<table class="tp-tabla"><thead><tr><th>Registrador</th><th class="num">Prog.</th>' + (conPac ? '<th class="num">Ejec.</th><th class="num">NC</th><th class="num">PAC</th>' : '<th class="num">Contratistas</th>') + '</tr></thead><tbody>' +
+      filas.map(([k, ls]) => {
+        if (!conPac) return '<tr><td>' + escapeHtml(k) + '</td><td class="num">' + ls.length + '</td><td class="num">' + tpAgrupar(ls, 'contratista').size + '</td></tr>';
+        const p = tpPac(ls);
+        return '<tr><td>' + escapeHtml(k) + '</td><td class="num">' + p.n + '</td><td class="num ok">' + p.c + '</td><td class="num no">' + (p.n - p.c) + '</td>' +
+          '<td class="num"><span class="tp-chip ' + tpColor(p.pac) + '">' + tpPct(p.pac) + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function tpDetalle(titulo, lineas, conEstado){
+    const total = lineas.length, paginas = Math.max(1, Math.ceil(total / TP_POR_PAG));
+    TP.pag = Math.min(TP.pag, paginas - 1);
+    const vis = lineas.slice(TP.pag * TP_POR_PAG, (TP.pag + 1) * TP_POR_PAG);
+    const filas = vis.map((l, i) => '<tr><td class="tp-idx">' + (TP.pag * TP_POR_PAG + i + 1) + '</td>' +
+      '<td>' + escapeHtml(l.actividad) + (l.detalle && l.detalle !== l.actividad ? '<small>' + escapeHtml(l.detalle) + '</small>' : '') + '</td>' +
+      '<td><b>' + escapeHtml(l.contratista) + '</b></td><td class="tp-resp">' + escapeHtml(l.responsable) + '</td>' +
+      '<td class="tp-fecha">' + escapeHtml(l.fecha || '—') + '</td><td class="tp-fecha">' + escapeHtml(l.cant || '') + '</td>' +
+      (conEstado ? '<td>' + (l.cumplio ? '<span class="tp-chip verde">✓ Cumplido</span>' : '<span class="tp-chip rojo">✗ No cumplido</span>') + '</td><td class="tp-causa">' + escapeHtml(l.causa || '—') + '</td>' : '') +
+      '</tr>').join('');
+    return tpCard(titulo + ' <span class="tp-cuenta">(' + total + ' actividades)</span>', '',
+      '<div class="tp-scroll"><table class="tp-tabla tp-det"><thead><tr><th>#</th><th>Actividad</th><th>Contratista</th><th>Registrador</th><th>Fecha entrega</th><th>Cantidad</th>' +
+        (conEstado ? '<th>Estado</th><th>Causa</th>' : '') + '</tr></thead><tbody>' + (filas || '<tr><td colspan="8" class="tp-vacio">No hay actividades con estos filtros.</td></tr>') + '</tbody></table></div>' +
+      '<div class="tp-pag"><span>Página ' + (TP.pag + 1) + ' de ' + paginas + ' (' + total + ' registros)</span>' +
+        '<button type="button" data-tp-pag="-1"' + (TP.pag ? '' : ' disabled') + '>‹ Ant.</button><button type="button" data-tp-pag="1"' + (TP.pag < paginas - 1 ? '' : ' disabled') + '>Sig. ›</button></div>');
+  }
+
+  function tpEvaluada(){
+    const s = TP.semanas[TP.sem];
+    if (!s) return { html: '<p class="tp-vacio">Este proyecto todavía no tiene semanas calificadas.</p>', vis: 0, tot: 0 };
+    const base = tpFiltrar(s.lineas, false), ls = tpFiltrar(s.lineas, true), p = tpPac(base);
+    const kpis = '<div class="tp-kpis">' +
+      tpKpi(p.pac >= META_PAC ? 'verde' : 'rojo', 'PAC semana evaluada', p.n ? tpPct(p.pac) : '—', escapeHtml(tpFecha(s.fecha)) + ' · S' + s.n,
+        p.pac >= META_PAC ? '✓ Cumple meta ≥' + Math.round(META_PAC * 100) + '%' : '⚠ Bajo — Meta ≥' + Math.round(META_PAC * 100) + '%', p.pac >= META_PAC ? 'verde' : 'rojo') +
+      tpKpi('verde', 'Actividades programadas', p.n, 'Tareas calificadas de la semana', 'Semana evaluada', 'gris') +
+      tpKpi('verde', 'Cumplidas', p.c, 'Actividades ejecutadas', '✓ Completadas', 'verde') +
+      tpKpi('rojo', 'No cumplidas', p.n - p.c, 'Actividades con incumplimiento', 'Requieren análisis', 'rojo') + '</div>';
+    const porContr = Array.from(tpAgrupar(base, 'contratista').entries()).map(([k, l]) => { const x = tpPac(l); return { k, v: x.pac, d: x.c + '/' + x.n }; })
+      .sort((a, b) => b.v - a.v || a.k.localeCompare(b.k, 'es'));
+    // Causas: historico acumulado (todas las semanas), con los mismos filtros
+    const nc = tpFiltrar([].concat.apply([], TP.semanas.map(x => x.lineas)), false).filter(l => l.cumplio === false);
+    const causas = Array.from(tpAgrupar(nc, 'causa').entries()).map(([k, l]) => ({ k, v: l.length, d: tpPct(l.length / nc.length) })).sort((a, b) => b.v - a.v);
+    const html = kpis + '<div class="tp-dos">' +
+      tpCard('PAC por contratista — S' + s.n, 'Cumplidas / programadas · línea = meta ' + Math.round(META_PAC * 100) + '%', tpBarras(porContr, 'pac')) +
+      tpCard('Causas de incumplimiento — histórico acumulado', 'Pareto desde el inicio de obra (' + nc.length + ' incumplimientos)', tpBarras(causas, 'causa') +
+        '<h3 class="tp-h3b">Resumen por registrador</h3>' + tpTablaResp(base, true)) + '</div>' +
+      tpDetalle('Detalle — semana evaluada (' + escapeHtml(tpFecha(s.fecha)) + ')', ls, true);
+    return { html, vis: ls.length, tot: s.lineas.length };
+  }
+  function tpProgramada(){
+    const pr = TP.programada;
+    if (!pr) return { html: '<p class="tp-vacio">Este proyecto todavía no tiene programaciones guardadas.</p>', vis: 0, tot: 0 };
+    const ls = tpFiltrar(pr.lineas, false);
+    const kpis = '<div class="tp-kpis">' +
+      tpKpi('verde', 'Actividades programadas', ls.length, 'Programación del ' + escapeHtml(tpFecha(pr.fecha)), pr.calificada ? '✓ Ya calificada' : 'Pendiente de calificar', pr.calificada ? 'verde' : 'ambar') +
+      tpKpi('verde', 'Contratistas', tpAgrupar(ls, 'contratista').size, 'Con actividades programadas') +
+      tpKpi('verde', 'Registradores', tpAgrupar(ls, 'responsable').size, 'Quienes programaron') +
+      tpKpi('ambar', 'Semana evaluada anterior', TP.semanas.length ? tpPct(tpPac(tpFiltrar(TP.semanas[TP.semanas.length - 1].lineas, false)).pac) : '—', 'PAC de la última semana calificada') + '</div>';
+    const porContr = Array.from(tpAgrupar(ls, 'contratista').entries()).map(([k, l]) => ({ k, v: l.length, d: l.length + '' })).sort((a, b) => b.v - a.v || a.k.localeCompare(b.k, 'es'));
+    const html = kpis + '<div class="tp-dos">' +
+      tpCard('Actividades por contratista', 'Programadas para la semana', tpBarras(porContr, 'cuenta')) +
+      tpCard('Resumen por registrador', 'Actividades que programó cada uno', tpTablaResp(ls, false)) + '</div>' +
+      tpDetalle('Detalle — semana programada (' + escapeHtml(tpFecha(pr.fecha)) + ')', ls, false);
+    return { html, vis: ls.length, tot: pr.lineas.length };
+  }
+  function tpGraficaEvolucion(puntos){
+    const W = 1200, H = 300, mi = 76, md = 40, ms = 34, mf = 34, n = puntos.length;
     const x = i => mi + (n === 1 ? (W - mi - md) / 2 : i * (W - mi - md) / (n - 1));
     const y = v => ms + (1 - v) * (H - ms - mf);
-    let g = '';
-    [0, 0.5, 1].forEach(v => {
-      g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee2" stroke-width="1"/>' +
-           '<text x="' + (mi - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#8e8d85">' + pctTxt(v) + '</text>';
+    let g = '<defs><linearGradient id="tp-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a2c617" stop-opacity=".35"/><stop offset="1" stop-color="#a2c617" stop-opacity=".02"/></linearGradient></defs>';
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+      g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee6"/>' +
+        '<text x="' + (mi - 10) + '" y="' + (y(v) + 5) + '" text-anchor="end" font-size="14" fill="#a3a59a">' + Math.round(v * 100) + '%</text>';
     });
-    g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(0.85) + '" y2="' + y(0.85) + '" stroke="#8e8d85" stroke-width="1" stroke-dasharray="4 4"/>' +
-         '<text x="' + (W - md + 6) + '" y="' + (y(0.85) + 4) + '" text-anchor="start" font-size="11" fill="#6b6b5c">Meta 85%</text>';
-    const pts = semanas.map((w, i) => x(i) + ',' + y(w.pac)).join(' ');
-    if (n > 1) g += '<polyline points="' + pts + '" fill="none" stroke="#758b29" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    semanas.forEach((w, i) => {
-      g += '<circle cx="' + x(i) + '" cy="' + y(w.pac) + '" r="4" fill="#758b29" stroke="#fff" stroke-width="2"/>';
+    if (n > 1) {
+      const pts = puntos.map((p, i) => x(i) + ',' + y(p.pac)).join(' ');
+      g += '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(n - 1) + ',' + y(0) + '" fill="url(#tp-area)"/>' +
+        '<polyline points="' + pts + '" fill="none" stroke="#a2c617" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(META_PAC) + '" y2="' + y(META_PAC) + '" stroke="#ee6a55" stroke-width="2" stroke-dasharray="9 6"/>' +
+      '<text x="' + (W - md + 4) + '" y="' + (y(META_PAC) + 5) + '" font-size="14" font-weight="700" fill="#e04b3a">' + Math.round(META_PAC * 100) + '%</text>';
+    const paso = Math.max(1, Math.ceil(n / 26));
+    puntos.forEach((p, i) => {
+      const ok = p.pac >= META_PAC, ult = i === n - 1;
+      g += '<circle cx="' + x(i) + '" cy="' + y(p.pac) + '" r="' + (ult ? 9 : 6) + '" fill="' + (ult ? '#a2c617' : ok ? '#6b7f1e' : '#d9a13b') + '" stroke="#fff" stroke-width="2.5">' +
+        '<title>S' + p.n + ' · ' + escapeHtml(tpFecha(p.fecha)) + ' · PAC ' + tpPct(p.pac) + ' (' + p.c + ' de ' + p.t + ')</title></circle>';
+      if (i % paso && !ult) return;
+      g += '<text x="' + x(i) + '" y="' + (y(p.pac) - 14) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + (ok ? '#5a6b17' : '#c98a22') + '">' + tpPct(p.pac) + '</text>' +
+        '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="14" fill="#8e8d85">S' + p.n + '</text>';
     });
-    // Fechas: primera, ultima y algunas intermedias, sin amontonarse
-    const paso = Math.max(1, Math.ceil(n / 5));
-    semanas.forEach((w, i) => {
-      const ultima = i === n - 1;
-      if (!ultima && (i % paso || n - 1 - i < paso)) return;
-      g += '<text x="' + x(i) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11" fill="#8e8d85">' + escapeHtml(String(w.fecha).slice(5)) + '</text>';
-    });
-    // Zonas de hover (mas anchas que el punto)
-    const ancho = n === 1 ? (W - mi - md) : (W - mi - md) / (n - 1);
-    semanas.forEach((w, i) => {
-      g += '<rect data-dash-i="' + i + '" x="' + (x(i) - ancho / 2) + '" y="0" width="' + ancho + '" height="' + H + '" fill="transparent"/>';
-    });
-    return '<div class="dash-graf" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="PAC semanal">' + g + '</svg><div class="dash-tip"></div></div>';
+    return '<div class="tp-graf"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución del PAC semanal">' + g + '</svg></div>';
   }
-  function conectarGraficaPac(id, semanas){
-    const wrap = document.getElementById(id);
-    if (!wrap) return;
-    const tip = wrap.querySelector('.dash-tip');
-    const W = DASH_W, mi = DASH_MI, md = DASH_MD, n = semanas.length;
-    wrap.querySelectorAll('[data-dash-i]').forEach(r => {
-      r.addEventListener('mouseenter', () => {
-        const i = parseInt(r.getAttribute('data-dash-i'), 10), w = semanas[i];
-        const px = mi + (n === 1 ? (W - mi - md) / 2 : i * (W - mi - md) / (n - 1));
-        tip.innerHTML = '<strong>' + escapeHtml(w.fecha) + '</strong> · PAC ' + pctTxt(w.pac) + '<br>' + w.cumplidas + ' de ' + w.total + ' cumplidas';
-        tip.style.left = (px / W * 100) + '%';
-        tip.style.top = '-46px';
-        tip.style.display = 'block';
-      });
-      r.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
-    });
+  function tpEvolucion(){
+    const puntos = TP.semanas.map(s => { const p = tpPac(tpFiltrar(s.lineas, false)); return { n: s.n, fecha: s.fecha, pac: p.pac, c: p.c, t: p.n }; }).filter(p => p.t);
+    if (!puntos.length) return { html: '<p class="tp-vacio">No hay semanas calificadas con estos filtros.</p>', vis: 0, tot: 0 };
+    const vals = puntos.map(p => p.pac), ult = puntos[puntos.length - 1];
+    const prom = vals.reduce((a, b) => a + b, 0) / vals.length, mejor = puntos.reduce((a, b) => b.pac > a.pac ? b : a);
+    const sobre = puntos.filter(p => p.pac >= META_PAC).length;
+    const todas = tpFiltrar([].concat.apply([], TP.semanas.map(s => s.lineas)), false);
+    const porContr = Array.from(tpAgrupar(todas, 'contratista').entries()).map(([k, l]) => { const x = tpPac(l); return { k, v: x.pac, d: x.c + '/' + x.n }; })
+      .sort((a, b) => b.v - a.v || a.k.localeCompare(b.k, 'es'));
+    const html = '<div class="tp-kpis">' +
+      tpKpi(ult.pac >= META_PAC ? 'verde' : 'rojo', 'Última semana', tpPct(ult.pac), 'S' + ult.n + ' · ' + escapeHtml(tpFecha(ult.fecha))) +
+      tpKpi(prom >= META_PAC ? 'verde' : 'ambar', 'PAC promedio', tpPct(prom), puntos.length + ' semanas calificadas') +
+      tpKpi('verde', 'Mejor semana', tpPct(mejor.pac), 'S' + mejor.n + ' · ' + escapeHtml(tpFecha(mejor.fecha))) +
+      tpKpi(sobre ? 'verde' : 'rojo', 'Semanas en meta', sobre + ' / ' + puntos.length, 'Con PAC ≥ ' + Math.round(META_PAC * 100) + '%') + '</div>' +
+      tpCard('Evolución PAC histórico — S' + puntos[0].n + ' a S' + ult.n, 'Tendencia semanal desde el inicio de obra · línea roja = meta ' + Math.round(META_PAC * 100) + '%', tpGraficaEvolucion(puntos)) +
+      tpCard('PAC por contratista — histórico acumulado', 'Cumplidas / programadas en todas las semanas', tpBarras(porContr, 'pac'));
+    return { html, vis: todas.length, tot: todas.length };
   }
 
-  function tarjetaPacHtml(p, semanas, idx){
-    if (!semanas.length) {
-      return '<div class="dash-card"><h2>' + escapeHtml(p.label) + '</h2><p class="dash-vacio">Aún no hay semanas calificadas en este proyecto.</p></div>';
-    }
-    const vis = dashSemanas ? semanas.slice(-dashSemanas) : semanas;
-    const ult = semanas[semanas.length - 1], ant = semanas[semanas.length - 2];
-    const est = estadoPac(ult.pac);
-    let delta = '';
-    if (ant) {
-      const pp = Math.round((ult.pac - ant.pac) * 100);
-      delta = '<span class="dash-delta">' + (pp > 0 ? '↑ +' : pp < 0 ? '↓ ' : '→ ') + pp + ' pts vs. semana anterior</span>';
-    }
-    const filas = (ult.contratistas || []).filter(c => c.total > 0).slice().sort((a, b) => a.pac - b.pac).map(c =>
-      '<tr><td>' + escapeHtml(c.contractor) + '</td><td class="num">' + c.cumplidas + ' / ' + c.total + '</td><td class="num">' + pctTxt(c.pac) + '</td></tr>'
-    ).join('');
-    return '<div class="dash-card">' +
-      '<h2>' + escapeHtml(p.label) + '</h2>' +
-      '<div class="dash-hero"><span class="dash-num">' + pctTxt(ult.pac) + '</span><span class="dash-estado ' + est.cls + '">' + est.txt + '</span>' + delta + '</div>' +
-      '<p class="dash-sub">Semana del ' + escapeHtml(ult.fecha) + ' · ' + ult.cumplidas + ' de ' + ult.total + ' actividades cumplidas</p>' +
-      graficaPacHtml(vis, 'dash-graf-' + idx) +
-      '<table class="dash-tabla"><thead><tr><th>Contratista (última semana)</th><th class="num">Cumplidas</th><th class="num">PAC</th></tr></thead><tbody>' + filas + '</tbody></table>' +
-    '</div>';
+  function tpPintar(){
+    const cuerpo = document.getElementById('tp-cuerpo');
+    if (!cuerpo) return;
+    document.querySelectorAll('[data-tp-tab]').forEach(b => b.classList.toggle('activo', b.getAttribute('data-tp-tab') === TP.tab));
+    // Opciones de los filtros segun la pestaña
+    const fuente = TP.tab === 'programada' ? (TP.programada ? TP.programada.lineas : []) :
+      TP.tab === 'evaluada' ? (TP.semanas[TP.sem] ? TP.semanas[TP.sem].lineas : []) : [].concat.apply([], TP.semanas.map(s => s.lineas));
+    const opciones = (id, campo, todos) => {
+      const sel = document.getElementById(id), vals = Array.from(new Set(fuente.map(l => l[campo]))).sort((a, b) => a.localeCompare(b, 'es'));
+      if (TP.f[campo === 'contratista' ? 'contr' : 'resp'] && !vals.includes(TP.f[campo === 'contratista' ? 'contr' : 'resp'])) vals.unshift(TP.f[campo === 'contratista' ? 'contr' : 'resp']);
+      sel.innerHTML = '<option value="">' + todos + '</option>' + vals.map(v => '<option' + (v === TP.f[campo === 'contratista' ? 'contr' : 'resp'] ? ' selected' : '') + '>' + escapeHtml(v) + '</option>').join('');
+    };
+    opciones('tp-f-contr', 'contratista', 'Todos');
+    opciones('tp-f-resp', 'responsable', 'Todos');
+    document.getElementById('tp-f-estado-w').style.display = TP.tab === 'evaluada' ? '' : 'none';
+    const semSel = document.getElementById('tp-f-sem');
+    document.getElementById('tp-f-sem-w').style.display = TP.tab === 'evaluada' && TP.semanas.length ? '' : 'none';
+    semSel.innerHTML = TP.semanas.map((s, i) => '<option value="' + i + '"' + (i === TP.sem ? ' selected' : '') + '>S' + s.n + ' · ' + escapeHtml(tpFecha(s.fecha)) + '</option>').reverse().join('');
+    if (TP.cargando) { cuerpo.innerHTML = '<p class="tp-vacio">Cargando…</p>'; document.getElementById('tp-mostrando').textContent = ''; return; }
+    const r = TP.tab === 'programada' ? tpProgramada() : TP.tab === 'evolucion' ? tpEvolucion() : tpEvaluada();
+    cuerpo.innerHTML = r.html;
+    document.getElementById('tp-mostrando').textContent = r.tot ? 'Mostrando ' + r.vis + ' de ' + r.tot : '';
+    cuerpo.querySelectorAll('[data-tp-pag]').forEach(b => b.addEventListener('click', () => { TP.pag += parseInt(b.getAttribute('data-tp-pag'), 10); tpPintar(); }));
+  }
+  async function tpAbrirProyecto(slug){
+    const p = TP.proyectos.find(x => x.slug === slug) || TP.proyectos[0];
+    if (!p) { document.getElementById('tp-cuerpo').innerHTML = '<p class="tp-vacio">No hay proyectos publicados todavía.</p>'; return; }
+    TP.slug = p.slug; TP.label = p.label; TP.cargando = true; TP.pag = 0; TP.f = { contr: '', resp: '', estado: '', q: '' };
+    document.getElementById('tp-f-q').value = ''; document.getElementById('tp-f-estado').value = '';
+    try { localStorage.setItem('pac_tablero_slug', p.slug); } catch (e) {}
+    tpPintar();
+    const d = await cargarDatosTablero(p.slug);
+    if (TP.slug !== p.slug) return; // se cambio de proyecto mientras cargaba
+    TP.semanas = d.semanas; TP.programada = d.programada; TP.sem = d.semanas.length - 1; TP.cargando = false;
+    tpPintar();
   }
 
   async function mostrarDashboard(){
     document.getElementById('mpp-root').style.display = 'none';
     const root = document.getElementById('dash-root');
     root.classList.add('active');
+    document.documentElement.classList.add('vista-tablero');
     root.innerHTML =
-      '<div class="dash-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe">' +
-        '<div><h1>Tablero PAC</h1><p>Porcentaje de Actividades Cumplidas por proyecto · ' + escapeHtml(SESION.nombre) + '</p></div>' +
-        '<div class="dash-acciones"><button type="button" id="dash-ir-control">🧱 Control de actividades</button><button type="button" id="dash-ir-app">Ir a la programación</button><button type="button" id="dash-salir">Salir</button></div>' +
+      '<div class="dash-hdr tp-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe"><span class="ctl-hdr-div"></span>' +
+        '<div class="mod-tabs"><button type="button" class="mod-tab" id="dash-ir-control">Control de actividades</button><button type="button" class="mod-tab activo">Tablero PAC</button><button type="button" class="mod-tab" id="dash-ir-app">Ir a la programación</button></div>' +
+        '<select id="tp-proy" class="tp-proy" aria-label="Proyecto"><option>Cargando proyectos…</option></select>' +
+        '<div class="project-name"><strong>Tablero PAC</strong>' + escapeHtml(SESION.nombre || '') + '</div>' +
+        '<button type="button" class="mod-tab" id="dash-salir">Salir</button>' +
       '</div>' +
-      '<div class="dash-filtros">Semanas en la gráfica:' +
-        [[8, '8'], [12, '12'], [26, '26'], [0, 'Todas']].map(([v, t]) => '<button type="button" data-dash-sem="' + v + '"' + (dashSemanas === v ? ' class="activo"' : '') + '>' + t + '</button>').join('') +
-      '</div>' +
-      '<div class="dash-grid" id="dash-grid"><p class="dash-vacio">Cargando…</p></div>';
+      '<div class="tp-tabs" role="tablist">' + [['evaluada', 'Semana evaluada'], ['programada', 'Semana programada'], ['evolucion', 'Evolución']].map(([k, t]) =>
+        '<button type="button" role="tab" data-tp-tab="' + k + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="tp-filtros"><span class="tp-flbl verde">▸ Filtrar</span>' +
+        '<span id="tp-f-sem-w"><span class="tp-flbl">Semana</span><select id="tp-f-sem"></select></span>' +
+        '<span class="tp-flbl">Contratista</span><select id="tp-f-contr"></select>' +
+        '<span class="tp-flbl">Registrador</span><select id="tp-f-resp"></select>' +
+        '<span id="tp-f-estado-w"><span class="tp-flbl">Estado</span><select id="tp-f-estado"><option value="">Todos</option><option value="si">Cumplidas</option><option value="no">No cumplidas</option></select></span>' +
+        '<button type="button" id="tp-f-limpiar">↻ Limpiar</button>' +
+        '<input type="search" id="tp-f-q" placeholder="🔍 Buscar actividad…">' +
+        '<span class="tp-mostrando" id="tp-mostrando"></span></div>' +
+      '<div class="tp-cuerpo" id="tp-cuerpo"><p class="tp-vacio">Cargando…</p></div>';
     document.getElementById('dash-salir').addEventListener('click', () => authFb.signOut());
     document.getElementById('dash-ir-control').addEventListener('click', () => irAVista('control'));
     document.getElementById('dash-ir-app').addEventListener('click', () => {
       const u = new URL(location.href); u.searchParams.delete('vista'); location.href = u.toString();
     });
+    root.querySelectorAll('[data-tp-tab]').forEach(b => b.addEventListener('click', () => { TP.tab = b.getAttribute('data-tp-tab'); TP.pag = 0; tpPintar(); }));
+    const alCambiar = (id, fn) => document.getElementById(id).addEventListener(id === 'tp-f-q' ? 'input' : 'change', ev => { fn(ev.target.value); TP.pag = 0; tpPintar(); });
+    alCambiar('tp-f-contr', v => { TP.f.contr = v; });
+    alCambiar('tp-f-resp', v => { TP.f.resp = v; });
+    alCambiar('tp-f-estado', v => { TP.f.estado = v; });
+    alCambiar('tp-f-q', v => { TP.f.q = v; });
+    alCambiar('tp-f-sem', v => { TP.sem = parseInt(v, 10); });
+    document.getElementById('tp-f-limpiar').addEventListener('click', () => {
+      TP.f = { contr: '', resp: '', estado: '', q: '' }; TP.pag = 0; TP.sem = TP.semanas.length - 1;
+      document.getElementById('tp-f-q').value = ''; document.getElementById('tp-f-estado').value = ''; tpPintar();
+    });
+    tpPintar();
 
     // El tablero muestra todos los proyectos a cualquier rol que llegue aqui
-    // (los contratistas nunca llegan: tienen su propia pantalla), sin el
-    // filtro por entornos de la programacion.
-    // La lista sale de los cronogramas publicados en Firestore (todos los
-    // proyectos), mas cualquiera del manifiesto que no este ahi.
-    const proyectos = await listarProyectosTablero();
-    const datos = await Promise.all(proyectos.map(p => cargarSemanasPac(p.slug).catch(e => { console.warn('PAC de ' + p.slug + ':', e); return []; })));
-    const lista = proyectos.map((p, i) => ({ p, semanas: datos[i] }))
-      .sort((a, b) => (b.semanas.length > 0) - (a.semanas.length > 0) || a.p.label.localeCompare(b.p.label, 'es'));
-    const pintar = () => {
-      const grid = document.getElementById('dash-grid');
-      grid.innerHTML = lista.length ? lista.map((it, i) => tarjetaPacHtml(it.p, it.semanas, i)).join('') : '<p class="dash-vacio">No hay proyectos publicados todavía.</p>';
-      lista.forEach((it, i) => { if (it.semanas.length) conectarGraficaPac('dash-graf-' + i, dashSemanas ? it.semanas.slice(-dashSemanas) : it.semanas); });
-    };
-    pintar();
-    root.querySelectorAll('[data-dash-sem]').forEach(b => b.addEventListener('click', () => {
-      dashSemanas = parseInt(b.getAttribute('data-dash-sem'), 10);
-      root.querySelectorAll('[data-dash-sem]').forEach(x => x.classList.toggle('activo', x === b));
-      pintar();
-    }));
+    // (los contratistas nunca llegan: tienen su propia pantalla).
+    TP.proyectos = (await listarProyectosTablero()).sort((a, b) => a.label.localeCompare(b.label, 'es'));
+    let guardado = new URLSearchParams(location.search).get('proyecto');
+    try { guardado = guardado || localStorage.getItem('pac_tablero_slug'); } catch (e) {}
+    const sel = document.getElementById('tp-proy');
+    const inicial = (TP.proyectos.find(p => p.slug === guardado) || TP.proyectos[0] || {}).slug;
+    sel.innerHTML = TP.proyectos.map(p => '<option value="' + escapeHtml(p.slug) + '"' + (p.slug === inicial ? ' selected' : '') + '>' + escapeHtml(p.label) + '</option>').join('');
+    sel.addEventListener('change', () => tpAbrirProyecto(sel.value));
+    await tpAbrirProyecto(inicial);
   }
 
 
@@ -2680,7 +2886,7 @@
     document.documentElement.classList.add('vista-control'); // pagina completa, estilo Bitacora BIM
     root.innerHTML =
       '<div class="dash-hdr ctl-hdr"><img src="assets/LogoIngeurbe.png" alt="Ingeurbe"><span class="ctl-hdr-div"></span>' +
-        '<div class="mod-tabs"><button type="button" class="mod-tab activo">Control de actividades</button><button type="button" class="mod-tab" id="ctl-ir-pac">📊 Tablero PAC</button><button type="button" class="mod-tab" id="ctl-ir-app">Ir a la programación</button></div>' +
+        '<div class="mod-tabs"><button type="button" class="mod-tab activo">Control de actividades</button><button type="button" class="mod-tab" id="ctl-ir-pac">Tablero PAC</button><button type="button" class="mod-tab" id="ctl-ir-app">Ir a la programación</button></div>' +
         '<div class="project-name"><strong>Programación y modelo BIM</strong>' + escapeHtml(SESION.nombre) + '</div>' +
         '<button type="button" class="mod-tab" id="ctl-salir">Salir</button>' +
       '</div>' +
@@ -9633,7 +9839,7 @@
     return '<div class="qt-row-inner" data-qt-index="'+i+'">'+
       '<span class="qt-line-num">'+(i+1)+'</span>'+
       '<input type="text" class="qt-text" placeholder="'+escapeHtml((quickTaskRowId !== null && taskById.get(quickTaskRowId) && taskById.get(quickTaskRowId).name) ? 'Vacío = ' + taskById.get(quickTaskRowId).name : 'Descripción de la tarea...')+'" value="'+escapeHtml(d.text)+'">'+
-      (RECONOCIMIENTO_VOZ_DISPONIBLE ? '<button type="button" class="qt-mic-btn" title="Dictar por voz">🎤</button>' : '') +
+      (false && RECONOCIMIENTO_VOZ_DISPONIBLE ? '<button type="button" class="qt-mic-btn" title="Dictar por voz">🎤</button>' : '') /* microfono oculto por ahora: no funciona */ +
       '<input type="number" class="qt-qty" placeholder="Cantidad" value="'+escapeHtml(d.qty)+'">'+
       '<select class="qt-unit"><option value="">Unidad...</option>'+unitOptions+'</select>'+
       '<select class="qt-contractor"><option value="">Contratista...</option>'+contractorOptions+'<option value="Administrativo"'+(esAdmin?' selected':'')+'>Administrativo</option></select>'+

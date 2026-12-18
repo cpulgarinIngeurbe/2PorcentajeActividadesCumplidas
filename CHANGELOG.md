@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Tablero PAC nuevo, por proyecto, con tres pestañas: Semana evaluada (indicadores, PAC por contratista, causas de incumplimiento, resumen por registrador y detalle paginado), Semana programada y Evolución. Filtros: semana, contratista, registrador, estado y búsqueda. Pestaña "Tablero PAC" sin ícono en Control de actividades. Micrófono de la programación oculto por ahora.
 - Programar: el plan de contratación y compras ya no se abre solo al entrar; nuevo botón "Plan CyC". Botones Cambiar proyecto, Restricciones, Lecciones y Fotos con la estética de PrePAC. Selector de proyectos: al bajar, las tarjetas ya no tapan el encabezado. Ejes: en el nivel del elemento visible más bajo.
 - Programar: PrePAC, filtros y vista sencilla solo muestran construcción (fuera plan de contratación y compras y trámites de servicios públicos). En Alcázar la tarea raíz del cronograma se llama "PROGRAMACIÓN DE OBRA" y dejaba pasar todo.
 

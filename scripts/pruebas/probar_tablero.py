@@ -1,0 +1,71 @@
+"""Tablero PAC (?vista=dashboard) con datos simulados: pestañas Semana evaluada,
+Semana programada y Evolucion; filtros por contratista, registrador, estado y
+texto; paginacion. Uso: python scripts/pruebas/probar_tablero.py [carpeta_capturas]"""
+import os, sys, json, random
+base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_ssta.py'), encoding='utf-8').read()
+base = base[:base.index('    # --- formulario')]
+random.seed(7)
+CONTR = ['ARCA', 'TYT', 'SOLETANCHE', 'MAXIELECTRICOS', 'WC']
+RESP = [('laura@x.co', 'Laura Torres'), ('luis@x.co', 'Luis Gomez')]
+CAUSAS = ['Rendimiento MO', 'Falla equipos/herramientas', 'Mal tiempo', 'Proveedor']
+datos = {}
+esperado = {}
+for w in range(8):  # 7 semanas calificadas + 1 programada sin calificar
+    ts = '2026-%02d-%02dT15:00:00Z' % (10 + w // 4, 1 + (w % 4) * 7)
+    tareas = []
+    for i in range(24 + w):
+        c = CONTR[i % len(CONTR)]; r = RESP[i % 2]
+        tareas.append({'activity': 'Actividad %d' % i, 'contractor': c, 'wbs': str(i), 'text': 'Piso %d' % (i % 9), 'qty': '10', 'unit': 'm2',
+                       'fecha': '2026-%02d-%02d' % (10 + w // 4, 2 + (w % 4) * 7), 'responsable': r[0], 'responsableNombre': r[1]})
+    acta = {'timestamp': ts, 'actaDate': ts[:10], 'project': 'Sin SSTA', 'contractors': [{'name': c, 'tasks': [t for t in tareas if t['contractor'] == c]} for c in CONTR]}
+    datos['actas/sin/historial/a%d' % w] = acta
+    if w < 7:
+        ratings = []
+        for t in tareas:
+            si = random.random() < 0.72
+            ratings.append({'contractor': t['contractor'], 'activity': t['activity'], 'text': t['text'], 'qty': '10' if si else '4', 'unit': 'm2', 'wbs': t['wbs'],
+                            'cumplio': si, 'reason': None if si else random.choice(CAUSAS), 'responsable': t['responsable'], 'responsableNombre': t['responsableNombre']})
+        datos['calificaciones/sin/historial/c%d' % w] = {'timestamp': ts.replace('15:00', '20:00'), 'actaTimestamp': ts, 'actaDate': ts[:10], 'ratings': ratings}
+        esperado[w] = (sum(r['cumplio'] for r in ratings), len(ratings), sum(r['cumplio'] for r in ratings if r['responsableNombre'] == 'Laura Torres'), sum(1 for r in ratings if r['responsableNombre'] == 'Laura Torres'))
+# Una calificacion repetida de la ultima semana, mas vieja: no debe contar
+datos['calificaciones/sin/historial/c6viejo'] = dict(datos['calificaciones/sin/historial/c6'], timestamp='2026-10-01T00:00:00Z', ratings=[])
+base = base.replace("'actas/con/historial/a':acta,'actas/sin/historial/a':acta}", "'actas/con/historial/a':acta}\nseed.update(" + repr(datos) + ")")
+SP_T = sys.argv[1] if len(sys.argv) > 1 else None
+c, n, cl, nl = esperado[6]
+import math
+v = math.floor(c / n * 1000 + 0.5) / 10
+PACTXT = (str(int(v)) if v.is_integer() else str(v)) + '%'
+prueba = r'''
+    pg=pag('admin@x.co',seed); pg.goto('http://app.test/?vista=dashboard&proyecto=sin')
+    pg.wait_for_selector('.tp-kpi', timeout=20000)
+    kv=lambda: pg.locator('.tp-kpi-v').all_inner_texts()
+    k=kv(); print(k)
+    ok(k[0]==PACTXT and k[1]==str(N) and k[2]==str(C) and k[3]==str(N-C),'semana evaluada: PAC y conteos de la ultima semana calificada')
+    ok(pg.locator('.tp-det tbody tr').count()==20 and 'Página 1 de 2' in pg.inner_text('.tp-pag'),'detalle paginado (20 por pagina)')
+    pg.click('[data-tp-pag="1"]'); ok(pg.locator('.tp-det tbody tr').count()==N-20,'pagina siguiente')
+    pg.select_option('#tp-f-resp','Laura Torres'); k=kv()
+    ok(k[1]==str(NL) and k[2]==str(CL),'filtro por registrador (Laura: '+k[1]+')')
+    ok(all('LAURA' in t.upper() for t in pg.locator('.tp-det .tp-resp').all_inner_texts()),'detalle solo del registrador elegido')
+    pg.select_option('#tp-f-estado','no')
+    ok(pg.locator('.tp-det tbody tr').count()==NL-CL and pg.locator('.tp-det .tp-chip.verde').count()==0,'filtro estado: solo no cumplidas')
+    pg.click('#tp-f-limpiar'); ok(kv()[1]==str(N),'limpiar quita los filtros')
+    pg.fill('#tp-f-q','Actividad 1'); ok(all('Actividad 1' in t for t in pg.locator('.tp-det tbody td:nth-child(2)').all_inner_texts()),'buscar actividad')
+    pg.click('#tp-f-limpiar')
+    ok(pg.locator('.tp-barras').first.locator('.tp-barra').count()==5,'barras de PAC por contratista')
+    ok(pg.locator('.tp-meta').count()==5,'linea de meta en cada barra')
+    if SP_T: pg.screenshot(path=SP_T+'/tablero_evaluada.png',full_page=True)
+    pg.select_option('#tp-f-sem','0'); ok('S1' in pg.inner_text('.tp-kpi'),'elegir otra semana')
+    pg.click('[data-tp-tab="programada"]'); k=kv()
+    ok(k[0]=='31' and 'Pendiente de calificar' in pg.inner_text('.tp-kpis'),'semana programada: ultima acta, pendiente de calificar')
+    pg.select_option('#tp-f-contr','ARCA'); ok(kv()[0]==str(len([i for i in range(31) if i%5==0])),'programada filtrada por contratista')
+    ok(not pg.is_visible('#tp-f-estado'),'estado solo en semana evaluada')
+    if SP_T: pg.screenshot(path=SP_T+'/tablero_programada.png',full_page=True)
+    pg.click('#tp-f-limpiar'); pg.click('[data-tp-tab="evolucion"]')
+    ok(pg.locator('.tp-graf circle').count()==7,'evolucion: un punto por semana calificada (repetida no cuenta)')
+    ok('S1 A S7' in pg.inner_text('#tp-cuerpo').upper(),'evolucion S1 a S7')
+    if SP_T: pg.screenshot(path=SP_T+'/tablero_evolucion.png',full_page=True)
+    ok(not errs,'sin errores: '+str(errs))
+    b.close()
+'''.replace('C/N', str(c) + '/' + str(n)).replace('str(N)', "'" + str(n) + "'").replace('str(C)', "'" + str(c) + "'").replace('str(N-C)', "'" + str(n - c) + "'") \
+   .replace('N-20', str(n - 20)).replace('str(NL)', "'" + str(nl) + "'").replace('str(CL)', "'" + str(cl) + "'").replace('NL-CL', str(nl - cl))
+exec(compile(base + prueba, 'probar_tablero', 'exec'))
