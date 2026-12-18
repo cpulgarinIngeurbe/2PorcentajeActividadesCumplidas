@@ -8,7 +8,7 @@ base = base.replace("construirHtmlActa,funcionActiva", "construirHtmlActa,funcio
 random.seed(1)
 T, i = [], 1
 for c in range(12):
-    T.append({'id': i, 'name': 'Capitulo %d' % c, 'level': 0, 'wbs': str(c), 'summary': True, 'pct': 0, 'start': '2026-01-01', 'finish': '2028-12-31'}); i += 1
+    T.append({'id': i, 'name': ('CONSTRUCCION TORRE %d' % (c + 1)) if c < 3 else 'Capitulo %d' % c, 'level': 0, 'wbs': str(c), 'summary': True, 'pct': 0, 'start': '2026-01-01', 'finish': '2028-12-31'}); i += 1
     for s in range(25):
         T.append({'id': i, 'name': 'Sub %d.%d' % (c, s), 'level': 1, 'wbs': '%d.%d' % (c, s), 'summary': True, 'pct': 0, 'start': '2026-01-01', 'finish': '2028-12-31'}); i += 1
         for a in range(21):
@@ -77,6 +77,15 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
       r.claro=document.getElementById('ctl-visor').classList.contains('claro') && __t.bim().renderer.getClearColor(new THREE.Color()).getHex()===0xffffff;
       menu.querySelector('[data-ctl-tema="oscuro"]').click(); menu.querySelector('[data-ctl-color="estado"]').click(); return r;})()""")
     ok(m['abierto'] and m['mat'] and 'actividad' in m['pill'] and m['claro'],'menu Color por: actividad, fondo claro y materialidad deshabilitada sin datos '+str(m))
+    u=c.evaluate("""(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=""]').click();
+      const sel=document.getElementById('ctl-unidad'); const ops=[...sel.options].map(o=>o.textContent);
+      sel.value='torre1'; sel.dispatchEvent(new Event('change'));
+      const C=__t.ctl(), B=__t.bim(); const filas=[...document.querySelectorAll('#ctl-gantt [data-ctl-id]')].map(e=>C.tasks.find(t=>String(t.id)===e.getAttribute('data-ctl-id')));
+      const esperados=C.modelo.filter(e=>e.wbsVinculado && e.wbsVinculado.startsWith('0.')).length;
+      const r={ops, filas:filas.length, fuera:filas.filter(t=>t && !String(t.wbs).startsWith('0')).length, dibujados:B.geo.drawRange.count/36, esperados};
+      sel.value=''; sel.dispatchEvent(new Event('change')); return r;})()""")
+    print('UNIDAD', {k:v for k,v in u.items() if k!='ops'}, u['ops'][:5])
+    ok('Torre 1' in u['ops'] and u['filas']>0 and u['fuera']==0 and u['dibujados']==u['esperados'],'filtro de unidad estructural: Gantt y modelo solo de la Torre 1')
     ok(not errs,'sin errores: '+str(errs))
     if os.environ.get('CTL_FOTO'):
         c.evaluate("(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=\"amarillo\"]').click(); document.querySelector('[data-ctl-tb=\"color\"]').click();})()"); c.wait_for_timeout(600); c.screenshot(path=os.environ['CTL_FOTO'])

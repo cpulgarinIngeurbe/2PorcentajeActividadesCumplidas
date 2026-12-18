@@ -2894,6 +2894,7 @@
         '<span class="ctl-lbl">Proyecto</span><select id="ctl-proyecto"><option value="">Cargando proyectos…</option></select>' +
         '<span class="corte-badge" id="ctl-corte" style="display:none;"></span>' +
         '<span class="ctl-fsep"></span><span class="ctl-lbl">Contratista</span><select id="ctl-contratista" aria-label="Contratista"><option value="">👷 Todos los contratistas</option></select>' +
+        '<span class="ctl-fsep"></span><span class="ctl-lbl">Unidad</span><select id="ctl-unidad" aria-label="Unidad estructural"><option value="">🏢 Todas las unidades</option></select>' +
         '<span class="ctl-fsep"></span><label><input type="checkbox" id="ctl-solo-bim"> Solo con modelo BIM</label>' +
         '<label title="Actividades con al menos un registro fotográfico"><input type="checkbox" id="ctl-solo-fotos"> Solo con registro 📷</label>' +
         '<span class="ctl-fsep"></span><span class="ctl-estados" id="ctl-estados"></span>' +
@@ -2937,6 +2938,11 @@
       }
       ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor();
     });
+    document.getElementById('ctl-unidad').addEventListener('change', ev => {
+      CTL.unidad = ev.target.value;
+      if (CTL.sel !== null && CTL.unidad) { const t = CTL.tasks.find(z => z.id === CTL.sel); if (!t || !ctlEnUnidad(t)) CTL.sel = null; }
+      ctlPintarGantt(); ctlPintarVisor();
+    });
     root.querySelectorAll('[data-ctl-tab]').forEach(b => b.addEventListener('click', () => {
       CTL.tab = b.getAttribute('data-ctl-tab');
       root.querySelectorAll('[data-ctl-tab]').forEach(x => x.classList.toggle('activo', x === b));
@@ -2969,8 +2975,10 @@
     CTL.slug = slug; CTL.sel = null; CTL.modelo = null; CTL.tasks = []; CTL.wbsBIM = new Set(); CTL.colapsados = new Set();
     CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
     ctlPararSim(); CTL.sim = null;
+    CTL.unidad = '';
     ctlPintarChipsEstado();
     ctlPintarFiltroContratista();
+    ctlPintarFiltroUnidad();
     try { disposeBIM(); } catch (e) {}
     document.getElementById('ctl-gantt').innerHTML = '<p class="ctl-vacio">Cargando programación…</p>';
     document.getElementById('ctl-visor').innerHTML = '<div class="ctl-msg">Cargando modelo…</div>';
@@ -3015,6 +3023,7 @@
       if (CTL.filtroEstado === 'amarillo' && !CTL.ultimaActa) CTL.filtroEstado = '';
       ctlPintarChipsEstado();
       ctlPintarFiltroContratista();
+      ctlPintarFiltroUnidad();
       ctlPintarGantt();
     } catch (e) { console.warn('Control: atributos de actividades', e); }
     try {
@@ -3072,6 +3081,45 @@
     CTL.padres = padres; CTL.conHijos = conHijos; CTL.jerDe = ts;
   }
 
+  // Unidades estructurales (Torre 1, UE6, Plataforma...): las mismas de PrePAC,
+  // detectadas en el nombre de la actividad y de sus capitulos.
+  function ctlUnidades(){
+    if (CTL.unidadesDe === CTL.tasks) return CTL.unidadesMapa;
+    ctlJerarquia(CTL.tasks);
+    const porId = new Map(CTL.tasks.map(t => [t.id, t])), m = new Map();
+    const de = t => {
+      let u = m.get(t.id);
+      if (u) return u;
+      const p = CTL.padres.get(t.id);
+      u = new Map(p != null && porId.has(p) ? de(porId.get(p)) : []);
+      unidadesDeNombre(t.name).forEach((v, k) => { if (!u.has(k)) u.set(k, v); });
+      m.set(t.id, u);
+      return u;
+    };
+    CTL.tasks.forEach(de);
+    CTL.unidadesMapa = m; CTL.unidadesDe = CTL.tasks;
+    return m;
+  }
+  function ctlEnUnidad(t){ return !CTL.unidad || !!(t && (ctlUnidades().get(t.id) || new Map()).has(CTL.unidad)); }
+  function ctlWbsEnUnidad(w){
+    if (!CTL.unidad) return true;
+    if (CTL.wbsUnidadDe !== CTL.unidad + '|' + CTL.tasks.length) {
+      CTL.wbsUnidad = new Set(CTL.tasks.filter(ctlEnUnidad).map(t => t.wbs).filter(Boolean)); CTL.wbsUnidadDe = CTL.unidad + '|' + CTL.tasks.length;
+    }
+    return CTL.wbsUnidad.has(w);
+  }
+  function ctlPintarFiltroUnidad(){
+    const sel = document.getElementById('ctl-unidad');
+    if (!sel) return;
+    const cuenta = new Map();
+    if (CTL.tasks.length) ctlUnidades().forEach((u, id) => u.forEach((nombre, clave) => { if (!cuenta.has(clave)) cuenta.set(clave, { clave, nombre }); }));
+    const grupo = f => /^torre\d/.test(f.clave) ? 0 : /^ue\d/.test(f.clave) ? 1 : 2;
+    const num = f => parseInt((f.clave.match(/\d+/) || [0])[0], 10);
+    const lista = Array.from(cuenta.values()).sort((a, b) => grupo(a) - grupo(b) || (grupo(a) < 2 ? num(a) - num(b) : a.nombre.localeCompare(b.nombre, 'es')));
+    if (CTL.unidad && !cuenta.has(CTL.unidad)) CTL.unidad = '';
+    sel.innerHTML = '<option value="">🏢 Todas las unidades</option>' + lista.map(f => '<option value="' + escapeHtml(f.clave) + '"' + (f.clave === CTL.unidad ? ' selected' : '') + '>' + escapeHtml(f.nombre) + '</option>').join('');
+    sel.disabled = !lista.length;
+  }
   function ctlPintarFiltroContratista(){
     const sel = document.getElementById('ctl-contratista');
     if (!sel) return;
@@ -3118,12 +3166,12 @@
     if (!ts.length) { cont.innerHTML = '<p class="ctl-vacio">' + (CTL.slug ? 'Este proyecto no tiene cronograma publicado.' : 'Elige un proyecto.') + '</p>'; return; }
     ctlJerarquia(ts);
     const q = normalizarTexto(CTL.q.trim());
-    const filtrando = !!(q || CTL.soloBIM || CTL.soloFotos || CTL.contratista || CTL.filtroEstado);
+    const filtrando = !!(q || CTL.soloBIM || CTL.soloFotos || CTL.contratista || CTL.filtroEstado || CTL.unidad);
     const wbsEstado = CTL.filtroEstado ? ctlWbsConEstado(CTL.filtroEstado) : null;
     const oculto = t => { let p = CTL.padres.get(t.id); while (p != null) { if (CTL.colapsados.has(p)) return true; p = CTL.padres.get(p); } return false; };
     const filas = ts.filter(t => filtrando
       ? (!CTL.soloBIM || CTL.wbsBIM.has(t.wbs)) && (!CTL.soloFotos || !!(t.wbs && (CTL.fotos[t.wbs] || []).length)) && (!CTL.contratista || ctlEsDelContratista(t.wbs, CTL.contratista)) &&
-        (!wbsEstado || wbsEstado.has(t.wbs)) &&
+        (!wbsEstado || wbsEstado.has(t.wbs)) && ctlEnUnidad(t) &&
         (!q || normalizarTexto((t.name || '') + ' ' + (t.wbs || '')).includes(q))
       : !oculto(t));
     document.getElementById('ctl-gantt-info').textContent = ts.length + ' actividades · ' + CTL.wbsBIM.size + ' con modelo BIM';
@@ -3353,7 +3401,13 @@
     // (el resto queda en esqueleto); sin seleccion, los del contratista.
     const wbsAlcance = new Set(wbsSel || []);
     if (!t && contr) CTL.tasks.forEach(z => { if (ctlEsDelContratista(z.wbs, contr)) wbsAlcance.add(z.wbs); });
-    if (!t && !contr && CTL.filtroEstado) CTL.wbsBIM.forEach(w => wbsAlcance.add(w));
+    if (!t && !contr && (CTL.filtroEstado || CTL.unidad)) CTL.wbsBIM.forEach(w => wbsAlcance.add(w));
+    // Unidad estructural: solo lo de esa unidad
+    if (CTL.unidad) {
+      hojas = hojas.filter(ctlEnUnidad);
+      Array.from(wbsAlcance).forEach(w => { if (!ctlWbsEnUnidad(w)) wbsAlcance.delete(w); });
+      if (wbsSel) Array.from(wbsSel).forEach(w => { if (!ctlWbsEnUnidad(w)) wbsSel.delete(w); });
+    }
     return { t, esCap, hojas, wbsSel, contr, wbsAlcance };
   }
 
@@ -3642,7 +3696,7 @@
     const { t, esCap, hojas, wbsSel, contr, wbsAlcance } = ctlAlcance();
     const nombreAct = wbs => { const a = CTL.tasks.find(z => z.wbs === wbs); return a ? a.name : wbs; };
     const estadoDe = g => CTL.estados.get(g) || 'Pendiente';
-    const modoControl = wbsAlcance.size > 0 && (t || contr || CTL.filtroEstado);
+    const modoControl = (wbsAlcance.size > 0 || CTL.unidad) && (t || contr || CTL.filtroEstado || CTL.unidad);
     let modo = ctlPref('color', 'estado');
     if (modo === 'material' && !V.hayMat) modo = 'estado';
     const nombreEstado = (CTL_ESTADOS.find(x => x[0] === CTL.filtroEstado) || ['', ''])[1].replace(/^\S+ /, '');
@@ -5056,8 +5110,29 @@
   // Ejes (IfcGrid > IfcGridAxis): extremos de cada eje en coordenadas del
   // mundo IFC (Z arriba), movidos como la geometria (COORDINATE_TO_ORIGIN:
   // app = IFC + origen).
-  function leerEjesIFC(api, mid, idsGrid, origen){
+  // Metros por unidad de longitud del IFC: web-ifc entrega la geometria en
+  // metros, pero GetLine da las coordenadas tal cual (mm, cm, pies...).
+  function escalaLongitudIFC(api, mid, idsUnidades){
+    try {
+      const L = id => api.GetLine(mid, (id && id.value !== undefined) ? id.value : id, false);
+      const v = x => (x && x.value !== undefined) ? x.value : x;
+      for (const ua of idsUnidades || []) {
+        for (const u of [].concat(L(ua).Units || [])) {
+          const x = L(u);
+          if (!x || v(x.UnitType) !== 'LENGTHUNIT') continue;
+          if (x.ConversionFactor) {
+            const n = String(v(x.Name) || '').toUpperCase();
+            return /FOOT|FEET|PIE/.test(n) ? 0.3048 : /INCH|PULG/.test(n) ? 0.0254 : 1;
+          }
+          return { MILLI: 0.001, CENTI: 0.01, DECI: 0.1, KILO: 1000 }[v(x.Prefix)] || 1;
+        }
+      }
+    } catch (e) { console.warn('Unidades del IFC:', e); }
+    return 1;
+  }
+  function leerEjesIFC(api, mid, idsGrid, origen, escala){
     const L = id => api.GetLine(mid, id, false);
+    const k = escala || 1;
     const rid = r => (r && r.value !== undefined) ? r.value : r;
     const val = x => (x && x.value !== undefined) ? x.value : x;
     const arr = x => !x ? [] : Array.isArray(x) ? x : [x];
@@ -5086,7 +5161,7 @@
     idsGrid.forEach(gid => {
       try {
         const g = L(gid), M = matDe(g.ObjectPlacement);
-        const aplicar = q => [0, 1, 2].map(i => Math.round((M[i][0] * q[0] + M[i][1] * q[1] + M[i][2] * (q[2] || 0) + M[i][3] + o[i]) * 1000) / 1000);
+        const aplicar = q => [0, 1, 2].map(i => Math.round(((M[i][0] * q[0] + M[i][1] * q[1] + M[i][2] * (q[2] || 0) + M[i][3]) * k + o[i]) * 1000) / 1000);
         ['UAxes', 'VAxes', 'WAxes'].forEach(k => arr(g[k]).forEach(ref => {
           try {
             const ax = L(rid(ref)), curva = L(rid(ax.AxisCurve));
@@ -5367,7 +5442,7 @@
       if (cm && cm.length >= 16) origen = [cm[12], -cm[14], cm[13]].map(v => Math.round(v * 1000) / 1000);
     } catch (e) { console.warn('Sin matriz de coordinacion del IFC:', e); }
     let ejes = [];
-    try { ejes = leerEjesIFC(api, modelID, idsOfType(modelID, WebIFC.IFCGRID, api), origen); }
+    try { ejes = leerEjesIFC(api, modelID, idsOfType(modelID, WebIFC.IFCGRID, api), origen, escalaLongitudIFC(api, modelID, idsOfType(modelID, WebIFC.IFCUNITASSIGNMENT, api))); }
     catch (e) { console.warn('No se pudieron leer los ejes del IFC:', e); }
     api.CloseModel(modelID);
 
@@ -5748,6 +5823,20 @@
     for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
     return '@' + (h >>> 0).toString(36);
   }
+  // Modelos subidos antes de leer las unidades: si el IFC estaba en mm (o cm),
+  // sus ejes quedaron 1000 (o 100) veces mas grandes que el modelo y no se
+  // veian. Se detecta comparando tamaños y se corrige alrededor del origen.
+  function corregirEscalaEjesBIM(d){
+    const o = d && d.meta && d.meta.origen;
+    if (!o || !d.ejes || !d.ejes.length || !d.elements || !d.elements.length) return;
+    const tam = pts => { let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity; pts.forEach(q => { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > e) e = q[1]; }); return Math.max(b - a, e - c); };
+    const muestra = [];
+    d.elements.forEach(el => { const v = el.vertices || []; if (v.length) { muestra.push(v[0]); muestra.push(v[v.length - 1]); } });
+    const E = tam(muestra), G = tam(d.ejes.flatMap(e => e.p));
+    if (!(E > 0) || !(G / E > 30)) return;
+    const s = Math.pow(10, -Math.min(3, Math.max(2, Math.round(Math.log10(G / E)))));
+    d.ejes = d.ejes.map(e => ({ tag: e.tag, p: e.p.map(q => q.map((x, i) => (x - o[i]) * s + o[i])) }));
+  }
   async function descargarModeloBIM(slug){
     const { lista } = await listaModelosBIM(slug);
     if (!lista.length) return null;
@@ -5762,6 +5851,7 @@
       const o = d.meta && d.meta.origen;
       const dx = (o0 && o) ? [o0[0] - o[0], o0[1] - o[1], o0[2] - o[2]] : null;
       const mover = dx && (dx[0] || dx[1] || dx[2]);
+      corregirEscalaEjesBIM(d);
       (d.ejes || []).forEach(e => {
         ejes.push({ tag: e.tag, p: mover ? e.p.map(v => [v[0] + dx[0], v[1] + dx[1], v[2] + dx[2]]) : e.p });
       });
