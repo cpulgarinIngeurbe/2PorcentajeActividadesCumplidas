@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Modelos BIM (Gestionar entornos): "⬇ IFC con actividades…" por modelo. Se elige el IFC original y se descarga con el grupo de propiedades PAC_Programacion (WBS, actividad, capítulo, contratista, estado, fechas de proyección y línea base) en cada elemento vinculado. Corre en el navegador; el IFC no se sube.
 - Control de actividades: lo pendiente por ejecutar se ve en gris claro (antes azul).
 - Control de actividades: filtro de modelo BIM (todos por defecto) cuando el proyecto tiene varios modelos con elementos vinculados (p. ej. estructura y arquitectura); al pasar el cursor se ve el modelo del elemento.
 - Programar: la vista completa vuelve a mostrar toda la programación (compras, trámites, etc.); solo la vista sencilla y el PrePAC se limitan a construcción.

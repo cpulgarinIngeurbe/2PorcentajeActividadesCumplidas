@@ -5699,6 +5699,101 @@
     return { meta: { schema: 'JSON', totalElements: elements.length, generatedAt: new Date().toISOString(), sourceFile: filename }, bbox: data.bbox || null, elements };
   }
 
+  // ── IFC con la programacion (parametros BIM) ──
+  // El IFC original no se guarda en la app: se elige en el equipo, se le
+  // agrega a cada elemento vinculado el grupo de propiedades PAC_Programacion
+  // (actividad, capitulo, contratista, estado y fechas) y se descarga. Todo
+  // en el navegador: el archivo no se sube a ningun lado.
+  const PSET_PAC = 'PAC_Programacion';
+  function guidIFC(){
+    const c = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+    const r = crypto.getRandomValues(new Uint8Array(22));
+    let g = c[r[0] % 4];
+    for (let i = 1; i < 22; i++) g += c[r[i] % 64];
+    return g;
+  }
+  // filas: [{ guid, props: { nombre: valor } }] -> { bytes, escritos, faltan }
+  async function escribirPsetPacIFC(buffer, filas, onMsg){
+    const msg = onMsg || (() => {});
+    await cargarScriptWebIFC();
+    const api = new WebIFC.IfcAPI();
+    api.SetWasmPath(WEBIFC_BASE, true);
+    await api.Init();
+    msg('Abriendo el IFC...');
+    const mid = api.OpenModel(new Uint8Array(buffer));
+    try {
+      msg('Buscando los elementos vinculados...');
+      const porGuid = new Map();
+      for (const tn of IFC_BUILDING_TYPES) {
+        const v = api.GetLineIDsWithType(mid, WebIFC[tn], false);
+        for (let i = 0; i < v.size(); i++) {
+          const id = v.get(i), l = api.GetLine(mid, id, false);
+          if (l && l.GlobalId) porGuid.set(l.GlobalId.value, id);
+        }
+      }
+      const oh = api.GetLineIDsWithType(mid, WebIFC.IFCOWNERHISTORY, false);
+      const owner = oh.size() ? new WebIFC.Handle(oh.get(0)) : null;
+      const T = (tipo, v) => api.CreateIfcType(mid, tipo, v);
+      const escribir = ent => { api.WriteLine(mid, ent); return new WebIFC.Handle(ent.expressID); };
+      // Elementos con los mismos valores comparten un solo grupo de propiedades
+      const grupos = new Map();
+      let faltan = 0;
+      filas.forEach(f => {
+        const id = porGuid.get(f.guid);
+        if (id == null) { faltan++; return; }
+        const k = JSON.stringify(f.props);
+        if (!grupos.has(k)) grupos.set(k, { props: f.props, ids: [] });
+        grupos.get(k).ids.push(id);
+      });
+      msg('Escribiendo ' + PSET_PAC + '...');
+      grupos.forEach(g => {
+        const props = Object.entries(g.props).filter(([, v]) => v != null && v !== '').map(([n, v]) =>
+          escribir(api.CreateIfcEntity(mid, WebIFC.IFCPROPERTYSINGLEVALUE, T(WebIFC.IFCIDENTIFIER, n), null, T(WebIFC.IFCLABEL, String(v)), null)));
+        const pset = escribir(api.CreateIfcEntity(mid, WebIFC.IFCPROPERTYSET, T(WebIFC.IFCGLOBALLYUNIQUEID, guidIFC()), owner, T(WebIFC.IFCLABEL, PSET_PAC), null, props));
+        escribir(api.CreateIfcEntity(mid, WebIFC.IFCRELDEFINESBYPROPERTIES, T(WebIFC.IFCGLOBALLYUNIQUEID, guidIFC()), owner, null, null,
+          g.ids.map(id => new WebIFC.Handle(id)), pset));
+      });
+      msg('Generando el archivo...');
+      const bytes = api.SaveModel(mid);
+      return { bytes, escritos: filas.length - faltan, faltan };
+    } finally { api.CloseModel(mid); }
+  }
+  // Datos de la programacion para cada elemento vinculado de un modelo
+  async function filasPacModeloBIM(slug, m){
+    modeloBIMCache = null;
+    const [data, fs, atr, estados, noEjec] = await Promise.all([cargarModeloBIM(slug), cargarCronogramaDesdeFirestore(slug).catch(() => null),
+      cargarCantidadesPac(slug).catch(() => ({})), leerEstadoElementosBIM(slug).catch(() => new Map()), leerNoEjecutadosBIM(slug).catch(() => new Map())]);
+    const tasks = (fs && fs.tasks) || [];
+    const porWbs = new Map(tasks.map(t => [String(t.wbs), t]));
+    const iso = d => { const x = parseDate(d); return x && !isNaN(x) ? d.slice(0, 10) : ''; };
+    const capitulo = wbs => { const partes = String(wbs).split('.'), r = []; for (let i = 1; i < partes.length; i++) { const t = porWbs.get(partes.slice(0, i).join('.')); if (t) r.push(t.name); } return r.join(' › '); };
+    const marca = marcaModeloBIM(slug, m.id), hoy = new Date().toISOString().slice(0, 10);
+    const elems = ((data && data.elements) || []).filter(e => e.wbsVinculado && e.globalId === e.globalIdIFC + marca);
+    return elems.map(e => {
+      const t = porWbs.get(String(e.wbsVinculado)) || {};
+      const est = noEjec.has(e.globalId) ? 'No ejecutado' : (estados.get(e.globalId) || 'Pendiente');
+      return { guid: e.globalIdIFC, props: {
+        PAC_WBS: e.wbsVinculado, PAC_Actividad: t.name || '', PAC_Capitulo: capitulo(e.wbsVinculado),
+        PAC_Contratista: (atr && atr[e.wbsVinculado] && atr[e.wbsVinculado].contratista) || '', PAC_Estado: est,
+        PAC_Inicio: iso(t.start), PAC_Fin: iso(t.finish), PAC_InicioLineaBase: iso(t.baseline_start), PAC_FinLineaBase: iso(t.baseline_finish),
+        PAC_Exportado: hoy } };
+    });
+  }
+  async function descargarIFCConActividades(slug, m, file, onMsg){
+    const msg = onMsg || (() => {});
+    msg('Leyendo vínculos y programación...');
+    const filas = await filasPacModeloBIM(slug, m);
+    if (!filas.length) throw new Error('Este modelo no tiene elementos vinculados a actividades.');
+    const r = await escribirPsetPacIFC(await file.arrayBuffer(), filas, msg);
+    if (!r.escritos) throw new Error('Ningún elemento vinculado está en "' + file.name + '": elige el IFC original de este modelo' + (m.sourceFile ? ' (' + m.sourceFile + ')' : '') + '.');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([r.bytes], { type: 'application/octet-stream' }));
+    a.download = file.name.replace(/\.ifc$/i, '') + '_PAC.ifc';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return r;
+  }
+
   async function abrirModelosBIM(slug, nombreProyecto){
     const pintar = async (msg) => {
       let lista;
@@ -5717,6 +5812,8 @@
           '<td style="white-space:nowrap;">' +
             '<label class="ghost-link-btn" style="padding:5px 10px; display:inline-block; cursor:pointer;">Reemplazar…' +
               '<input type="file" accept=".json,.ifc" data-reemplazar="' + escapeHtml(m.id) + '" style="display:none;"></label> ' +
+            '<label class="ghost-link-btn" style="padding:5px 10px; display:inline-block; cursor:pointer;" title="Elige el IFC original de este modelo: se descarga con el grupo de propiedades PAC_Programacion (actividad, capítulo, contratista, estado y fechas) en cada elemento vinculado. El archivo no se sube.">⬇ IFC con actividades…' +
+              '<input type="file" accept=".ifc" data-ifc-pac="' + escapeHtml(m.id) + '" style="display:none;"></label> ' +
             '<button type="button" class="ghost-link-btn" data-eliminar="' + escapeHtml(m.id) + '" style="padding:5px 10px; color:#b04a32;">Eliminar</button>' +
           '</td></tr>').join('')
           : '<tr><td colspan="3" style="color:#8e8d85;">Este proyecto aún no tiene modelos.</td></tr>') +
@@ -5775,6 +5872,17 @@
         const file = ev.target.files[0]; if (!file) return;
         const m = lista.find(x => x.id === input.getAttribute('data-reemplazar'));
         subir(file, { disciplina: m.disciplina || 'Federado', torre: m.torre || '' });
+      }));
+      caja.querySelectorAll('[data-ifc-pac]').forEach(input => input.addEventListener('change', async ev => {
+        const file = ev.target.files[0]; ev.target.value = ''; if (!file) return;
+        const m = lista.find(x => x.id === input.getAttribute('data-ifc-pac'));
+        const p = progEl(), err = caja.querySelector('#bim-error');
+        if (err) err.textContent = '';
+        try {
+          const r = await descargarIFCConActividades(slug, m, file, t => { const q = progEl(); if (q) q.textContent = t; });
+          if (p) p.textContent = 'IFC descargado: ' + r.escritos.toLocaleString('es-CO') + ' elementos con ' + PSET_PAC +
+            (r.faltan ? ' · ' + r.faltan.toLocaleString('es-CO') + ' vinculados no están en este archivo' : '') + '.';
+        } catch (e) { console.error('IFC con actividades:', e); if (p) p.textContent = ''; if (err) err.textContent = e.message || String(e); }
       }));
       caja.querySelectorAll('[data-eliminar]').forEach(b => b.addEventListener('click', async () => {
         const m = lista.find(x => x.id === b.getAttribute('data-eliminar'));
