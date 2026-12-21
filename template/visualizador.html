@@ -11586,9 +11586,10 @@
     let n = 0;
     Object.keys(tareas || {}).forEach(k => {
       // Cada registrador ve solo lo suyo: lo que un borrador traiga de otro
-      // se descarta (sigue en el borrador o en el acta de su dueño). El
+      // se descarta (sigue en el borrador o en el acta de su dueño), y
+      // tambien lo sin registrador que vino de reabrir un acta vieja. El
       // administrador si conserva lo de todos (reabre el acta completa).
-      const v = (Array.isArray(tareas[k]) ? tareas[k] : []).filter(l => l && (esAdministrador() || !l.responsable || l.responsable === SESION.correo));
+      const v = (Array.isArray(tareas[k]) ? tareas[k] : []).filter(l => l && (esAdministrador() || (l.responsable ? l.responsable === SESION.correo : !borradorReabierta)));
       if (!v.length) return;
       const id = idDeClaveGuardada(k, slug);
       if (id != null) { quickTasksByTask.set(id, v); n++; }
@@ -11836,12 +11837,13 @@
 
   // Lineas de la ultima acta (aun sin calificar) que no estan en la
   // programacion de quien finaliza y deben seguir en el acta: tras reabrir,
-  // las de otros registradores (que no se cargaron); sin reabrir, todas.
+  // las de otros registradores y las de actas viejas sin registrador (que
+  // no se cargaron); sin reabrir, todas.
   function lineasAjenasDe(base, reabierta){
     const out = [];
     if (!base || (reabierta && esAdministrador())) return out;
     (base.contractors || []).forEach(c => (c.tasks || []).forEach(t => {
-      if (reabierta && !(t.responsable && t.responsable !== SESION.correo)) return;
+      if (reabierta && t.responsable === SESION.correo) return;
       out.push({ ...t, contractor: t.contractor || (c.name !== 'Sin contratista' ? c.name : '') });
     }));
     return out;
@@ -11907,9 +11909,10 @@
       const yaReabierta = borradorReabierta && borradorReabierta === acta.timestamp;
       (acta.contractors || []).forEach(c => {
         (c.tasks || []).forEach(t => {
-          // Las tareas de otros registradores no se cargan (no se ven ni se
-          // editan); al finalizar se unen solas al acta (lineasAjenasDe).
-          if (!esAdministrador() && t.responsable && t.responsable !== SESION.correo) { deOtros++; return; }
+          // Las tareas de otros registradores, y las de actas viejas sin
+          // registrador, no se cargan (no se ven ni se editan); al finalizar
+          // se unen solas al acta (lineasAjenasDe).
+          if (!esAdministrador() && t.responsable !== SESION.correo) { deOtros++; return; }
           if (yaReabierta) return;
           const taskId = t.manualId ? actividadManualTaskIdPorId.get(t.manualId) : idPorWbs.get(t.wbs);
           if (taskId === undefined || taskId === null) { noEncontradas++; return; }
@@ -11940,7 +11943,7 @@
       document.getElementById('btn-crear-prepac').style.display = '';
       document.getElementById('btn-plan-cyc').style.display = '';
       closeProjectSelect();
-      mostrarToast('Acta reabierta' + (noEncontradas ? ' (' + noEncontradas + ' tarea(s) ya no existen en el cronograma actual)' : '') + (deOtros ? '. Las ' + deOtros + ' tarea(s) de otros registradores se conservan en el acta' : '') + '. Puedes seguir agregando información.');
+      mostrarToast('Acta reabierta' + (noEncontradas ? ' (' + noEncontradas + ' tarea(s) ya no existen en el cronograma actual)' : '') + (deOtros ? '. Las ' + deOtros + ' tarea(s) de otros registradores (o sin registrador) se conservan en el acta' : '') + '. Puedes seguir agregando información.');
     } catch (err) {
       mostrarToast('No se pudo reabrir el acta: ' + String(err.message || err), 'error');
     } finally {
@@ -12418,6 +12421,8 @@
       const taskId = idDeClaveGuardada(id, currentSlug), task = taskId != null ? taskById.get(taskId) : null;
       if (!task) return;
       (p.tareas[id] || []).forEach(t0 => {
+        // Copia de una tarea sin registrador del acta reabierta: ya va con el acta
+        if (p.reabierta && !t0.responsable) return;
         const t = { ...t0, responsable: t0.responsable || p.correo, responsableNombre: t0.responsableNombre || p.nombre || '' };
         const contractor = t.contractor || 'Sin contratista';
         if (!grouped.has(contractor)) grouped.set(contractor, []);

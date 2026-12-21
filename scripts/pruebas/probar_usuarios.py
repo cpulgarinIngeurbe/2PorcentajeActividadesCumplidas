@@ -38,6 +38,22 @@ prueba = r'''
     # 3. Acta ya finalizada: el registrador ve lo suyo; el administrador, todo
     pg=pag(R2,seed); n=abrir(pg,R2,True); ok(n==1,'reabrir: Beto ve solo su tarea ('+str(n)+')')
     pg=pag('admin@x.co',seed); n=abrir(pg,'admin@x.co',True); print('INFO  reabrir como administrador carga',n,'de 3')
+    # 4. Caso real: acta vieja sin registradores. Nadie la ve como suya, no se
+    # pierde al finalizar y las copias que quedaron en borradores no se duplican
+    s4=json.loads(json.dumps(seed))
+    for c in s4['actas/sin/historial/a']['contractors']:
+        for t in c['tasks']: t.pop('responsable'); t.pop('responsableNombre')
+    TS=s4['actas/sin/historial/a']['timestamp']
+    copia=lambda r,t:{'correo':r,'nombre':r,'fecha':'2026-12-10T00:00:00Z','reabierta':TS,'tareas':t}
+    vieja=[{'text':'Piso 1','qty':'10','unit':'m2','contractor':'ALFA SAS','aptos':[],'elementosBIM':[]}]
+    s4['estadoEjecucion/sin']={'programacionPendiente':{'reg1@x_co':copia(R1,{'2':vieja}),'reg2@x_co':copia(R2,{'2':vieja})}}
+    for u,re_,esp in [(R2,False,0),(R2,True,0),('admin@x.co',True,3)]:
+        pg=pag(u,s4); n=abrir(pg,u,True) if re_ else (pg.goto('http://app.test/'),pg.wait_for_function("window.__t && __t.FP().sin"),pg.evaluate("async()=>{await __t.reabrirActaDeProyecto('sin','Sin SSTA')}"),pg.evaluate(CNT))[-1]
+        ok(n==esp,'acta sin registradores: '+u+' ve '+str(n))
+        if not re_: pg.evaluate("__t.crearPrePac('pr','2026-12-10')")
+        pg.evaluate("async()=>{window.html2pdf=()=>({set(){return this},from(){return this},toPdf(){return this},get:async()=>({save(){}})}); await __t.generateActa();}"); pg.wait_for_timeout(400)
+        ac=sorted(db(pg,'actas/sin/historial/'),key=lambda a:a['timestamp']); tx=sorted(t['text'] for c in ac[-1]['contractors'] for t in c['tasks'] if not t.get('responsable'))
+        ok(len(ac)==2 and tx==['Apto 1','Piso 1','Piso 2'],'  al finalizar, las 3 quedan una sola vez en el acta '+str(tx)+' ('+str(len(ac))+' actas)')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
