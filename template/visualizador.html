@@ -2521,7 +2521,7 @@
     // tanto, asi que activarla aqui no se nota hasta que el video termina.
     document.getElementById('project-select-overlay').classList.add('active');
     await mostrarVideoLogin();
-    document.getElementById('ub-nombre').textContent = SESION.nombre;
+    document.getElementById('ub-nombre').textContent = nombreYCorreo({ responsable: SESION.correo, responsableNombre: SESION.nombre });
     document.getElementById('ub-rol').textContent = SESION.rol;
     userBadge.style.display = '';
     if (typeof currentManifest !== 'undefined' && currentManifest.length) buildProjectGrid(currentManifest);

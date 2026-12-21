@@ -75,6 +75,10 @@ prueba = r'''
     pg=pag('admin@x.co',s6); abrir(pg,'admin@x.co',True); pg.evaluate(VER); pg.wait_for_timeout(300); n=pg.locator('.qt-summary-line').count()
     pg.evaluate("async()=>{window.html2pdf=()=>({set(){return this},from(){return this},toPdf(){return this},get:async()=>({save(){}})}); await __t.generateActa();}"); pg.wait_for_timeout(400)
     ac=sorted(db(pg,'actas/sin/historial/'),key=lambda a:a['timestamp'])[-1]; m=sum(len(c['tasks']) for c in ac['contractors']); ok(n==3 and m==3,'sin repetidas: ve '+str(n)+', acta con '+str(m))
+    # 7. Encabezado: nombre y correo de quien inicio sesion (sale al terminar el video)
+    pg=pag('admin@x.co',seed); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().sin && document.querySelector('#login-video-overlay.active')"); pg.evaluate("document.getElementById('login-video').dispatchEvent(new Event('ended'))")
+    pg.wait_for_function("document.getElementById('ub-nombre').textContent",timeout=12000); pg.evaluate("()=>{__t.selectProject('sin','Sin SSTA')}"); pg.wait_for_timeout(1500)
+    u=pg.locator('#user-badge').inner_text().split(chr(10))[0]; ok(u.startswith('Admin (admin@x.co)'),'encabezado: '+u); pg.screenshot(path=SP+'/encabezado.png')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
