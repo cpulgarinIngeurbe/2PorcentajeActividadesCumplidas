@@ -10237,7 +10237,8 @@
       // Origen PrePAC: LB (linea base) o PR (proyeccion), con la fecha del % teorico
       const fPre = t.prepacFecha ? parseDate(t.prepacFecha) : null;
       const origen = t.prepac ? '<span class="prepac-tag prepac-' + (t.prepac === 'pr' ? 'pr' : 'lb') + '" title="Creada por PrePAC con fechas de ' +
-        (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
+        (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') +
+        '&#10;Registrador: ' + escapeHtml(t.responsableNombre || t.responsable || 'Sin registrador') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
       const resp = t.responsable ? '<span class="qt-resp" title="Responsable: ' + escapeHtml(t.responsableNombre || t.responsable) + '">' + escapeHtml(inicialesDe(t.responsableNombre || t.responsable)) + '</span>' : '';
       return '<div class="qt-summary-line">' + origen + resp + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
         (t.finDia ? ' <span class="qt-fin-tag">(Finaliza ' + escapeHtml(diaFinLargo(t.finDia)) + ')</span>' : '') +

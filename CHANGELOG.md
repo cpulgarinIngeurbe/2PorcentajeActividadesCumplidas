@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: al pasar el cursor por la etiqueta PR/LB de una tarea de PrePAC se ve también el registrador.
 - Reabrir acta: las tareas de actas viejas sin registrador ya no se le cargan a cualquier registrador (parecían programadas por otro usuario); se conservan en el acta al finalizar y solo el administrador las edita.
 - Programar: al recuperar un borrador, cada registrador carga solo sus tareas; las marcadas a nombre de otro se descartan (siguen en el borrador o el acta de su dueño). El administrador conserva lo de todos.
 - Modelos BIM (Gestionar entornos): "⬇ IFC con actividades…" por modelo. Se elige el IFC original y se descarga con el grupo de propiedades PAC_Programacion (WBS, actividad, capítulo, contratista, estado, fechas de proyección y línea base) en cada elemento vinculado. Corre en el navegador; el IFC no se sube.
