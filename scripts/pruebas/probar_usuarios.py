@@ -24,7 +24,7 @@ prueba = r'''
     pg=pag(R1,s); abrir(pg,R1); pg.evaluate("__t.crearPrePac('pr','2026-12-10')"); pg.wait_for_timeout(2500)
     n=pg.evaluate(CNT); ok(n==3,'Ana crea PrePAC ('+str(n)+')')
     pg.evaluate("document.getElementById('filter-programmed').click()"); pg.wait_for_timeout(300)
-    t=pg.locator('.prepac-tag').first.get_attribute('title'); ok('proyección' in t and 'Registrador: Ana Uno' in t,'etiqueta PR/LB: al pasar el cursor dice el registrador '+repr(t)); salir(pg)
+    t=pg.locator('.prepac-tag').first.get_attribute('title'); ok('proyección' in t and 'Registrador: Ana Uno (reg1@x.co)' in t and pg.locator('.qt-resp').first.get_attribute('title')=='Registrador: Ana Uno (reg1@x.co)','etiqueta PR/LB: al pasar el cursor dice el registrador '+repr(t)); salir(pg)
     for u in (R2,'admin@x.co'):
         n=abrir(pg,u); ok(n==0 and pg.locator('.qt-summary-line').count()==0,u+' no ve lo programado por Ana ('+str(n)+')')
     n=abrir(pg,R1); ok(n==3,'Ana recupera lo suyo ('+str(n)+')')

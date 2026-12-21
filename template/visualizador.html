@@ -9536,6 +9536,11 @@
     }
     return marcarResponsable(nueva);
   }
+  // "Nombre (correo)" del registrador de una tarea
+  function nombreYCorreo(t){
+    const c = t.responsable || '', n = t.responsableNombre || '';
+    return n && c && n !== c ? n + ' (' + c + ')' : (n || c || 'Sin registrador');
+  }
   function inicialesDe(nombre){
     const p = String(nombre || '').split('@')[0].split(/[\s._-]+/).filter(Boolean);
     return ((p[0] || '?').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
@@ -10238,8 +10243,8 @@
       const fPre = t.prepacFecha ? parseDate(t.prepacFecha) : null;
       const origen = t.prepac ? '<span class="prepac-tag prepac-' + (t.prepac === 'pr' ? 'pr' : 'lb') + '" title="Creada por PrePAC con fechas de ' +
         (t.prepac === 'pr' ? 'proyección' : 'línea base') + (fPre ? ' · % teórico al ' + fPre.toLocaleDateString('es-CO') : '') +
-        '&#10;Registrador: ' + escapeHtml(t.responsableNombre || t.responsable || 'Sin registrador') + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
-      const resp = t.responsable ? '<span class="qt-resp" title="Responsable: ' + escapeHtml(t.responsableNombre || t.responsable) + '">' + escapeHtml(inicialesDe(t.responsableNombre || t.responsable)) + '</span>' : '';
+        '&#10;Registrador: ' + escapeHtml(nombreYCorreo(t)) + '">' + (t.prepac === 'pr' ? 'PR' : 'LB') + '</span>' : '';
+      const resp = t.responsable ? '<span class="qt-resp" title="Registrador: ' + escapeHtml(nombreYCorreo(t)) + '">' + escapeHtml(inicialesDe(t.responsableNombre || t.responsable)) + '</span>' : '';
       return '<div class="qt-summary-line">' + origen + resp + '<span><b>Tarea '+(i+1)+':</b> '+escapeHtml(t.text || '(sin descripción)') +
         (t.finDia ? ' <span class="qt-fin-tag">(Finaliza ' + escapeHtml(diaFinLargo(t.finDia)) + ')</span>' : '') +
         (t.qty ? ' — ' + escapeHtml(t.qty) + (t.unit ? ' ' + escapeHtml(t.unit) : '') : '') +
