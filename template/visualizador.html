@@ -13304,11 +13304,13 @@
   // linea creada queda marcada con "prepac" para poder eliminarla despues
   // sin tocar lo programado a mano.
   let fechaCorteActual = null;
-  // Semana de planeacion: de hoy al cierre del acta (hoy + 7 dias, igual que
-  // la fecha de cierre del acta). El % teorico de PrePAC se calcula por
+  // Semana de planeacion: del dia en que se cerro el acta a 7 dias despues. Con
+  // un acta reabierta, el dia en que se finalizo; si se programa una nueva, hoy
+  // (el dia en que se cerrara). El % teorico de PrePAC se calcula por
   // defecto al ultimo dia de esa semana (a donde se deberia llegar).
   function semanaPlaneacion(){
-    const ini = new Date(); ini.setHours(0, 0, 0, 0);
+    const cierre = new Date((actaReabierta && actaReabierta.timestamp) || Date.now());
+    const ini = isNaN(cierre) ? new Date() : cierre; ini.setHours(0, 0, 0, 0);
     const fin = new Date(ini.getTime() + 7 * 86400000);
     const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return { ini, fin, iniISO: iso(ini), finISO: iso(fin) };
@@ -13329,7 +13331,7 @@
     const dPre = fPre ? parseDate(fPre) : null;
     el.innerHTML = '🗓️ <small>Semana de planeación</small> del ' + escapeHtml(f(sp.ini)) + ' al ' + escapeHtml(f(sp.fin)) +
       ' · <small>% teórico al</small> ' + escapeHtml(dPre ? dPre.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (PrePAC)' : f(sp.fin) + ' (fin de semana)');
-    el.title = 'La programación que se está haciendo cubre del ' + sp.ini.toLocaleDateString('es-CO') + ' al ' + sp.fin.toLocaleDateString('es-CO') +
+    el.title = (actaReabierta ? 'Desde el día en que se cerró el acta, más 7 días. ' : 'Desde hoy (día de cierre del acta), más 7 días. ') + 'La programación que se está haciendo cubre del ' + sp.ini.toLocaleDateString('es-CO') + ' al ' + sp.fin.toLocaleDateString('es-CO') +
       '. El % teórico que propone PrePAC se calcula al ' + (dPre ? dPre.toLocaleDateString('es-CO') + ' (fecha usada en el PrePAC actual)' : 'último día de esa semana') + '.';
     el.style.display = '';
   }

@@ -2,7 +2,7 @@
 aparecerle a la otra. Uso: python scripts/pruebas/probar_usuarios.py"""
 import os, json
 base = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'probar_registradores.py'), encoding='utf-8').read()
-base = base[:base.index('prueba = ')].replace("reconciliarPendiente,updateActaButton", "reconciliarPendiente,updateActaButton,crearPrePac,selectProject", 1)
+base = base[:base.index('prueba = ')].replace("reconciliarPendiente,updateActaButton", "reconciliarPendiente,updateActaButton,crearPrePac,selectProject,semanaPlaneacion", 1)
 exec(compile(base.replace('__file__', repr(os.path.abspath(__file__))), 'base', 'exec'))
 base = base.replace("email:USER", "email:localStorage.__u||USER")
 prueba = r'''
@@ -79,6 +79,14 @@ prueba = r'''
     pg=pag('admin@x.co',seed); pg.goto('http://app.test/'); pg.wait_for_function("window.__t && __t.FP().sin && document.querySelector('#login-video-overlay.active')"); pg.evaluate("document.getElementById('login-video').dispatchEvent(new Event('ended'))")
     pg.wait_for_function("document.getElementById('ub-nombre').textContent",timeout=12000); pg.evaluate("()=>{__t.selectProject('sin','Sin SSTA')}"); pg.wait_for_timeout(1500)
     u=pg.locator('#user-badge').inner_text().split(chr(10))[0]; ok(u.startswith('Admin (admin@x.co)'),'encabezado: '+u); pg.screenshot(path=SP+'/encabezado.png')
+    # 8. Semana de planeacion: nueva = desde hoy; acta reabierta = desde el dia en que se cerro (tambien al recargar)
+    import datetime as DT
+    SEM="(()=>{const s=__t.semanaPlaneacion(); return [s.iniISO, s.finISO];})()"; sem=lambda d:[str(d),str(d+DT.timedelta(days=7))]
+    c=DT.datetime.fromisoformat(TS.replace('Z','+00:00')).astimezone().date()
+    pg=pag(R1,seed); abrir(pg,R1); v=pg.evaluate(SEM); ok(v==sem(DT.date.today()),'semana de planeacion, programacion nueva: '+str(v))
+    pg=pag(R1,seed); abrir(pg,R1,True); v=pg.evaluate(SEM); h=pg.locator('#mpp-semana').text_content()
+    ok(c!=DT.date.today() and v==sem(c) and ' '+str(c.day)+' ' in h.split(' al ')[0],'semana de planeacion, acta reabierta: '+str(v)+' '+h)
+    pg.wait_for_timeout(2600); abrir(pg,R1,True); v=pg.evaluate(SEM); ok(v==sem(c),'  igual al recargar y volver a reabrir: '+str(v))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''
