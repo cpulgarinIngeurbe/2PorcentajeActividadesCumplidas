@@ -394,10 +394,12 @@
     outline:none; box-shadow:0 0 0 3px rgba(117,139,41,.18);
   }
   #mpp-root .qt-fin-wrap{position:relative; display:inline-flex;}
-  #mpp-root .qt-fin-btn{height:36px; min-width:40px; padding:0 10px; border:1px solid #dfe3d2; border-radius:9px; background:#fff; cursor:pointer; font-size:13px; white-space:nowrap; font-family:inherit; color:#4a4a3d;}
-  #mpp-root .qt-fin-btn:hover{background:#f1f3ea;}
+  #mpp-root .qt-fin-btn{height:34px; min-width:36px; padding:0 9px; display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--brand-end); border-radius:8px; background:#fff; cursor:pointer; font-size:13px; white-space:nowrap; font-family:inherit; color:#5f7320; transition:background .15s, box-shadow .15s;}
+  #mpp-root .qt-fin-btn svg{width:17px; height:17px; flex:none; display:block;}
+  #mpp-root .qt-fin-btn:hover{background:#f4f7e8;}
+  #mpp-root .qt-fin-btn:focus, #mpp-root .qt-fin-btn[aria-expanded="true"]{outline:none; box-shadow:0 0 0 3px rgba(117,139,41,.18);}
   #mpp-root .qt-fin-btn.activo{background:#eef4dc; border-color:#a2c617; color:#3d4a0e; font-weight:700;}
-  #mpp-root .qt-fin-pop{position:absolute; top:calc(100% + 6px); right:0; z-index:30; background:#fff; border:1px solid #dfe3d2; border-radius:12px; padding:10px; box-shadow:0 10px 28px rgba(0,0,0,.18); width:max-content;}
+  #mpp-root .qt-fin-pop{position:fixed; inset:auto; margin:0; overflow:visible; z-index:6000; background:#fff; border:1px solid #dfe3d2; border-radius:12px; padding:10px; box-shadow:0 10px 28px rgba(0,0,0,.18); width:max-content;}
   #mpp-root .qt-fin-tit{font-size:11px; color:#6b6b5c; margin-bottom:6px; font-weight:600;}
   #mpp-root .qt-fin-dias{display:flex; gap:4px;}
   #mpp-root .qt-fin-dias button{width:40px; padding:5px 0; border:1px solid #e3e6d8; border-radius:8px; background:#fafbf6; cursor:pointer; font-size:14px; font-weight:700; color:#33352c; display:flex; flex-direction:column; align-items:center; line-height:1.1; font-family:inherit;}
@@ -9562,6 +9564,43 @@
   // Dia de terminacion de una tarea dentro de la semana de planeacion ('AAAA-MM-DD')
   function diaFinCorto(iso){ const d = parseDate(iso); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' }).replace(/\./g, '') : ''; }
   function diaFinLargo(iso){ const d = parseDate(iso); return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; }
+  // Icono de calendario con visto bueno (trazo, toma el color del boton)
+  const ICONO_DIA_FIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.2l2.1 2.1 4-4.1"/></svg>';
+  function cerrarPopsFin(){
+    document.querySelectorAll('.qt-fin-pop:not([hidden])').forEach(p => {
+      try { p.hidePopover(); } catch (e) {}
+      p.hidden = true;
+      p.previousElementSibling.setAttribute('aria-expanded', 'false');
+    });
+  }
+  // Se muestra en la capa superior del navegador (popover): dentro de la tabla
+  // lo recortaban la celda y las filas siguientes. La escala se mide porque el
+  // body usa zoom.
+  function abrirPopFin(btn, pop){
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    try { pop.showPopover(); } catch (e) {}
+    ubicarPopFin(btn, pop);
+  }
+  function ubicarPopFin(btn, pop){
+    pop.style.left = pop.style.top = '0px';
+    const a = pop.getBoundingClientRect();
+    pop.style.left = '100px';
+    const k = (pop.getBoundingClientRect().left - a.left) / 100 || 1, b = btn.getBoundingClientRect();
+    const x = Math.max(8, Math.min(b.right - a.width, innerWidth - a.width - 8));
+    const y = b.bottom + 6 + a.height > innerHeight - 8 && b.top - 6 - a.height > 8 ? b.top - 6 - a.height : b.bottom + 6;
+    pop.style.left = (x - a.left) / k + 'px';
+    pop.style.top = (y - a.top) / k + 'px';
+  }
+  // Al desplazarse sigue al boton; si el boton sale de la vista, se cierra
+  function seguirPopFin(){
+    const pop = document.querySelector('.qt-fin-pop:not([hidden])');
+    if (!pop) return;
+    const btn = pop.previousElementSibling, b = btn.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    if (e && (btn.contains(e) || pop.contains(e))) ubicarPopFin(btn, pop); else cerrarPopsFin();
+  }
+  window.addEventListener('scroll', seguirPopFin, true);
+  window.addEventListener('resize', cerrarPopsFin);
   function popDiasFin(actual){
     const sp = semanaPlaneacion(), dias = [];
     const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -10208,7 +10247,7 @@
       '<select class="qt-unit"><option value="">Unidad...</option>'+unitOptions+'</select>'+
       '<select class="qt-contractor"><option value="">Contratista...</option>'+contractorOptions+'<option value="Administrativo"'+(esAdmin?' selected':'')+'>Administrativo</option></select>'+
       '<select class="qt-admin-nombre" style="display:'+(esAdmin?'':'none')+';"><option value="">(sin especificar)</option>'+adminOptions+'</select>'+
-      '<span class="qt-fin-wrap"><button type="button" class="qt-fin-btn'+(d.finDia ? ' activo' : '')+'" title="'+(d.finDia ? 'Finaliza el '+escapeHtml(diaFinLargo(d.finDia)) : 'Día de terminación (opcional)')+'">📅'+(d.finDia ? ' '+escapeHtml(diaFinCorto(d.finDia)) : '')+'</button><div class="qt-fin-pop" hidden></div></span>'+
+      '<span class="qt-fin-wrap"><button type="button" class="qt-fin-btn'+(d.finDia ? ' activo' : '')+'" title="'+(d.finDia ? 'Finaliza el '+escapeHtml(diaFinLargo(d.finDia)) : 'Día de terminación (opcional)')+'" aria-label="Día de terminación" aria-expanded="false">'+ICONO_DIA_FIN+(d.finDia ? escapeHtml(diaFinCorto(d.finDia)) : '')+'</button><div class="qt-fin-pop" popover="manual" hidden></div></span>'+
       (quickTaskLineHasContent(d) ? '<button type="button" class="qt-del-btn qt-line-del" title="Quitar esta tarea">🗑</button>' : '') +
       (i === 0 ? '<span class="qt-hint">Enter para guardar · Esc para cancelar</span>' : '') +
     '</div>';
@@ -10493,7 +10532,7 @@
     return true;
   }
 
-  document.addEventListener('click', ev => { if (!ev.target.closest('.qt-fin-wrap')) document.querySelectorAll('.qt-fin-pop').forEach(p => { p.hidden = true; }); });
+  document.addEventListener('click', ev => { if (!ev.target.closest('.qt-fin-wrap')) cerrarPopsFin(); });
   function wireQtLine(lineEl, i){
     const textEl = lineEl.querySelector('.qt-text');
     const qtyEl = lineEl.querySelector('.qt-qty');
@@ -10544,8 +10583,8 @@
     finBtn.addEventListener('click', ev => {
       ev.stopPropagation();
       const abrir = finPop.hidden;
-      document.querySelectorAll('.qt-fin-pop').forEach(p => { p.hidden = true; });
-      if (abrir) { finPop.innerHTML = popDiasFin(quickTaskDraftRows[i].finDia || ''); finPop.hidden = false; }
+      cerrarPopsFin();
+      if (abrir) { finPop.innerHTML = popDiasFin(quickTaskDraftRows[i].finDia || ''); abrirPopFin(finBtn, finPop); }
     });
     finPop.addEventListener('click', ev => {
       ev.stopPropagation();
@@ -10554,9 +10593,9 @@
       const v = b.getAttribute('data-fin');
       quickTaskDraftRows[i].finDia = v;
       finBtn.classList.toggle('activo', !!v);
-      finBtn.textContent = '📅' + (v ? ' ' + diaFinCorto(v) : '');
+      finBtn.innerHTML = ICONO_DIA_FIN + (v ? escapeHtml(diaFinCorto(v)) : '');
       finBtn.title = v ? 'Finaliza el ' + diaFinLargo(v) : 'Día de terminación (opcional)';
-      finPop.hidden = true;
+      cerrarPopsFin();
     });
     const micBtn = lineEl.querySelector('.qt-mic-btn');
     if (micBtn) wireMicBtn(micBtn, textEl, () => { quickTaskDraftRows[i].text = textEl.value; growIfNeeded(); });

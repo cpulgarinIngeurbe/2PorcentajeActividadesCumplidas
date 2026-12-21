@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: el cuadro para elegir el día de terminación se ve completo (lo recortaba la tabla) y su botón tiene un ícono nuevo, con el estilo de los demás campos.
 - Semana de planeación: empieza el día en que se cerró el acta y suma 7 días. Con un acta reabierta ya no se corre cada día; si se programa una nueva, empieza hoy. También aplica al calendario 📅 y a la fecha por defecto de PrePAC.
 - Encabezado: junto al nombre de quien inició sesión aparece su correo entre paréntesis.
 - Programar: el administrador ve en "Solo programadas" lo suyo y lo que los demás registradores tienen sin finalizar, con su registrador (lo ajeno, solo lectura). Los demás perfiles ven solo lo que programaron, también en la pestaña "Actividades programadas" de la vista sencilla. Al finalizar un acta reabierta por el administrador ya no se repiten tareas.

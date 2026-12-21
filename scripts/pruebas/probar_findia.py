@@ -18,7 +18,7 @@ prueba = r'''
     pg.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'))")
     pg.evaluate("__t.openQuickTask(2)"); pg.wait_for_selector('.qt-row-inner .qt-fin-btn')
     linea='.qt-row-inner[data-qt-index="0"]'
-    ok(pg.inner_text(linea+' .qt-fin-btn').strip()=='📅','por defecto sin dia (solo el icono)')
+    ok(pg.inner_text(linea+' .qt-fin-btn').strip()=='' and pg.locator(linea+' .qt-fin-btn svg').count()==1,'por defecto sin dia (solo el icono)')
     pg.fill(linea+' .qt-text','Excavacion eje A'); pg.fill(linea+' .qt-qty','5')
     pg.select_option(linea+' .qt-unit',index=1); pg.select_option(linea+' .qt-contractor','Administrativo')
     pg.click(linea+' .qt-fin-btn'); pg.wait_for_selector(linea+' .qt-fin-pop:not([hidden])')
@@ -26,6 +26,14 @@ prueba = r'''
     sp=pg.evaluate("(()=>{const s=__t.semanaPlaneacion(); return [s.iniISO, s.finISO];})()")
     ok(dias.count()==8 and dias.first.get_attribute('data-fin')==sp[0] and dias.last.get_attribute('data-fin')==sp[1],'mini calendario con los dias de la semana de planeacion '+str(sp))
     if SP_F: pg.screenshot(path=SP_F+'/findia_pop.png')
+    VE="""()=>{const p=document.querySelector('.qt-fin-pop:not([hidden])'), r=p.getBoundingClientRect(), b=p.previousElementSibling.getBoundingClientRect();
+      const pts=[[r.left+6,r.top+6],[r.right-6,r.top+6],[r.left+6,r.bottom-6],[r.right-6,r.bottom-6]];
+      return {visible:pts.every(([x,y])=>{const e=document.elementFromPoint(x,y); return e&&p.contains(e);}), junto:Math.min(Math.abs(r.top-b.bottom),Math.abs(b.top-r.bottom))<12&&Math.abs(r.right-b.right)<200}}"""
+    v=pg.evaluate(VE); ok(v['visible'] and v['junto'],'el cuadro de dias se ve completo, sin recortes, junto al boton '+str(v))
+    pg.set_viewport_size({'width':390,'height':800}); pg.wait_for_timeout(300); ok(pg.locator('.qt-fin-pop:not([hidden])').count()==0,'al cambiar el tamaño se cierra')
+    pg.click(linea+' .qt-fin-btn'); pg.wait_for_timeout(200); v=pg.evaluate(VE); ok(v['visible'],'en celular tambien se ve completo '+str(v))
+    if SP_F: pg.screenshot(path=SP_F+'/findia_movil.png')
+    pg.set_viewport_size({'width':1400,'height':850}); pg.wait_for_timeout(300); pg.click(linea+' .qt-fin-btn'); pg.wait_for_timeout(100)
     elegido=dias.nth(3).get_attribute('data-fin'); dias.nth(3).click()
     ok(pg.is_hidden(linea+' .qt-fin-pop') and pg.locator(linea+' .qt-fin-btn.activo').count()==1,'al elegir un dia se cierra y el boton queda marcado: '+pg.inner_text(linea+' .qt-fin-btn'))
     pg.click('#qt-guardar-btn'); pg.check('#filter-programmed')
