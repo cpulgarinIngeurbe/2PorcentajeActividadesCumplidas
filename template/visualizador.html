@@ -431,6 +431,7 @@
   #mpp-root tbody tr.quick-task-summary td{padding:8px 10px; white-space:normal;}
   #mpp-root .qt-summary{display:flex; flex-direction:column; gap:3px;}
   #mpp-root .qt-summary-line{font-size:12px; color:#4a4a3d; display:flex; align-items:center; gap:8px;}
+  #mpp-root .qt-ajena{flex:none; margin-left:auto; font-size:11px; color:#8e8d85; font-style:italic;}
   #mpp-root .qt-resp{flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 4px; border-radius:11px; background:#e8ecf5; color:#2f4f8a; font-size:9.5px; font-weight:800; cursor:help;}
   #mpp-root .qt-summary-line{cursor:pointer; border-radius:6px;} #mpp-root .qt-summary-line:hover{background:#eef2dc;}
   #mpp-root .qt-del-btn{
@@ -8564,6 +8565,7 @@
       actividadManualTaskIdPorId.set(act.id, taskId);
       taskById.set(taskId, { id: taskId, name: act.nombre });
     });
+    if (slug === currentSlug) ponerAjenas(null, slug); // las de otros registradores sobre complementarias
     // Lo programado en complementarias que venia del borrador
     if (manualesEsperaSlug === slug && manualesEnEspera.size) {
       manualesEnEspera.forEach((v, a) => { const id = actividadManualTaskIdPorId.get(a); if (id != null) quickTasksByTask.set(id, v); });
@@ -8604,7 +8606,7 @@
   // Filas sinteticas de las complementarias programadas, para "Solo programadas"
   function filasComplementariasProgramadas(){
     return actividadesManuales.map(act => ({ act: act, id: actividadManualTaskIdPorId.get(act.id) }))
-      .filter(x => x.id != null && quickTasksByTask.has(x.id) && (!nameFilter || (x.act.nombre || '').toLowerCase().includes(nameFilter)))
+      .filter(x => x.id != null && estaProgramada(x.id) && (!nameFilter || (x.act.nombre || '').toLowerCase().includes(nameFilter)))
       .map(x => ({ id: x.id, name: x.act.nombre, wbs: '', level: 0, children: [], summary: false, critical: false, manualAct: x.act, pct: Math.min(100, Math.round(avanceComplementaria(x.act).pct)) }));
   }
 
@@ -8617,6 +8619,7 @@
     const pendiente = Math.max(0, (act.cantidadTotal || 0) - (act.cantidadEjecutada || 0));
     const programadas = quickTasksByTask.get(taskId) || [];
     const enEdicion = manualActivityEditState.has(taskId);
+    const ajenas = programadasVista(taskId).filter(l => l._ajena);
     let cuerpo;
     if (enEdicion) {
       cuerpo = renderManualActivityEditor(act, taskId);
@@ -8642,6 +8645,7 @@
         '<span>Programado semana pasada: <b>'+(act.ultimaCantidadProgramada || 0)+'</b></span>' +
       '</div>' +
       cuerpo +
+      ajenas.map(l => '<div class="manual-act-meta" title="Registrador: ' + escapeHtml(nombreYCorreo(l)) + '">Programado por ' + escapeHtml(l.responsableNombre || l.responsable) + ': <b>' + escapeHtml(l.qty) + ' ' + escapeHtml(l.unit || '') + '</b> · ' + escapeHtml(l.text || '') + '</div>').join('') +
     '</div>';
   }
 
@@ -9680,7 +9684,7 @@
   }
   function etiquetaActaProg(a, i){
     const rel = ['Semana pasada', 'Semana antepasada', 'Hace 3 semanas', 'Hace 4 semanas', 'Hace 5 semanas', 'Hace 6 semanas'][i] || ('Hace ' + (i + 1) + ' semanas');
-    const n = (a.contractors || []).reduce((t, c) => t + (c.tasks || []).length, 0);
+    const n = (a.contractors || []).reduce((t, c) => t + (c.tasks || []).filter(veTareaActa).length, 0);
     return rel + ' — acta del ' + (a.actaDate || String(a.timestamp || '').slice(0, 10)) + ' (' + n + ' tareas)';
   }
   function pintarSelectorActas(){
@@ -9690,10 +9694,11 @@
       : '<option value="">Aún no hay programaciones guardadas</option>';
   }
   // wbs -> [tareas programadas] del acta elegida
+  const veTareaActa = t => esAdministrador() || t.responsable === SESION.correo;
   function vsProgramadoPorWbs(){
     const a = vsActasProg[vsActaIdx];
     const m = new Map();
-    ((a && a.contractors) || []).forEach(c => (c.tasks || []).forEach(t => {
+    ((a && a.contractors) || []).forEach(c => (c.tasks || []).filter(veTareaActa).forEach(t => {
       const k = t.wbs || ('manual:' + (t.manualId || t.activity));
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(Object.assign({ contratista: t.contractor || c.name }, t));
@@ -9843,18 +9848,18 @@
 
   function getDisplayRows(){
     if (!isAnyFilterActive()) return visibleRows();
-    const key = 'p' + vsActaIdx + '-' + vsActasProg.length + '|' + nameFilter + '|' + dateFilterField + '|' + dateFilterCategory + '|' + onlyProgrammed + '|' + quickTasksByTask.size + '|' + groupByContractor + '|' + onlyPrevWeek + '|' + onlyBIM + '|' + wbsConBIM.size +
+    const key = 'p' + vsActaIdx + '-' + vsActasProg.length + '|' + nameFilter + '|' + dateFilterField + '|' + dateFilterCategory + '|' + onlyProgrammed + '|' + quickTasksByTask.size + '|a' + versionAjenas + '|' + groupByContractor + '|' + onlyPrevWeek + '|' + onlyBIM + '|' + wbsConBIM.size +
       '|' + vistaSencilla + '|' + vsTab + '|' + vsProyeccion + '|' + vsPeriodo + '|t' + versionTerminadas;
     if (filteredCacheKey !== key){
       let rows = raw.filter(r => {
         const nameOk = !nameFilter || (r.name || '').toLowerCase().includes(nameFilter);
-        const programmedOk = !onlyProgrammed || quickTasksByTask.has(r.id);
+        const programmedOk = !onlyProgrammed || estaProgramada(r.id);
         const prevWeekOk = !onlyPrevWeek || previousWeekTaskIds.has(r.id);
         const bimOk = !onlyBIM || wbsConBIM.has(r.wbs);
         // "Solo programadas" en la vista sencilla: todo lo programado, sin importar la pestaña
         const sencillaOk = !vistaSencilla || (onlyProgrammed ? (!r.children.length && !r.summary) : vsCumplePestana(r, vsTab));
         // Vista sencilla: solo obra (lo ya programado se ve siempre). Vista completa: toda la programacion
-        const obraOk = !vistaSencilla || quickTasksByTask.has(r.id) || esDeObra(r);
+        const obraOk = !vistaSencilla || estaProgramada(r.id) || esDeObra(r);
         return nameOk && matchesDateFilter(r) && programmedOk && prevWeekOk && bimOk && sencillaOk && obraOk;
       });
       if (vistaSencilla) {
@@ -9877,7 +9882,7 @@
         const seenByContractor = new Map();
 
         rows.forEach(r => {
-          const tasks = quickTasksByTask.get(r.id) || [];
+          const tasks = programadasVista(r.id);
           tasks.forEach(task => {
             const contractor = task.contractor || '(Sin contratista)';
             if (!grouped.has(contractor)) {
@@ -10130,13 +10135,13 @@
           const progAnt = (vistaSencilla && vsTab === 'programadas' && r.wbs) ? (vsProgramadoPorWbs().get(r.wbs) || []) : [];
           const label = (r.manualAct ? '<span class="compl-tag" title="No viene del cronograma">C</span>' : '') +
             '<span class="name-text '+claseNivelWbs(r.wbs)+'">'+highlightMatches(r.name || '(sin nombre)', nameFilter)+'</span>' +
-            progAnt.map(t => '<span class="vs-prog-linea" title="' + escapeHtml(t.text || '') + '">📋 ' + escapeHtml((t.qty || '') + ' ' + (t.unit || '')) + ' · ' + escapeHtml(t.contratista || 'Sin contratista') + '</span>').join('');
+            progAnt.map(t => '<span class="vs-prog-linea" title="' + escapeHtml(t.text || '') + '&#10;Registrador: ' + escapeHtml(nombreYCorreo(t)) + '">📋 ' + escapeHtml((t.qty || '') + ' ' + (t.unit || '')) + ' · ' + escapeHtml(t.contratista || 'Sin contratista') + '</span>').join('');
           const hasKids = r.children.length > 0;
           // Solo se puede programar cantidad sobre actividades del ultimo nivel
           // (sin hijos), no sobre capitulos/resumenes.
           let qtBtn = '';
           if (!hasKids && !r.manualAct){
-            const isProgrammed = quickTasksByTask.has(r.id);
+            const isProgrammed = estaProgramada(r.id);
             qtBtn = '<button type="button" class="quick-task-btn'+(isProgrammed?' quick-task-btn-done':'')+'" data-detail-btn="'+r.id+'" title="Ver detalle e historial">🔍</button>' + pacTerm;
           }
           const nameCellClass = 'name'+(isPrevWeek?' has-tooltip':'');
@@ -10164,8 +10169,8 @@
       if (isQuickTarget && !renderedQuickEditorForId.has(r.id)){
         renderedQuickEditorForId.add(r.id);
         html += renderQuickTaskRow(cols, r.id);
-      } else if (onlyProgrammed && quickTasksByTask.has(r.id)){
-        let tasksToShow = quickTasksByTask.get(r.id);
+      } else if (onlyProgrammed && estaProgramada(r.id)){
+        let tasksToShow = programadasVista(r.id);
         if (groupByContractor && r.contractorFilter){
           tasksToShow = tasksToShow.filter(t => (t.contractor || '(Sin contratista)') === r.contractorFilter);
         }
@@ -10237,6 +10242,7 @@
   }
 
   function renderProgrammedSummary(cols, entries, taskId){
+    const mias = quickTasksByTask.get(taskId) || [];
     const lines = entries.map((t, i) => {
       const nBIM = (t.elementosBIM || []).length;
       // Origen PrePAC: LB (linea base) o PR (proyeccion), con la fecha del % teorico
@@ -10250,10 +10256,11 @@
         (t.qty ? ' — ' + escapeHtml(t.qty) + (t.unit ? ' ' + escapeHtml(t.unit) : '') : '') +
         (t.contractor ? ' · ' + escapeHtml(t.contractor) : '') + '</span>' +
         (nBIM ? '<span class="qt-bim-tag" title="Programada sobre el modelo BIM">🧊 ' + nBIM + ' elem.</span>' : '') +
-        '<button type="button" class="qt-del-btn" data-del-programmed-task="'+taskId+'" data-del-idx="'+i+'" title="Eliminar esta tarea">🗑 Eliminar</button>' +
+        (t._ajena ? '<span class="qt-ajena" title="Sin finalizar. La edita quien la registró">de otro registrador</span>'
+          : '<button type="button" class="qt-del-btn" data-del-programmed-task="'+taskId+'" data-del-idx="'+mias.indexOf(t)+'" title="Eliminar esta tarea">🗑 Eliminar</button>') +
         '</div>';
     }).join('');
-    const editBtn = '<button type="button" class="qt-summary-edit-btn" data-edit-programmed-task="'+taskId+'">✎ Editar</button>';
+    const editBtn = !mias.length ? '' : '<button type="button" class="qt-summary-edit-btn" data-edit-programmed-task="'+taskId+'">✎ Editar</button>';
     return '<tr class="quick-task-summary"><td colspan="'+cols.length+'"><div class="qt-summary">'+lines+editBtn+'</div></td></tr>';
   }
 
@@ -11370,6 +11377,7 @@
 
   programmedFilterCheckbox.addEventListener('change', () => {
     onlyProgrammed = programmedFilterCheckbox.checked;
+    if (onlyProgrammed) refrescarAjenas(currentSlug);
     if (vistaSencilla) actualizarBarraSencilla();
     groupByContractorSelect.style.display = onlyProgrammed ? '' : 'none';
     if (!onlyProgrammed){
@@ -11633,13 +11641,53 @@
       return (snap.exists && snap.data().programacionPendiente) || {};
     } catch (e) { return {}; }
   }
+  // El administrador ve ademas lo que los demas registradores tienen sin
+  // finalizar (solo lectura: cada uno edita lo suyo; al finalizar se une al
+  // acta). Los demas perfiles ven solo lo propio.
+  let pendAjenas = {}, ajenasPorTarea = new Map(), versionAjenas = 0;
+  function ponerAjenas(pend, slug){
+    if (pend) pendAjenas = pend;
+    ajenasPorTarea = new Map(); versionAjenas++;
+    if (!esAdministrador()) return 0;
+    let n = 0;
+    Object.keys(pendAjenas).forEach(k => {
+      const p = pendAjenas[k];
+      if (k === clavePend(SESION.correo) || !p || !p.tareas) return;
+      Object.keys(p.tareas).forEach(c => {
+        const id = idDeClaveGuardada(c, slug);
+        if (id == null) return;
+        (p.tareas[c] || []).forEach(l => {
+          if (p.reabierta && !l.responsable) return; // copia de una tarea del acta reabierta
+          if (!ajenasPorTarea.has(id)) ajenasPorTarea.set(id, []);
+          ajenasPorTarea.get(id).push(Object.assign({}, l, { responsable: l.responsable || p.correo, responsableNombre: l.responsableNombre || p.nombre || '', _ajena: true }));
+          n++;
+        });
+      });
+    });
+    return n;
+  }
+  // La misma linea ya esta en mi programacion (acta reabierta completa)
+  const yaEnPropias = (id, l) => (quickTasksByTask.get(id) || []).some(x => x.responsable === l.responsable && firmaLinea(x) === firmaLinea(l));
+  function programadasVista(id){
+    const mias = quickTasksByTask.get(id) || [], aj = ajenasPorTarea.get(id);
+    return aj ? mias.concat(aj.filter(l => !yaEnPropias(id, l))) : mias;
+  }
+  const estaProgramada = id => quickTasksByTask.has(id) || ajenasPorTarea.has(id);
+  async function refrescarAjenas(slug){
+    if (!slug || !esAdministrador()) return;
+    const pend = await leerPendientes(slug);
+    if (currentSlug !== slug) return;
+    ponerAjenas(pend, slug); renderBody(); renderManualActivitiesSection();
+  }
   // Al abrir el proyecto: si otro registrador ya unio mi programacion a su
   // acta, se descarta el borrador; si la de Firestore es mas reciente (otro
   // equipo), se carga esa.
   async function reconciliarPendiente(slug){
     pendListo = null;
-    const e = (await leerPendientes(slug))[clavePend(SESION.correo)];
+    const pendTodos = await leerPendientes(slug), e = pendTodos[clavePend(SESION.correo)];
     if (currentSlug !== slug) return;
+    const nAjenas = ponerAjenas(pendTodos, slug);
+    if (nAjenas) mostrarToast('Se muestran también ' + nAjenas + ' tarea(s) sin finalizar de otros registradores (en "Solo programadas").');
     let local = null;
     try { local = JSON.parse(localStorage.getItem(claveBorradorLocal(slug)) || 'null'); } catch (x) {}
     const fLocal = (local && local.guardadoEl) || '';
@@ -12430,6 +12478,7 @@
         // Copia de una tarea sin registrador del acta reabierta: ya va con el acta
         if (p.reabierta && !t0.responsable) return;
         const t = { ...t0, responsable: t0.responsable || p.correo, responsableNombre: t0.responsableNombre || p.nombre || '' };
+        if (yaEnPropias(taskId, t)) { yaPend.push(firmaAjena({ ...t, wbs: task.wbs })); return; }
         const contractor = t.contractor || 'Sin contratista';
         if (!grouped.has(contractor)) grouped.set(contractor, []);
         const linea = { activity: task.name, wbs: task.wbs || null, manualId: actividadManualIdPorTaskId.get(taskId) || null,
@@ -12712,7 +12761,7 @@
     quickTaskRowId = null;
     quickTaskDraftRows = [];
     quickTasksByTask.clear();
-    pendListo = null; manualesEnEspera = new Map(); manualesEsperaSlug = slug; borradorReabierta = null;
+    pendListo = null; manualesEnEspera = new Map(); manualesEsperaSlug = slug; borradorReabierta = null; ponerAjenas({}, slug);
     cargarBorradorLocal(slug);
     onlyProgrammed = false;
     groupByContractor = false;

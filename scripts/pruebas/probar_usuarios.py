@@ -25,8 +25,18 @@ prueba = r'''
     n=pg.evaluate(CNT); ok(n==3,'Ana crea PrePAC ('+str(n)+')')
     pg.evaluate("document.getElementById('filter-programmed').click()"); pg.wait_for_timeout(300)
     t=pg.locator('.prepac-tag').first.get_attribute('title'); ok('proyección' in t and 'Registrador: Ana Uno (reg1@x.co)' in t and pg.locator('.qt-resp').first.get_attribute('title')=='Registrador: Ana Uno (reg1@x.co)','etiqueta PR/LB: al pasar el cursor dice el registrador '+repr(t)); salir(pg)
-    for u in (R2,'admin@x.co'):
-        n=abrir(pg,u); ok(n==0 and pg.locator('.qt-summary-line').count()==0,u+' no ve lo programado por Ana ('+str(n)+')')
+    VER="document.getElementById('filter-programmed').checked||document.getElementById('filter-programmed').click()"
+    n=abrir(pg,R2); pg.evaluate(VER); pg.wait_for_timeout(300)
+    ok(n==0 and pg.locator('.qt-summary-line').count()==0,'Beto no ve lo programado por Ana ('+str(n)+')')
+    # El administrador ve lo de Ana y lo suyo, con su registrador; lo ajeno no se edita ni pasa a su borrador
+    n=abrir(pg,'admin@x.co'); pg.evaluate("()=>{__t.qtt.set(2,[{text:'Mia',qty:'5',unit:'m2',contractor:'ALFA SAS',responsable:'admin@x.co',responsableNombre:'Admin'}]); __t.updateActaButton();}")
+    pg.evaluate(VER); pg.wait_for_timeout(2600)
+    t=[x.get_attribute('title') for x in pg.locator('.qt-resp').all()]
+    ok(n==0 and sorted(t)==['Registrador: Admin (admin@x.co)']+['Registrador: Ana Uno (reg1@x.co)']*3,'administrador ve lo suyo y lo de Ana '+str(t))
+    ok(pg.locator('.qt-del-btn').count()==1 and pg.locator('.qt-summary-edit-btn').count()==1,'solo puede editar o eliminar lo suyo')
+    pe=pg.evaluate("__D['estadoEjecucion/sin'].programacionPendiente"); ok(len(pe['admin@x_co']['tareas'])==1 and len(pe['reg1@x_co']['tareas'])==3,'lo de Ana no se copia al borrador del administrador')
+    pg.screenshot(path=SP+'/admin_ve.png')
+    pg.locator('.qt-del-btn').click(); pg.wait_for_timeout(300); ok(pg.locator('.qt-summary-line').count()==3 and pg.evaluate(CNT)==0,'eliminar quita la suya y deja las de Ana')
     n=abrir(pg,R1); ok(n==3,'Ana recupera lo suyo ('+str(n)+')')
     # 2. Borrador de Beto que quedo con tareas de Ana (navegador o Firestore)
     for donde in ('navegador','Firestore'):
@@ -56,6 +66,15 @@ prueba = r'''
         pg.evaluate("async()=>{window.html2pdf=()=>({set(){return this},from(){return this},toPdf(){return this},get:async()=>({save(){}})}); await __t.generateActa();}"); pg.wait_for_timeout(400)
         ac=sorted(db(pg,'actas/sin/historial/'),key=lambda a:a['timestamp']); tx=sorted(t['text'] for c in ac[-1]['contractors'] for t in c['tasks'] if not t.get('responsable'))
         ok(len(ac)==2 and tx==['Apto 1','Piso 1','Piso 2'],'  al finalizar, las 3 quedan una sola vez en el acta '+str(tx)+' ('+str(len(ac))+' actas)')
+    # 5. Pestaña "Actividades programadas": cada registrador lo suyo; el administrador, todo
+    for u,esp in [(R1,2),(R2,1),('admin@x.co',3)]:
+        pg=pag(u,seed); abrir(pg,u,True); n=pg.evaluate("document.querySelector('#vs-prog-acta').textContent"); ok('('+str(esp)+' tareas)' in n,'actas programadas, '+u+': '+n.strip()[-12:])
+    # 6. Administrador reabre un acta que Ana tambien reabrio: no se repite al ver ni al finalizar
+    s6=json.loads(json.dumps(seed)); l=lambda t,q,c:[{'text':t,'qty':q,'unit':'m2','contractor':c,'aptos':[],'elementosBIM':[],'responsable':R1,'responsableNombre':'Ana Uno'}]
+    s6['estadoEjecucion/sin']={'programacionPendiente':{'reg1@x_co':copia(R1,{'2':l('Piso 1','10','ALFA SAS')})}}
+    pg=pag('admin@x.co',s6); abrir(pg,'admin@x.co',True); pg.evaluate(VER); pg.wait_for_timeout(300); n=pg.locator('.qt-summary-line').count()
+    pg.evaluate("async()=>{window.html2pdf=()=>({set(){return this},from(){return this},toPdf(){return this},get:async()=>({save(){}})}); await __t.generateActa();}"); pg.wait_for_timeout(400)
+    ac=sorted(db(pg,'actas/sin/historial/'),key=lambda a:a['timestamp'])[-1]; m=sum(len(c['tasks']) for c in ac['contractors']); ok(n==3 and m==3,'sin repetidas: ve '+str(n)+', acta con '+str(m))
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

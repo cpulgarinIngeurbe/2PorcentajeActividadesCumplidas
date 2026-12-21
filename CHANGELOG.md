@@ -5,6 +5,7 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Programar: el administrador ve en "Solo programadas" lo suyo y lo que los demás registradores tienen sin finalizar, con su registrador (lo ajeno, solo lectura). Los demás perfiles ven solo lo que programaron, también en la pestaña "Actividades programadas" de la vista sencilla. Al finalizar un acta reabierta por el administrador ya no se repiten tareas.
 - Programar: al pasar el cursor por la etiqueta PR/LB de una tarea de PrePAC se ve también el registrador, con nombre y correo (igual en el círculo de iniciales).
 - Reabrir acta: las tareas de actas viejas sin registrador ya no se le cargan a cualquier registrador (parecían programadas por otro usuario); se conservan en el acta al finalizar y solo el administrador las edita.
 - Programar: al recuperar un borrador, cada registrador carga solo sus tareas; las marcadas a nombre de otro se descartan (siguen en el borrador o el acta de su dueño). El administrador conserva lo de todos.
