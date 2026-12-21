@@ -11585,7 +11585,11 @@
   function ponerTareasGuardadas(tareas, slug){
     let n = 0;
     Object.keys(tareas || {}).forEach(k => {
-      const v = tareas[k]; if (!Array.isArray(v) || !v.length) return;
+      // Cada registrador ve solo lo suyo: lo que un borrador traiga de otro
+      // se descarta (sigue en el borrador o en el acta de su dueño). El
+      // administrador si conserva lo de todos (reabre el acta completa).
+      const v = (Array.isArray(tareas[k]) ? tareas[k] : []).filter(l => l && (esAdministrador() || !l.responsable || l.responsable === SESION.correo));
+      if (!v.length) return;
       const id = idDeClaveGuardada(k, slug);
       if (id != null) { quickTasksByTask.set(id, v); n++; }
       else if (String(k).startsWith('m:')) { manualesEsperaSlug = slug; manualesEnEspera.set(String(k).slice(2), v); n++; }
