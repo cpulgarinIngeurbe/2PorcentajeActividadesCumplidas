@@ -1550,6 +1550,50 @@
   .ctl-estados button.activo[data-ctl-estado="amarillo"]{background:#f5a132; border-color:#e08c1c; color:#2e1d05;}
   .ctl-estados button.activo[data-ctl-estado="rojo"]{background:#db3d33; border-color:#b8302a; color:#fff;}
   .ctl-estados button.activo[data-ctl-estado="verde"]{background:#54b84d; border-color:#43983d; color:#fff;}
+  .ctl-hist-sw{display:inline-flex; border:1px solid #CDCED1; border-radius:20px; overflow:hidden; background:#fff; flex:none;}
+  #ctl-root .ctl-hist-sw button{border:none; background:#fff; box-shadow:none; border-radius:0; margin:0; padding:4px 11px; font-size:11.5px; color:#6b6b7a; cursor:pointer; font-family:inherit; transition:background .15s;}
+  #ctl-root .ctl-hist-sw button + button{border-left:1px solid #E4E3E5;}
+  #ctl-root .ctl-hist-sw button.activo{background:#2d2d35; color:#fff; font-weight:600;}
+  #ctl-root .ctl-hist-sw button:not(.activo):not(:disabled):hover{background:#f1f6e0;}
+  .ctl-hist-sw.apagado{opacity:.45;}
+  .ctl-hist-sw button:disabled{cursor:default;}
+  .ctl-tit{font-size:13px; color:#3d7a1f; font-weight:600; margin-right:6px; white-space:nowrap;}
+  .ctl-c-tar{flex:none; width:230px; padding-left:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#2d2d35;}
+  .ctl-c-tar em{font-style:normal; color:#8a8a96; font-size:11px;}
+  .ctl-c-ter{flex:none; width:96px; padding-left:6px; white-space:nowrap; color:#2d2d35; font-variant-numeric:tabular-nums;}
+  .ctl-hist{flex:none; height:44%; min-height:220px; border-top:2px solid #E4E3E5; padding:8px 14px 6px; display:flex; flex-direction:column; min-width:0; overflow:hidden; background:#fff;}
+  .ctl-hist[hidden]{display:none;}
+  .ctl-hist-hdr{display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:none;}
+  .ctl-hist-hdr strong{font-size:13px; color:#3d7a1f; font-weight:600;}
+  .ctl-hist-sub{font-size:11px; color:#8a8a96;}
+  .ctl-seg{margin-left:auto; display:inline-flex; border:1px solid #a8c96a; border-radius:7px; overflow:hidden;}
+  .ctl-seg button{border:none; background:#fff; padding:3px 12px; font-size:11.5px; color:#4a4a55; cursor:pointer; font-family:inherit;}
+  .ctl-seg button.activo{background:#BEDD81; color:#2d2d35; font-weight:600;}
+  .ctl-hist-ley{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:11px; color:#4a4a55; margin:4px 0 2px; flex:none;}
+  .ctl-hist-ley span{display:inline-flex; align-items:center; gap:5px;}
+  .ctl-hist-ley i{width:10px; height:10px; border-radius:50%; flex:none;}
+  .ctl-hist-ley em{font-style:normal; color:#8a8a96;}
+  .ctl-hist-ley .ctl-hist-meta i{width:14px; height:0; border-radius:0; border-top:2px dashed #ee6a55;}
+  .ctl-hist-graf{flex:1; min-height:0;}
+  .ctl-hist-graf svg{width:100%; height:100%; display:block;}
+  .ctl-cnc{flex:1; min-height:0; display:flex; gap:14px;}
+  .ctl-cnc-graf{flex:none; width:min(46%, 460px); aspect-ratio:1.47; max-height:100%; align-self:center;}
+  .ctl-cnc-graf svg{width:100%; height:100%; display:block;}
+  .ctl-cnc-tab{flex:1; min-width:0; display:flex; flex-direction:column; min-height:0;}
+  .ctl-cnc-tit{font-size:12px; color:#3d7a1f; margin:2px 0 4px; flex:none;}
+  .ctl-cnc-det{flex:1; min-height:0; overflow:auto; border:1px solid #ececec; border-radius:6px;}
+  .ctl-cnc-det table{width:100%; border-collapse:collapse; font-size:11.5px;}
+  .ctl-cnc-det th{position:sticky; top:0; background:#f5f5f6; text-align:left; font-weight:600; color:#6b6b7a; padding:5px 8px; border-bottom:1px solid #E4E3E5; white-space:nowrap;}
+  .ctl-cnc-det td{padding:5px 8px; border-bottom:1px solid #f0f0f2; vertical-align:top; color:#2d2d35;}
+  .ctl-cnc-det td small{display:block; color:#8a8a96;}
+  .ctl-cnc-det td:nth-child(3){min-width:130px;} .ctl-cnc-det td:nth-child(4){min-width:150px;} .ctl-cnc-det td:nth-child(n+5){white-space:nowrap;}
+  .ctl-cnc-f{white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .ctl-cnc-nd{color:#BCBABF;}
+  .ctl-cnc-mas{font-size:11px; color:#8a8a96; margin:6px 8px;}
+  #ctl-root .ctl-split.sin-proyecto{grid-template-columns:1fr;}
+  #ctl-root .ctl-split.sin-proyecto > .ctl-panel + .ctl-panel, .ctl-split.sin-proyecto #ctl-panel-izq > .ctl-panel-hdr, .ctl-split.sin-proyecto .ctl-gantt{display:none;}
+  .ctl-split.sin-proyecto .ctl-hist{flex:1; height:auto; border-top:none;}
+  @media (max-width:1000px){ .ctl-cnc{flex-direction:column;} .ctl-cnc-graf{width:100%; max-width:340px;} .ctl-hist{height:auto; min-height:320px;} }
   .ctl-estados button.activo[data-ctl-estado="azul"]{background:#d9dbe0; border-color:#b8bbc3; color:#2d2d35;}
   .ctl-tabs{display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid #e2e2e2; background:#fafbf6;}
   .ctl-tabs button{border:none; background:none; padding:7px 14px; font-size:12.5px; color:#6a6a6a; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit;}
@@ -2460,7 +2504,7 @@
     { id: 'lecciones', txt: '📘 Lecciones aprendidas', desc: 'Pestaña en el detalle y vista consolidada' },
     { id: 'control', txt: '🧱 Control de actividades 4D', desc: 'Tablero Gantt + modelo BIM y simulación 4D' },
   ];
-  let FUNCIONES_PROYECTO = {};
+  let FUNCIONES_PROYECTO = {}, ENTORNOS_PROYECTO = {};
   function funcionHabilitada(funciones, id){ const v = (funciones || {})[id]; return id === 'ssta' ? v === true : v !== false; }
   function funcionActiva(slug, id){ return funcionHabilitada(FUNCIONES_PROYECTO[slug], id); }
 
@@ -2472,6 +2516,7 @@
       snap.forEach(doc => {
         const d = doc.data();
         FUNCIONES_PROYECTO[doc.id] = d.funciones || {};
+        ENTORNOS_PROYECTO[doc.id] = d.entornos || [];
         if ((d.entornos || []).some(id => SESION.entornos.includes(id))) permitidos.add(doc.id);
       });
     } catch (e) { /* si falla la consulta, no se muestra ningun proyecto */ }
@@ -2630,7 +2675,7 @@
         const lineas = (c.ratings || []).filter(r => r && (r.cumplio === true || r.cumplio === false)).map(r => {
           const t = porClave.get(clave(r.contractor, r.activity, r.text));
           return { actividad: r.activity || '', detalle: r.text || '', contratista: r.contractor || 'Sin contratista', responsable: quien(r, t),
-                   fecha: (t && t.fecha) || '', cumplio: r.cumplio, causa: r.cumplio === false ? (r.reason || 'Sin causa') : '', cant: [r.qty, r.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') };
+                   fecha: (t && t.fecha) || '', cumplio: r.cumplio, causa: r.cumplio === false ? (r.reason || 'Sin causa') : '', observacion: r.observacion || '', cant: [r.qty, r.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') };
         });
         // Planeacion: dia en que se guardo el acta; corte: dia en que se califico
         return { fecha: tpIsoLocal(c.actaTimestamp) || tpIsoLocal(c.timestamp), corte: tpIsoLocal(c.timestamp) || tpIsoLocal(c.actaTimestamp), ts: c.actaTimestamp || '', lineas };
@@ -2975,7 +3020,14 @@
   // un clic en un elemento vinculado salta a su actividad.
   let VISTA_CONTROL = new URLSearchParams(location.search).get('vista') === 'control';
   const CTL = { slug: null, tasks: [], modelo: null, estados: new Map(), wbsBIM: new Set(), sel: null, zoom: 1.8, soloBIM: false, soloFotos: false, q: '', colapsados: new Set(), padres: new Map(), conHijos: new Set(), jerDe: null,
-    atributos: {}, noEjec: new Map(), contratista: '', fotos: {}, progContr: new Map(), filtroEstado: '', ultimaActa: null, idsUltimaActa: new Set(), wbsUltimaActa: new Set(), tab: 'control', sim: null, gx: null, simFecha: null, coloresContr: new Map() };
+    atributos: {}, noEjec: new Map(), contrs: new Set(), fotos: {}, progContr: new Map(), filtroEstado: '', ultimaActa: null, idsUltimaActa: new Set(), wbsUltimaActa: new Set(), tab: 'control', sim: null, gx: null, simFecha: null, coloresContr: new Map(),
+    // Contratistas filtrados (se pueden elegir varios); "contratista" es el
+    // unico elegido, o '' si son ninguno o varios
+    get contratista(){ return this.contrs.size === 1 ? this.contrs.values().next().value : ''; },
+    set contratista(v){ this.contrs = new Set(v ? [v] : []); },
+    proyectos: [], cluster: '', hist: 'pac', histModo: 'sem', histCache: new Map(), histContrs: [], histTok: 0, tareasUlt: new Map() };
+  // Pasa el filtro de contratistas (ninguno elegido = todos)
+  function ctlPasaContr(wbs){ return !CTL.contrs.size || Array.from(CTL.contrs).some(c => ctlEsDelContratista(wbs, c)); }
 
   async function mostrarControlActividades(){
     document.getElementById('mpp-root').style.display = 'none';
@@ -2989,6 +3041,7 @@
         '<button type="button" class="mod-tab" id="ctl-salir">Salir</button>' +
       '</div>' +
       '<div class="ctl-bar">' +
+        '<span id="ctl-cluster-wrap" style="display:none"><span class="ctl-lbl">Clúster</span><select id="ctl-cluster" aria-label="Clúster (entorno)"><option value="">🗂️ Todos los clústeres</option></select><span class="ctl-fsep"></span></span>' +
         '<span class="ctl-lbl">Proyecto</span><select id="ctl-proyecto"><option value="">Cargando proyectos…</option></select>' +
         '<span class="corte-badge" id="ctl-corte" style="display:none;"></span>' +
         '<span class="ctl-fsep"></span><span class="ctl-lbl">Contratista</span><select id="ctl-contratista" aria-label="Contratista"><option value="">👷 Todos los contratistas</option></select>' +
@@ -2997,11 +3050,12 @@
         '<span class="ctl-fsep"></span><label><input type="checkbox" id="ctl-solo-bim"> Solo con modelo BIM</label>' +
         '<label title="Actividades con al menos un registro fotográfico"><input type="checkbox" id="ctl-solo-fotos"> Solo con registro 📷</label>' +
         '<span class="ctl-fsep"></span><span class="ctl-estados" id="ctl-estados"></span>' +
+        '<span class="ctl-hist-sw" id="ctl-hist-sw" role="group" aria-label="Histórico"><button type="button" data-ctl-hist="pac" class="activo">📈 Evolución PAC</button><button type="button" data-ctl-hist="cnc">Causas de incumplimiento</button></span>' +
         '<span id="ctl-gantt-info" class="ctl-info"></span>' +
       '</div>' +
       '<div class="ctl-contr" id="ctl-contr"></div>' +
-      '<div class="ctl-split">' +
-        '<div class="ctl-panel"><div class="ctl-panel-hdr"><div class="ctl-tools">' +
+      '<div class="ctl-split" id="ctl-split">' +
+        '<div class="ctl-panel" id="ctl-panel-izq"><div class="ctl-panel-hdr"><strong class="ctl-tit" id="ctl-tit">Actividades</strong><div class="ctl-tools">' +
           '<button type="button" class="ctl-lnk" id="ctl-expandir">Expandir</button><span class="ctl-sep"></span>' +
           '<button type="button" class="ctl-lnk" id="ctl-contraer">Contraer</button>' +
           '<button type="button" id="ctl-ver-gantt" title="Ver u ocultar las barras del Gantt">📊 Gantt</button>' +
@@ -3011,7 +3065,7 @@
           '<div class="ctl-search"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#6a6a6a" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="#6a6a6a" stroke-width="1.5" stroke-linecap="round"/></svg>' +
             '<input type="search" id="ctl-buscar" placeholder="Buscar actividad…"></div>' +
         '</div></div>' +
-          '<div class="ctl-gantt" id="ctl-gantt"><p class="ctl-vacio">Elige un proyecto.</p></div></div>' +
+          '<div class="ctl-gantt" id="ctl-gantt"><p class="ctl-vacio">Elige un proyecto.</p></div><div class="ctl-hist" id="ctl-hist" hidden></div></div>' +
         '<div class="ctl-panel"><div class="ctl-tabs"><button type="button" data-ctl-tab="control" class="activo">Control</button><button type="button" data-ctl-tab="sim">▶ Simulación 4D</button></div>' +
           '<div class="ctl-panel-hdr" id="ctl-visor-hdr"><strong>Modelo BIM</strong></div>' +
           '<div class="ctl-visor" id="ctl-visor"><div class="ctl-msg">Elige un proyecto.</div></div></div>' +
@@ -3031,14 +3085,11 @@
     document.getElementById('ctl-solo-bim').addEventListener('change', ev => { CTL.soloBIM = ev.target.checked; ctlPintarGantt(); });
     document.getElementById('ctl-solo-fotos').addEventListener('change', ev => { CTL.soloFotos = ev.target.checked; ctlPintarGantt(); });
     document.getElementById('ctl-contratista').addEventListener('change', ev => {
+      if (ev.target.value === '__varios') return;
       CTL.contratista = ev.target.value;
-      // La actividad elegida se conserva solo si es del contratista
-      if (CTL.sel !== null && CTL.contratista) {
-        const t = CTL.tasks.find(z => z.id === CTL.sel);
-        if (!t || !ctlEsDelContratista(t.wbs, CTL.contratista)) CTL.sel = null;
-      }
-      ctlPintarFiltroContratista(); ctlPintarGantt(); ctlPintarVisor();
+      ctlTrasCambioContr();
     });
+    root.querySelectorAll('[data-ctl-hist]').forEach(b => b.addEventListener('click', () => { CTL.hist = b.getAttribute('data-ctl-hist'); ctlPintarHist(); }));
     document.getElementById('ctl-unidad').addEventListener('change', ev => {
       CTL.unidad = ev.target.value;
       if (CTL.sel !== null && CTL.unidad) { const t = CTL.tasks.find(z => z.id === CTL.sel); if (!t || !ctlEnUnidad(t)) CTL.sel = null; }
@@ -3069,25 +3120,31 @@
     const sel = document.getElementById('ctl-proyecto');
     let guardado = null;
     try { guardado = localStorage.getItem('pac_ctl_proyecto'); } catch (e) {}
-    sel.innerHTML = '<option value="">Elige un proyecto…</option>' + proyectos.map(p => '<option value="' + escapeHtml(p.slug) + '">' + escapeHtml(p.label) + '</option>').join('');
+    CTL.proyectos = proyectos;
+    await ctlCargarClusteres();
+    ctlOpcionesProyecto();
     sel.addEventListener('change', () => {
       try { localStorage.setItem('pac_ctl_proyecto', sel.value); } catch (e) {}
-      if (sel.value) ctlCargarProyecto(sel.value);
+      if (sel.value) ctlCargarProyecto(sel.value); else ctlSinProyecto();
     });
     // Proyecto pedido en la direccion (panel junto a la programacion): manda
     // sobre el ultimo elegido y, embebido, queda fijo en ese proyecto
     const delUrl = new URLSearchParams(location.search).get('proyecto');
-    const inicial = proyectos.find(p => p.slug === delUrl) || proyectos.find(p => p.slug === guardado) || (proyectos.length === 1 ? proyectos[0] : null);
-    if (delUrl && new URLSearchParams(location.search).get('embebido') === '1') { sel.disabled = true; sel.title = 'Proyecto abierto en la programación'; }
-    if (inicial) { sel.value = inicial.slug; ctlCargarProyecto(inicial.slug); }
+    const visibles = ctlProyectosVista();
+    let inicial = proyectos.find(p => p.slug === delUrl) || visibles.find(p => p.slug === guardado) || (proyectos.length === 1 ? proyectos[0] : null);
+    if (delUrl && new URLSearchParams(location.search).get('embebido') === '1') { sel.disabled = true; sel.title = 'Proyecto abierto en la programación'; const sc = document.getElementById('ctl-cluster'); if (sc) sc.disabled = true; }
+    if (inicial && !visibles.includes(inicial)) { CTL.cluster = ''; const sc = document.getElementById('ctl-cluster'); if (sc) sc.value = ''; ctlOpcionesProyecto(); }
+    if (inicial) { sel.value = inicial.slug; ctlCargarProyecto(inicial.slug); } else ctlSinProyecto();
   }
 
   async function ctlCargarProyecto(slug){
     CTL.slug = slug; CTL.sel = null; CTL.modelo = null; CTL.tasks = []; CTL.wbsBIM = new Set(); CTL.colapsados = new Set();
     CTL.atributos = {}; CTL.noEjec = new Map(); CTL.contratista = CTL.contrPendiente || ''; CTL.contrPendiente = ''; CTL.fotos = {}; CTL.progContr = new Map(); CTL.filtroEstado = 'amarillo'; CTL.ultimaActa = null; CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
-    ctlPararSim(); CTL.sim = null;
+    ctlPararSim(); CTL.sim = null; CTL.tareasUlt = new Map();
     CTL.unidad = ''; CTL.modeloSel = ''; CTL.nModelos = 0;
+    document.getElementById('ctl-split').classList.remove('sin-proyecto');
     ctlPintarChipsEstado();
+    ctlPintarHist();
     ctlPintarFiltroContratista();
     ctlPintarFiltroUnidad();
     try { disposeBIM(); } catch (e) {}
@@ -3125,9 +3182,13 @@
       CTL.progContr = pc;
       CTL.ultimaActa = actas[0] || null;
       // "Programados" = lo de la programacion mas reciente (aunque ya este calificado)
-      CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set();
+      CTL.idsUltimaActa = new Set(); CTL.wbsUltimaActa = new Set(); CTL.tareasUlt = new Map();
       ((CTL.ultimaActa && CTL.ultimaActa.contractors) || []).forEach(c => (c.tasks || []).forEach(t => {
-        if (t.wbs) CTL.wbsUltimaActa.add(t.wbs);
+        if (t.wbs) {
+          CTL.wbsUltimaActa.add(t.wbs);
+          if (!CTL.tareasUlt.has(t.wbs)) CTL.tareasUlt.set(t.wbs, []);
+          CTL.tareasUlt.get(t.wbs).push({ text: t.text || '', finDia: t.finDia || '', contractor: t.contractor || c.name || '', cant: [t.qty, t.unit].filter(x => x !== null && x !== undefined && x !== '').join(' ') });
+        }
         (t.elementosBIM || []).forEach(g => CTL.idsUltimaActa.add(g));
       }));
       // Por defecto se ve lo programado; sin programacion guardada, todo
@@ -3136,6 +3197,7 @@
       ctlPintarFiltroContratista();
       ctlPintarFiltroUnidad();
       ctlPintarGantt();
+      ctlPintarHist();
     } catch (e) { console.warn('Control: atributos de actividades', e); }
     try {
       await cargarScriptThree();
@@ -3160,6 +3222,7 @@
   // Ancho de la tabla (ID/Actividad/Inicio/Fin): se ajusta al nombre mas
   // largo visible o al que la persona deje arrastrando el borde (se recuerda)
   let CTL_COLS = 410;
+  const CTL_COLS_PROG = 230 + 96; // Tarea + Terminacion (vista Programados)
   const CTL_COLS_MIN = 410, CTL_COLS_MAX = 760;
   function ctlAnchoGuardado(){ try { return parseInt(localStorage.getItem('pac_ctl_cols'), 10) || 0; } catch (e) { return 0; } }
   function ctlAnchoAuto(filas, filtrando){
@@ -3172,7 +3235,7 @@
       const extra = (filtrando ? 0 : Math.max(0, t.level || 0) * 16) + 16 + (resumen ? 0 : 14) + (CTL.wbsBIM.has(t.wbs) ? 18 : 0) + (CTL.fotos[t.wbs] ? 20 : 0);
       max = Math.max(max, ctx.measureText(t.name || '(sin nombre)').width + extra);
     });
-    const fechas = ctlVerFechas() ? 88 * 4 : 0;
+    const fechas = (ctlVerFechas() ? 88 * 4 : 0) + (CTL.filtroEstado === 'amarillo' ? CTL_COLS_PROG : 0);
     return Math.max(CTL_COLS_MIN, Math.min(CTL_COLS_MAX + fechas, Math.ceil(44 + fechas + max + 14)));
   }
   const CTL_CHEV = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3251,8 +3314,8 @@
     const sel = document.getElementById('ctl-contratista');
     if (!sel) return;
     const lista = ctlListaContratistas();
-    if (CTL.contratista && !lista.includes(CTL.contratista)) lista.unshift(CTL.contratista); // llego del Tablero PAC
-    sel.innerHTML = '<option value="">👷 Todos los contratistas</option>' + lista.map(c => '<option value="' + escapeHtml(c) + '"' + (c === CTL.contratista ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('');
+    CTL.contrs.forEach(c => { if (!lista.includes(c)) lista.unshift(c); }); // llego del Tablero PAC
+    sel.innerHTML = '<option value="">👷 Todos los contratistas</option>' + (CTL.contrs.size > 1 ? '<option value="__varios" selected>👷 ' + CTL.contrs.size + ' contratistas</option>' : '') + lista.map(c => '<option value="' + escapeHtml(c) + '"' + (c === CTL.contratista ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('');
     sel.disabled = !lista.length;
     sel.title = lista.length ? 'Filtra las actividades del contratista (asignadas en el detalle o programadas en las actas) y sus elementos del modelo' : 'Asigna el contratista en el detalle de cada actividad o prográmale tareas para poder filtrar';
     // Color fijo por contratista (orden alfabetico) y chips para filtrar
@@ -3261,15 +3324,30 @@
     if (!chips) return;
     const nAct = new Map();
     CTL.tasks.forEach(t => { if (t.summary || CTL.conHijos.has(t.id)) return; const c = ctlContrDe(t.wbs); if (c) nAct.set(c, (nAct.get(c) || 0) + 1); });
-    chips.classList.toggle('filtrando', !!CTL.contratista);
+    chips.classList.toggle('filtrando', CTL.contrs.size > 0);
     chips.innerHTML = lista.length ? 'Contratistas:' + lista.map(c =>
-      '<button type="button" data-ctl-contr="' + escapeHtml(c) + '"' + (c === CTL.contratista ? ' class="activo"' : '') + ' title="' + escapeHtml(c) + ' — clic para filtrar">' +
+      '<button type="button" data-ctl-contr="' + escapeHtml(c) + '"' + (CTL.contrs.has(c) ? ' class="activo"' : '') + ' aria-pressed="' + CTL.contrs.has(c) + '" title="' + escapeHtml(c) + ' — clic para filtrar (se pueden elegir varios)">' +
         '<i style="background:' + CTL.coloresContr.get(c) + '"></i>' + escapeHtml(ctlNombreCorto(c)) + (nAct.get(c) ? ' <em>' + nAct.get(c) + '</em>' : '') + '</button>').join('') : '';
     chips.querySelectorAll('[data-ctl-contr]').forEach(b => b.addEventListener('click', () => {
       const c = b.getAttribute('data-ctl-contr');
-      sel.value = CTL.contratista === c ? '' : c;
-      sel.dispatchEvent(new Event('change'));
+      if (CTL.contrs.has(c)) CTL.contrs.delete(c); else CTL.contrs.add(c);
+      ctlTrasCambioContr();
     }));
+  }
+  // La actividad elegida se conserva solo si es de los contratistas filtrados
+  function ctlTrasCambioContr(){
+    if (CTL.sel !== null && CTL.contrs.size) {
+      const t = CTL.tasks.find(z => z.id === CTL.sel);
+      if (!t || !ctlPasaContr(t.wbs)) CTL.sel = null;
+    }
+    ctlPintarFiltroContratista(); ctlPintarGantt();
+    if (CTL.slug) ctlPintarVisor();
+    ctlPintarHist();
+  }
+  function ctlColorDeContr(c){
+    if (CTL.coloresContr && CTL.coloresContr.get(c)) return CTL.coloresContr.get(c);
+    let h = 0; for (const ch of String(c)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return CTL_PALETA[h % CTL_PALETA.length];
   }
   // Paleta categorica (distinguible en fondo claro y oscuro)
   const CTL_PALETA = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#393b79', '#ad494a', '#637939', '#e7ba52', '#7b4173', '#3182bd', '#31a354'];
@@ -3307,18 +3385,19 @@
     if (!ts.length) { cont.innerHTML = '<p class="ctl-vacio">' + (CTL.slug ? 'Este proyecto no tiene cronograma publicado.' : 'Elige un proyecto.') + '</p>'; return; }
     ctlJerarquia(ts);
     const q = normalizarTexto(CTL.q.trim());
-    const filtrando = !!(q || CTL.soloBIM || CTL.soloFotos || CTL.contratista || CTL.filtroEstado || CTL.unidad);
+    const filtrando = !!(q || CTL.soloBIM || CTL.soloFotos || CTL.contrs.size || CTL.filtroEstado || CTL.unidad);
     const wbsEstado = CTL.filtroEstado ? ctlWbsConEstado(CTL.filtroEstado) : null;
     const oculto = t => { let p = CTL.padres.get(t.id); while (p != null) { if (CTL.colapsados.has(p)) return true; p = CTL.padres.get(p); } return false; };
     const filas = ts.filter(t => filtrando
-      ? (!CTL.soloBIM || CTL.wbsBIM.has(t.wbs)) && (!CTL.soloFotos || !!(t.wbs && (CTL.fotos[t.wbs] || []).length)) && (!CTL.contratista || ctlEsDelContratista(t.wbs, CTL.contratista)) &&
+      ? (!CTL.soloBIM || CTL.wbsBIM.has(t.wbs)) && (!CTL.soloFotos || !!(t.wbs && (CTL.fotos[t.wbs] || []).length)) && ctlPasaContr(t.wbs) &&
         (!wbsEstado || wbsEstado.has(t.wbs)) && ctlEnUnidad(t) &&
         (!q || normalizarTexto((t.name || '') + ' ' + (t.wbs || '')).includes(q))
       : !oculto(t));
     document.getElementById('ctl-gantt-info').textContent = ts.length + ' actividades · ' + CTL.wbsBIM.size + ' con modelo BIM';
     if (!filas.length) { cont.innerHTML = '<p class="ctl-vacio">Ninguna actividad coincide con el filtro.</p>'; return; }
     // Ancho automatico calculado una vez por cronograma (con todo desplegado)
-    const claveCols = CTL.wbsBIM.size + '|' + Object.keys(CTL.fotos).length + '|' + ctlVerFechas();
+    const prog = CTL.filtroEstado === 'amarillo';
+    const claveCols = CTL.wbsBIM.size + '|' + Object.keys(CTL.fotos).length + '|' + ctlVerFechas() + '|' + prog;
     if (CTL.colsDe !== ts || CTL.colsClave !== claveCols) { CTL.colsAuto = ctlAnchoAuto(ts, false); CTL.colsDe = ts; CTL.colsClave = claveCols; }
     CTL_COLS = ctlAnchoGuardado() || CTL.colsAuto;
     cont.style.setProperty('--ctl-cols', CTL_COLS + 'px');
@@ -3390,6 +3469,7 @@
           '<span class="ctl-c-nom" style="padding-left:' + sangria + 'px;" title="' + escapeHtml((t.wbs ? t.wbs + ' · ' : '') + nombre + ' · ' + pct.toFixed(0) + '%' + (ctlContratista(t.wbs) ? ' · ' + ctlContratista(t.wbs) : '')) + '">' + tg +
             (nFotos[t.id] ? '<button type="button" class="ctl-foto-ico" data-ctl-fotos="' + t.id + '" title="' + nFotos[t.id] + ' registro(s) fotográfico(s) — ver histórico" aria-label="Ver registro fotográfico">📷</button>' : '') +
             '<span class="ctl-nom-txt">' + (!resumen && ctlColorContr(t.wbs) ? '<i class="ctl-dot" style="background:' + ctlColorContr(t.wbs) + '" title="' + escapeHtml(ctlContrDe(t.wbs)) + '"></i>' : '') + (bim ? '<span class="ctl-bim" title="Tiene elementos del modelo BIM">🧊</span>' : '') + escapeHtml(nombre) + '</span></span>' +
+          (prog ? ctlColsProg(t, resumen) : '') +
           '<span class="ctl-c-f lb" title="Línea base">' + ctlFecha(t.baseline_start) + '</span><span class="ctl-c-f lb" title="Línea base">' + ctlFecha(t.baseline_finish) + '</span>' +
           '<span class="ctl-c-f" title="Proyección">' + ctlFecha(t.start) + '</span><span class="ctl-c-f" title="Proyección">' + ctlFecha(t.finish) + '</span>' +
         '</div>' +
@@ -3399,7 +3479,7 @@
     const izq = cont.scrollLeft, arriba = cont.scrollTop;
     cont.innerHTML = '<div class="ctl-gantt-in" style="width:' + (CTL_COLS + W) + 'px;">' +
       '<div class="ctl-row ctl-head">' +
-        '<div class="ctl-cols"><span class="ctl-c-id">ID</span><span class="ctl-c-nom"><span class="ctl-tg-sp"></span>Actividad</span><span class="ctl-c-f lb">Inicio LB</span><span class="ctl-c-f lb">Fin LB</span><span class="ctl-c-f">Inicio proy.</span><span class="ctl-c-f">Fin proy.</span>' +
+        '<div class="ctl-cols"><span class="ctl-c-id">ID</span><span class="ctl-c-nom"><span class="ctl-tg-sp"></span>Actividad</span>' + (prog ? '<span class="ctl-c-tar">Tarea</span><span class="ctl-c-ter">Terminación</span>' : '') + '<span class="ctl-c-f lb">Inicio LB</span><span class="ctl-c-f lb">Fin LB</span><span class="ctl-c-f">Inicio proy.</span><span class="ctl-c-f">Fin proy.</span>' +
           '<span class="ctl-col-res" id="ctl-col-res" title="Arrastra para cambiar el ancho · doble clic: ancho automático"></span></div>' +
         '<div class="ctl-tl" style="width:' + W + 'px;">' + anios + meses + '<div class="ctl-hoy-tag" style="left:' + xHoy + 'px;">Hoy</div>' +
           (xCorte !== null ? '<div class="ctl-corte-tag" style="left:' + xCorte + 'px;" title="Fecha de corte: ' + escapeHtml(textoFechaCorte(CTL.fechaCorte)) + '">Corte</div>' : '') + '</div>' +
@@ -3507,6 +3587,7 @@
     return ctlContratista(wbs) === c || !!(CTL.progContr.get(wbs) && CTL.progContr.get(wbs).has(c));
   }
   function ctlListaContratistas(){
+    if (!CTL.slug) return (CTL.histContrs || []).slice(); // clúster: los del histórico
     const set = new Set(Object.values(CTL.atributos).map(a => a && a.contratista).filter(Boolean));
     CTL.progContr.forEach(cs => cs.forEach(c => set.add(c)));
     return Array.from(set).filter(c => !(typeof esResponsableAdministrativo === 'function' && esResponsableAdministrativo(c))).sort((a, b) => a.localeCompare(b, 'es'));
@@ -3536,13 +3617,14 @@
     const t = CTL.sel !== null ? CTL.tasks.find(z => z.id === CTL.sel) : null;
     const esCap = !!(t && (t.summary || CTL.conHijos.has(t.id)));
     let hojas = ctlHojasDe(t);
-    if (esCap && CTL.contratista) hojas = hojas.filter(z => ctlEsDelContratista(z.wbs, CTL.contratista));
+    if (esCap && CTL.contrs.size) hojas = hojas.filter(z => ctlPasaContr(z.wbs));
     const wbsSel = t ? new Set(hojas.map(z => z.wbs).filter(Boolean)) : null;
-    const contr = CTL.contratista || (t && !esCap ? ctlContratista(t.wbs) : '');
+    const varios = CTL.contrs.size > 1;
+    const contr = varios ? CTL.contrs.size + ' contratistas' : CTL.contratista || (t && !esCap ? ctlContratista(t.wbs) : '');
     // Con una actividad o capitulo elegido solo se colorean sus elementos
     // (el resto queda en esqueleto); sin seleccion, los del contratista.
     const wbsAlcance = new Set(wbsSel || []);
-    if (!t && contr) CTL.tasks.forEach(z => { if (ctlEsDelContratista(z.wbs, contr)) wbsAlcance.add(z.wbs); });
+    if (!t && contr) CTL.tasks.forEach(z => { if (varios ? ctlPasaContr(z.wbs) : ctlEsDelContratista(z.wbs, contr)) wbsAlcance.add(z.wbs); });
     if (!t && !contr && (CTL.filtroEstado || CTL.unidad)) CTL.wbsBIM.forEach(w => wbsAlcance.add(w));
     // Unidad estructural: solo lo de esa unidad
     if (CTL.unidad) {
@@ -3582,8 +3664,188 @@
       '<button type="button" data-ctl-estado="' + v + '"' + (CTL.filtroEstado === v ? ' class="activo"' : '') + '>' + (v ? '<i style="background:' + CTL_HEX[v] + ';"></i>' : '') + escapeHtml(l.replace(/^\S+ /, '')) + '</button>').join('');
     cont.querySelectorAll('[data-ctl-estado]').forEach(b => b.addEventListener('click', () => {
       CTL.filtroEstado = b.getAttribute('data-ctl-estado');
-      ctlPintarChipsEstado(); ctlPintarGantt(); ctlPintarVisor();
+      ctlPintarChipsEstado(); ctlPintarGantt(); ctlPintarVisor(); ctlPintarHist();
     }));
+    const tit = document.getElementById('ctl-tit');
+    if (tit) tit.textContent = { amarillo: 'Actividades programadas', verde: 'Actividades ejecutadas', azul: 'Actividades pendientes', rojo: 'Actividades no ejecutadas' }[CTL.filtroEstado] || 'Todas las actividades';
+  }
+
+  // ---- Vista Programados: tarea y dia de terminacion de la ultima programacion
+  function ctlTareasProg(wbs){
+    const ts = (wbs && CTL.tareasUlt.get(wbs)) || [];
+    return CTL.contrs.size ? ts.filter(x => CTL.contrs.has(x.contractor)) : ts;
+  }
+  function ctlFechaDMA(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function ctlColsProg(t, resumen){
+    const ts = resumen ? [] : ctlTareasProg(t.wbs);
+    if (!ts.length) return '<span class="ctl-c-tar"></span><span class="ctl-c-ter"></span>';
+    const fin = ts.map(x => x.finDia).filter(Boolean).sort().pop() || '';
+    const tip = ts.map(x => (x.text || '(sin detalle)') + (x.cant ? ' · ' + x.cant : '') + (x.contractor ? ' · ' + x.contractor : '') + ' — ' + (x.finDia ? 'termina el ' + ctlFechaDMA(x.finDia) : 'sin día de terminación')).join('\n');
+    return '<span class="ctl-c-tar" title="' + escapeHtml(tip) + '">' + escapeHtml(ts[0].text || '(sin detalle)') + (ts.length > 1 ? ' <em>+' + (ts.length - 1) + '</em>' : '') + '</span>' +
+      '<span class="ctl-c-ter" title="' + escapeHtml(fin ? 'Día de terminación indicado al programar' : 'Sin día de terminación indicado') + '">' + (fin ? ctlFechaDMA(fin) : '—') + '</span>';
+  }
+
+  // ---- Cluster (entorno) y proyecto ----------------------------------------
+  // Clúster = entorno de "Gestionar entornos". Cada persona ve los suyos
+  // (el administrador, todos) que tengan algun proyecto con Control.
+  async function ctlCargarClusteres(){
+    const sc = document.getElementById('ctl-cluster'), wrap = document.getElementById('ctl-cluster-wrap');
+    if (!sc) return;
+    let ents = [];
+    try { ents = (await dbFb.collection('entornos').get()).docs.map(d => Object.assign({ id: d.id }, d.data())); } catch (e) { console.warn('Control: entornos', e); }
+    ents = ents.filter(e => (esAdministrador() || (SESION.entornos || []).includes(e.id)) && CTL.proyectos.some(p => (ENTORNOS_PROYECTO[p.slug] || []).includes(e.id)))
+      .sort((a, b) => String(a.nombre || a.id).localeCompare(String(b.nombre || b.id), 'es'));
+    CTL.clusteres = ents;
+    let g = ''; try { g = localStorage.getItem('pac_ctl_cluster') || ''; } catch (e) {}
+    CTL.cluster = ents.some(e => e.id === g) ? g : '';
+    sc.innerHTML = '<option value="">🗂️ Todos los clústeres</option>' + ents.map(e => '<option value="' + escapeHtml(e.id) + '"' + (e.id === CTL.cluster ? ' selected' : '') + '>' + escapeHtml(e.nombre || e.id) + '</option>').join('');
+    wrap.style.display = ents.length ? '' : 'none';
+    sc.addEventListener('change', () => {
+      CTL.cluster = sc.value;
+      try { localStorage.setItem('pac_ctl_cluster', CTL.cluster); } catch (e) {}
+      ctlOpcionesProyecto();
+      const sel = document.getElementById('ctl-proyecto');
+      if (CTL.slug && ctlProyectosVista().some(p => p.slug === CTL.slug)) { sel.value = CTL.slug; ctlPintarHist(); }
+      else { sel.value = ''; try { localStorage.setItem('pac_ctl_proyecto', ''); } catch (e) {} ctlSinProyecto(); }
+    });
+  }
+  function ctlProyectosVista(){ return CTL.cluster ? CTL.proyectos.filter(p => (ENTORNOS_PROYECTO[p.slug] || []).includes(CTL.cluster)) : CTL.proyectos; }
+  function ctlNombreCluster(){ const e = (CTL.clusteres || []).find(x => x.id === CTL.cluster); return e ? (e.nombre || e.id) : ''; }
+  function ctlOpcionesProyecto(){
+    const sel = document.getElementById('ctl-proyecto');
+    if (!sel) return;
+    const ps = ctlProyectosVista();
+    sel.innerHTML = '<option value="">' + (CTL.cluster ? 'Todos los proyectos del clúster' : 'Todos los proyectos') + '</option>' +
+      ps.map(p => '<option value="' + escapeHtml(p.slug) + '"' + (p.slug === CTL.slug ? ' selected' : '') + '>' + escapeHtml(p.label) + '</option>').join('');
+  }
+  // Sin proyecto elegido: solo el historico del clúster (o de todos), a lo ancho
+  function ctlSinProyecto(){
+    CTL.slug = null; CTL.sel = null; CTL.tasks = []; CTL.modelo = null; CTL.atributos = {}; CTL.progContr = new Map(); CTL.ultimaActa = null;
+    CTL.wbsUltimaActa = new Set(); CTL.idsUltimaActa = new Set(); CTL.tareasUlt = new Map(); CTL.fechaCorte = null; CTL.unidad = ''; CTL.modeloSel = '';
+    if (CTL.filtroEstado === 'amarillo') CTL.filtroEstado = '';
+    ctlPararSim(); CTL.sim = null;
+    try { disposeBIM(); } catch (e) {}
+    document.getElementById('ctl-corte').style.display = 'none';
+    document.getElementById('ctl-gantt-info').textContent = '';
+    document.getElementById('ctl-gantt').innerHTML = '<p class="ctl-vacio">Elige un proyecto para ver sus actividades y el modelo.</p>';
+    document.getElementById('ctl-visor').innerHTML = '<div class="ctl-msg">Elige un proyecto.</div>';
+    document.getElementById('ctl-split').classList.add('sin-proyecto');
+    ctlPintarChipsEstado(); ctlPintarFiltroUnidad(); ctlPintarFiltroModelo();
+    ctlPintarHist();
+  }
+
+  // ---- Historico: evolucion del PAC y causas de incumplimiento ---------------
+  // Debajo de la lista de actividades (no en "Programados": ahi se ve la
+  // programacion en curso). Por proyecto, o por clúster si no se elige uno.
+  function ctlHistDe(slug){
+    if (!CTL.histCache.has(slug)) CTL.histCache.set(slug, cargarDatosTablero(slug).catch(e => { console.warn('Control: histórico de ' + slug, e); return { semanas: [] }; }));
+    return CTL.histCache.get(slug);
+  }
+  async function ctlPintarHist(){
+    const box = document.getElementById('ctl-hist'), sw = document.getElementById('ctl-hist-sw');
+    if (!box) return;
+    const ver = !CTL.slug || CTL.filtroEstado !== 'amarillo';
+    box.hidden = !ver;
+    if (sw) {
+      sw.classList.toggle('apagado', !ver);
+      sw.title = ver ? 'Cambia entre la evolución del PAC y las causas de incumplimiento' : 'El histórico se ve con Ejecutados, Pendientes o Todos';
+      sw.querySelectorAll('[data-ctl-hist]').forEach(b => { b.classList.toggle('activo', b.getAttribute('data-ctl-hist') === CTL.hist); b.disabled = !ver; });
+    }
+    if (!ver) return;
+    const slugs = CTL.slug ? [CTL.slug] : ctlProyectosVista().map(p => p.slug);
+    const tok = ++CTL.histTok;
+    if (!slugs.length) { box.innerHTML = '<p class="ctl-vacio">No hay proyectos en este clúster.</p>'; return; }
+    if (!slugs.every(s => CTL.histCache.has(s))) box.innerHTML = '<p class="ctl-vacio">Cargando histórico…</p>';
+    const datos = await Promise.all(slugs.map(ctlHistDe));
+    if (tok !== CTL.histTok) return;
+    const nombre = s => (CTL.proyectos.find(p => p.slug === s) || {}).label || s;
+    const reportes = [];
+    datos.forEach((d, i) => ((d && d.semanas) || []).forEach(x => reportes.push({ slug: slugs[i], proyecto: nombre(slugs[i]), fecha: x.fecha, corte: x.corte, lineas: x.lineas })));
+    if (!CTL.slug) {
+      CTL.histContrs = Array.from(new Set([].concat.apply([], reportes.map(x => x.lineas.map(l => l.contratista)))))
+        .filter(c => c && c !== 'Sin contratista' && !(typeof esResponsableAdministrativo === 'function' && esResponsableAdministrativo(c))).sort((a, b) => a.localeCompare(b, 'es'));
+      ctlPintarFiltroContratista();
+    }
+    const alcance = CTL.slug ? nombre(CTL.slug) : CTL.cluster ? 'Clúster ' + ctlNombreCluster() + ' · ' + slugs.length + ' proyecto' + (slugs.length === 1 ? '' : 's') : 'Todos los proyectos';
+    box.innerHTML = CTL.hist === 'cnc' ? ctlHistCausas(reportes, alcance) : ctlHistPac(reportes, alcance);
+    box.querySelectorAll('[data-ctl-hmodo]').forEach(b => b.addEventListener('click', () => { CTL.histModo = b.getAttribute('data-ctl-hmodo'); ctlPintarHist(); }));
+  }
+  // Promedio del PAC de los reportes (actas calificadas) de cada semana o mes
+  // de planeacion; con contratistas filtrados, una linea por contratista.
+  function ctlHistPac(reportes, alcance){
+    const mes = CTL.histModo === 'mes';
+    const clave = f => { const d = parseDate(f); if (!d || isNaN(d)) return ''; return mes ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : tpIsoLocal(ctlLunes(d)); };
+    const series = (CTL.contrs.size ? Array.from(CTL.contrs) : [null]).map(c => {
+      const m = new Map();
+      reportes.forEach(rp => {
+        const ls = c ? rp.lineas.filter(l => l.contratista === c) : rp.lineas, k = clave(rp.fecha);
+        if (!ls.length || !k) return;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(tpPac(ls));
+      });
+      return { c, color: c ? ctlColorDeContr(c) : '#8aa51f', m };
+    });
+    const todas = Array.from(new Set([].concat.apply([], series.map(x => Array.from(x.m.keys()))))).sort();
+    const claves = todas.slice(-(mes ? 12 : 16));
+    const hdr = '<div class="ctl-hist-hdr"><strong>Evolución histórica del PAC</strong><span class="ctl-hist-sub">' + escapeHtml(alcance) + ' · promedio por ' + (mes ? 'mes' : 'semana') + ' de planeación</span>' +
+      '<span class="ctl-seg" role="group" aria-label="Agrupar por"><button type="button" data-ctl-hmodo="sem"' + (mes ? '' : ' class="activo"') + '>Semanas</button><button type="button" data-ctl-hmodo="mes"' + (mes ? ' class="activo"' : '') + '>Meses</button></span></div>';
+    const ley = '<div class="ctl-hist-ley">' + series.map(x => {
+      const vs = claves.map(k => x.m.get(k)).filter(Boolean).map(a => a.reduce((s, p) => s + p.pac, 0) / a.length);
+      return '<span><i style="background:' + x.color + '"></i>' + escapeHtml(x.c ? ctlNombreCorto(x.c) : 'PAC general') + ' <em>' + (vs.length ? 'prom. ' + tpPct(vs.reduce((a, b) => a + b, 0) / vs.length) : 'sin calificaciones') + '</em></span>';
+    }).join('') + '<span class="ctl-hist-meta"><i></i>Meta ' + Math.round(META_PAC * 100) + '%</span></div>';
+    if (!claves.length) return hdr + ley + '<p class="ctl-vacio">No hay semanas calificadas' + (CTL.contrs.size ? ' para los contratistas elegidos' : '') + '.</p>';
+    const W = 760, H = 230, mi = 42, md = 34, ms = 16, mf = 30, n = claves.length;
+    const x = i => mi + (n === 1 ? (W - mi - md) / 2 : i * (W - mi - md) / (n - 1));
+    const y = v => ms + (1 - v) * (H - ms - mf);
+    let g = '';
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => { g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee6"/><text x="' + (mi - 7) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#a3a59a">' + Math.round(v * 100) + '%</text>'; });
+    g += '<line x1="' + mi + '" x2="' + (W - md) + '" y1="' + y(META_PAC) + '" y2="' + y(META_PAC) + '" stroke="#ee6a55" stroke-width="1.6" stroke-dasharray="7 5"/>';
+    const fmt = k => { const d = parseDate(mes ? k + '-01' : k); return mes ? d.toLocaleDateString('es-CO', { month: 'short' }).replace(/\./g, '') + ' ' + d.getFullYear() : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace(/\./g, '').replace(' de ', ' '); };
+    const paso = Math.max(1, Math.ceil(n / 9));
+    claves.forEach((k, i) => { if (i % paso === 0 || i === n - 1) g += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#6a6a74">' + escapeHtml((mes ? '' : 'sem. ') + fmt(k)) + '</text>'; });
+    series.forEach((sr, si) => {
+      const pts = claves.map((k, i) => { const a = sr.m.get(k); return a ? { i, k, v: a.reduce((s, p) => s + p.pac, 0) / a.length, c: a.reduce((s, p) => s + p.c, 0), t: a.reduce((s, p) => s + p.n, 0), r: a.length } : null; }).filter(Boolean);
+      if (pts.length > 1) {
+        const pl = pts.map(p => x(p.i) + ',' + y(p.v)).join(' ');
+        if (!sr.c && series.length === 1) g += '<polygon points="' + x(pts[0].i) + ',' + y(0) + ' ' + pl + ' ' + x(pts[pts.length - 1].i) + ',' + y(0) + '" fill="' + sr.color + '" fill-opacity=".12"/>';
+        g += '<polyline points="' + pl + '" fill="none" stroke="' + sr.color + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+      }
+      pts.forEach(p => {
+        g += '<circle cx="' + x(p.i) + '" cy="' + y(p.v) + '" r="4.2" fill="' + sr.color + '" stroke="#fff" stroke-width="1.6"><title>' + escapeHtml((sr.c || 'PAC general') + ' · ' + (mes ? '' : 'semana del ') + fmt(p.k) + ': ' + tpPct(p.v) + ' (promedio de ' + p.r + ' reporte' + (p.r === 1 ? '' : 's') + '; ' + p.c + ' de ' + p.t + ' cumplidas)') + '</title></circle>';
+        if (series.length === 1 && (n <= 12 || p.i === n - 1)) g += '<text x="' + x(p.i) + '" y="' + (y(p.v) - 9) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (p.v >= META_PAC ? '#5a6b17' : '#c98a22') + '">' + tpPct(p.v) + '</text>';
+      });
+    });
+    return hdr + ley + '<div class="ctl-hist-graf"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución histórica del PAC">' + g + '</svg></div>';
+  }
+  // Causas de incumplimiento: radial (una arista por causa, de mayor a menor)
+  // y el detalle de cada registro.
+  function ctlHistCausas(reportes, alcance){
+    const filas = [];
+    reportes.forEach(rp => rp.lineas.forEach(l => { if (l.cumplio === false && (!CTL.contrs.size || CTL.contrs.has(l.contratista))) filas.push(Object.assign({ corte: rp.corte, proyecto: rp.proyecto }, l)); }));
+    const hdr = '<div class="ctl-hist-hdr"><strong>Histórico de causas de incumplimiento por tipo</strong><span class="ctl-hist-sub">' + escapeHtml(alcance) + (CTL.contrs.size ? ' · ' + CTL.contrs.size + ' contratista' + (CTL.contrs.size === 1 ? '' : 's') : '') + ' · ' + filas.length + ' registro' + (filas.length === 1 ? '' : 's') + '</span></div>';
+    if (!filas.length) return hdr + '<p class="ctl-vacio">No hay causas de incumplimiento registradas con estos filtros.</p>';
+    const cnt = new Map(); filas.forEach(f => cnt.set(f.causa, (cnt.get(f.causa) || 0) + 1));
+    const arr = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')), max = arr[0][1], n = arr.length, tot = filas.length;
+    const S = 340, c = S / 2, r0 = 40, r1 = 126, paso = 2 * Math.PI / n, ancho = Math.min(paso * 0.62, Math.PI / 7);
+    const pol = (r, a) => (c + r * Math.sin(a)).toFixed(1) + ' ' + (c - r * Math.cos(a)).toFixed(1);
+    const mezcla = t => { const a = [156, 195, 230], b = [21, 82, 160]; return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')'; };
+    let g = '';
+    [0.25, 0.5, 0.75, 1].forEach(f => { const rr = r0 + (r1 - r0) * f; g += '<circle cx="' + c + '" cy="' + c + '" r="' + rr + '" fill="none" stroke="#e9eaee"/><text x="' + (c + 3) + '" y="' + (c - rr + 12) + '" font-size="11" fill="#a3a59a">' + Math.round(max * f * 10) / 10 + '</text>'; });
+    arr.forEach(([causa, v], i) => {
+      const a = i * paso, a0 = a - ancho / 2, a1 = a + ancho / 2, rb = r0 + (r1 - r0) * v / max;
+      g += '<path d="M' + pol(r0, a0) + ' L' + pol(rb, a0) + ' A' + rb + ' ' + rb + ' 0 0 1 ' + pol(rb, a1) + ' L' + pol(r0, a1) + ' A' + r0 + ' ' + r0 + ' 0 0 0 ' + pol(r0, a0) + 'Z" fill="' + mezcla(v / max) + '"><title>' + escapeHtml(causa + ': ' + v + ' (' + tpPct(v / tot) + ')') + '</title></path>';
+      const [lx, ly] = pol(r1 + 10, a).split(' ').map(Number), lado = Math.sin(a);
+      const txt = causa.length > 18 ? causa.slice(0, 17) + '…' : causa;
+      g += '<text x="' + lx + '" y="' + (ly + 4) + '" font-size="13" fill="#4a4a55" text-anchor="' + (Math.abs(lado) < 0.2 ? 'middle' : lado > 0 ? 'start' : 'end') + '"><tspan font-weight="700">' + v + '</tspan> ' + escapeHtml(txt) + '<title>' + escapeHtml(causa + ': ' + v) + '</title></text>';
+    });
+    g += '<text x="' + c + '" y="' + (c - 2) + '" text-anchor="middle" font-size="24" font-weight="700" fill="#2d2d35">' + tot + '</text><text x="' + c + '" y="' + (c + 15) + '" text-anchor="middle" font-size="10.5" fill="#8a8a96">incumplimientos</text>';
+    const orden = filas.slice().sort((a, b) => String(b.corte).localeCompare(String(a.corte)));
+    const MAXF = 300, multi = !CTL.slug;
+    const tabla = '<div class="ctl-cnc-det"><table><thead><tr><th>Causa</th><th>Fecha</th><th>Observación</th><th>Actividad</th><th>Contratista</th><th>Registró</th>' + (multi ? '<th>Proyecto</th>' : '') + '</tr></thead><tbody>' +
+      orden.slice(0, MAXF).map(f => '<tr><td><b>' + escapeHtml(f.causa) + '</b></td><td class="ctl-cnc-f">' + escapeHtml(ctlFechaDMA(f.corte)) + '</td><td>' + (f.observacion ? escapeHtml(f.observacion) : '<span class="ctl-cnc-nd">—</span>') + '</td>' +
+        '<td>' + escapeHtml(f.actividad) + (f.detalle ? '<small>' + escapeHtml(f.detalle) + '</small>' : '') + '</td><td>' + escapeHtml(ctlNombreCorto(f.contratista)) + '</td><td>' + escapeHtml(f.responsable) + '</td>' + (multi ? '<td>' + escapeHtml(f.proyecto) + '</td>' : '') + '</tr>').join('') +
+      '</tbody></table>' + (orden.length > MAXF ? '<p class="ctl-cnc-mas">Mostrando los ' + MAXF + ' más recientes de ' + orden.length + '.</p>' : '') + '</div>';
+    return hdr + '<div class="ctl-cnc"><div class="ctl-cnc-graf"><svg viewBox="-80 0 ' + (S + 160) + ' ' + S + '" role="img" aria-label="Causas de incumplimiento por tipo">' + g + '</svg></div><div class="ctl-cnc-tab"><b class="ctl-cnc-tit">Detallado</b>' + tabla + '</div></div>';
   }
 
   // Nomenclatura de colores (sobre el visor)
@@ -4043,7 +4305,7 @@
     const { t, esCap, wbsSel, contr } = ctlAlcance();
     // Alcance: la seleccion; si no hay, el contratista filtrado; si no, todo
     let wbsSim = wbsSel;
-    if (!wbsSim && contr) wbsSim = new Set(CTL.tasks.filter(z => ctlEsDelContratista(z.wbs, contr)).map(z => z.wbs));
+    if (!wbsSim && contr) wbsSim = new Set(CTL.tasks.filter(z => CTL.contrs.size > 1 ? ctlPasaContr(z.wbs) : ctlEsDelContratista(z.wbs, contr)).map(z => z.wbs));
     const tareaPorWbs = new Map(CTL.tasks.filter(z => z.wbs).map(z => [z.wbs, z]));
     const elems = CTL.modelo.filter(e => e.wbsVinculado && tareaPorWbs.has(e.wbsVinculado) && (!wbsSim || wbsSim.has(e.wbsVinculado)));
     const S = CTL.sim = CTL.sim || { modo: CTL.coloresContr.size ? 'ct' : 'pr', idx: null, vel: 700 };
@@ -14858,8 +15120,8 @@
       ctlPintarGantt(); ctlPintarVisor();
       const nombreEstado = { rojo: 'no ejecutados', amarillo: 'programados', verde: 'ejecutados', azul: 'pendientes' }[estadoPedido];
       const wbs = ctlWbsConEstado(estadoPedido);
-      const acts = CTL.tasks.filter(z => wbs.has(z.wbs) && (!CTL.contratista || ctlEsDelContratista(z.wbs, CTL.contratista)));
-      const elsEst = (CTL.modelo || []).filter(e => e.wbsVinculado && ctlEnFiltro(e, estadoPedido) && (!CTL.contratista || ctlEsDelContratista(e.wbsVinculado, CTL.contratista)));
+      const acts = CTL.tasks.filter(z => wbs.has(z.wbs) && ctlPasaContr(z.wbs));
+      const elsEst = (CTL.modelo || []).filter(e => e.wbsVinculado && ctlEnFiltro(e, estadoPedido) && ctlPasaContr(e.wbsVinculado));
       const nEls = elsEst.length;
       let extra = '';
       if (estadoPedido === 'amarillo' && CTL.ultimaActa) {

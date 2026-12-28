@@ -5,6 +5,8 @@
 > únicamente en Firestore, nunca en este repositorio.
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
+- Control de actividades: selector de clúster (entornos) antes del proyecto; con "Todos los proyectos del clúster" se ve solo el histórico, a lo ancho. Los contratistas se pueden filtrar de a varios.
+- Control de actividades: en Programados, el panel se titula "Actividades programadas" y muestra la tarea y el día de terminación de la última programación. Con Ejecutados, Pendientes o Todos aparece debajo el histórico: evolución del PAC (promedio por semana o mes de planeación, una línea por contratista filtrado) o, con el interruptor junto a los estados, las causas de incumplimiento (gráfico radial de mayor a menor y detallado con causa, fecha, observación y actividad). Por defecto, la evolución del PAC.
 - Programar: el cuadro para elegir el día de terminación se ve completo (lo recortaba la tabla) y su botón tiene un ícono nuevo, con el estilo de los demás campos.
 - Semana de planeación: empieza el día en que se cerró el acta y suma 7 días. Con un acta reabierta ya no se corre cada día; si se programa una nueva, empieza hoy. También aplica al calendario 📅 y a la fecha por defecto de PrePAC.
 - Encabezado: junto al nombre de quien inició sesión aparece su correo entre paréntesis.
