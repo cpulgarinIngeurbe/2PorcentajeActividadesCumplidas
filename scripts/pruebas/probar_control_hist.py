@@ -9,7 +9,8 @@ random.seed(11)
 CONTR = ['ARCA', 'TYT', 'SOLETANCHE']
 CAUSAS = ['Rendimiento MO', 'Falla equipos', 'Mal tiempo', 'Proveedor', 'Diseño']
 FECHAS = ['2026-10-01', '2026-10-08', '2026-10-15', '2026-10-22', '2026-11-01', '2026-11-08', '2026-11-15']
-datos = {'entornos/e': {'nombre': 'Norte'}, 'entornos/f': {'nombre': 'Sur'},
+datos = {'entornos/e': {'nombre': 'Norte', 'cluster': 'Antioquia'}, 'entornos/h': {'nombre': 'Centro', 'cluster': 'Antioquia'},
+         'entornos/f': {'nombre': 'Sur', 'cluster': 'Bogotá'}, 'entornos/g': {'nombre': 'Suelto'}, 'proyectos/con': {'entornos': ['h'], 'funciones': {'ssta': True}},
          'proyectos/otro': {'entornos': ['f']}, 'cronogramasGenerales/otro': {'estado': 'listo', 'nombreProyecto': 'Otro'}}
 pacs = {}   # (slug, semana, contratista|None) -> pac
 fallas = {}  # slug -> [(contratista, causa)]
@@ -54,7 +55,7 @@ prueba = "    E=" + repr(E) + "\n" + r'''
     pg.wait_for_selector('#ctl-gantt .ctl-row[data-ctl-id]', timeout=20000); pg.wait_for_function("document.querySelector('[data-ctl-estado].activo')"); pg.wait_for_timeout(800)
     pg.evaluate("document.querySelectorAll('#splash,#login-video-overlay').forEach(e=>e.remove()); document.querySelectorAll('[id$=overlay].active').forEach(e=>e.classList.remove('active'))")
     txt=lambda s: pg.inner_text(s)
-    ok(pg.locator('#ctl-cluster-wrap').is_visible() and pg.locator('#ctl-cluster option').count()==3,'selector de clúster con los entornos ('+str(pg.locator('#ctl-cluster option').all_inner_texts())+')')
+    ok(pg.locator('#ctl-cluster-wrap').is_visible() and pg.locator('#ctl-cluster option').count()==3,'selector de clúster agrupa entornos ('+str(pg.locator('#ctl-cluster option').all_inner_texts())+')')
     ok(txt('#ctl-tit')=='Actividades programadas' and pg.is_hidden('#ctl-hist'),'Programados: titulo y sin historico')
     ok('Tarea' in txt('.ctl-head') and 'Terminación' in txt('.ctl-head'),'Programados: columnas Tarea y Terminacion')
     f3=pg.locator('.ctl-row[data-ctl-id="5"]'); t3=f3.locator('.ctl-c-tar').inner_text(); d3=f3.locator('.ctl-c-ter').inner_text()
@@ -87,10 +88,10 @@ prueba = "    E=" + repr(E) + "\n" + r'''
     if SP_C: pg.screenshot(path=SP_C+'/ctl_causas.png')
     pg.click('[data-ctl-hist="pac"]')
     # Clúster: Norte = sin + con; sin proyecto elegido, el historico a lo ancho
-    pg.select_option('#ctl-cluster','e'); pg.wait_for_timeout(300)
-    ok(pg.locator('#ctl-proyecto').input_value()=='sin' and pg.locator('#ctl-proyecto option').count()==3,'clúster Norte: conserva el proyecto y lista sus proyectos')
+    pg.select_option('#ctl-cluster','Antioquia'); pg.wait_for_timeout(300)
+    ok(pg.locator('#ctl-proyecto').input_value()=='sin' and pg.locator('#ctl-proyecto option').count()==3,'clúster Antioquia: conserva el proyecto y lista sus proyectos')
     pg.select_option('#ctl-proyecto',''); pg.wait_for_selector('#ctl-split.sin-proyecto'); pg.wait_for_timeout(1200)
-    ok(pg.is_hidden('#ctl-gantt') and pg.is_visible('#ctl-hist') and 'Clúster Norte' in txt('.ctl-hist-sub'),'todo el clúster: solo el historico ('+txt('.ctl-hist-sub')+')')
+    ok(pg.is_hidden('#ctl-gantt') and pg.is_visible('#ctl-hist') and 'Clúster Antioquia · 2 proyectos' in txt('.ctl-hist-sub'),'todo el clúster: solo el historico ('+txt('.ctl-hist-sub')+')')
     ok(pg.locator('#ctl-contr button.activo').count()==2 and pg.locator('#ctl-hist polyline').count()==2,'clúster: siguen los dos contratistas elegidos')
     pg.evaluate("document.querySelectorAll('#ctl-contr button.activo').forEach(b=>b.click())"); pg.wait_for_timeout(500)
     tt=pg.locator('#ctl-hist circle title').last.text_content(); ok(E['cl6'] in tt and 'promedio de 2 reportes' in tt,'clúster: promedio de los dos proyectos '+E['cl6']+' ('+tt+')')
@@ -98,12 +99,17 @@ prueba = "    E=" + repr(E) + "\n" + r'''
     pg.click('[data-ctl-hist="cnc"]'); pg.wait_for_selector('.ctl-cnc-det'); n=pg.locator('.ctl-cnc-det tbody tr').count()
     ok(n==E['clusterAT'] and 'Proyecto' in pg.locator('.ctl-cnc-det thead').inner_text(),'clúster: causas de los dos proyectos ('+str(n)+' de '+str(E['clusterAT'])+') con columna Proyecto')
     if SP_C: pg.screenshot(path=SP_C+'/ctl_cluster.png')
-    pg.select_option('#ctl-cluster','f'); pg.wait_for_timeout(1000)
-    ok(pg.locator('#ctl-proyecto option').count()==2 and 'No hay causas' in txt('#ctl-hist'),'clúster Sur: su proyecto y sin datos')
+    pg.select_option('#ctl-cluster','Bogotá'); pg.wait_for_timeout(1000)
+    ok(pg.locator('#ctl-proyecto option').count()==2 and 'No hay causas' in txt('#ctl-hist'),'clúster Bogotá: su proyecto y sin datos')
     pg.select_option('#ctl-cluster',''); pg.select_option('#ctl-proyecto','sin'); pg.wait_for_selector('#ctl-split:not(.sin-proyecto) .ctl-row[data-ctl-id]', timeout=20000)
     ok(pg.is_hidden('#ctl-hist') and txt('#ctl-tit')=='Actividades programadas','volver a un proyecto: Programados por defecto')
     pg.reload(); pg.wait_for_selector('#ctl-gantt .ctl-row[data-ctl-id]', timeout=20000); pg.click('[data-ctl-estado="verde"]'); pg.wait_for_selector('#ctl-hist .ctl-hist-hdr')
     ok(pg.locator('#ctl-hist-sw [data-ctl-hist="pac"].activo').count()==1,'al recargar vuelve a la evolucion del PAC')
+    pg.evaluate("document.getElementById('user-menu-btn').click()"); pg.click('[data-op=entornos]'); pg.wait_for_selector('[data-cluster=g]')
+    pg.fill('[data-cluster=g]','Bogotá'); pg.click('[data-renombrar=g]'); pg.wait_for_timeout(500)
+    ok(pg.evaluate("window.__D['entornos/g'].cluster")=='Bogotá' and pg.input_value('[data-cluster=e]')=='Antioquia','Gestionar entornos: guarda el clúster de cada entorno')
+    pg.fill('#ent-nombre','Oriente'); pg.fill('#ent-cluster','Antioquia'); pg.click('#ent-crear'); pg.wait_for_timeout(500)
+    ok(any(v.get('nombre')=='Oriente' and v.get('cluster')=='Antioquia' for k,v in pg.evaluate('window.__D').items() if k.startswith('entornos/')),'nuevo entorno con su clúster')
     ok(not errs,'sin errores: '+str(errs))
     b.close()
 '''

@@ -3693,8 +3693,11 @@
     if (!sc) return;
     let ents = [];
     try { ents = (await dbFb.collection('entornos').get()).docs.map(d => Object.assign({ id: d.id }, d.data())); } catch (e) { console.warn('Control: entornos', e); }
-    ents = ents.filter(e => (esAdministrador() || (SESION.entornos || []).includes(e.id)) && CTL.proyectos.some(p => (ENTORNOS_PROYECTO[p.slug] || []).includes(e.id)))
-      .sort((a, b) => String(a.nombre || a.id).localeCompare(String(b.nombre || b.id), 'es'));
+    ents = ents.filter(e => (esAdministrador() || (SESION.entornos || []).includes(e.id)) && CTL.proyectos.some(p => (ENTORNOS_PROYECTO[p.slug] || []).includes(e.id)));
+    // Clúster = nivel sobre los entornos (campo "cluster" de cada entorno, en Gestionar entornos)
+    const grupos = new Map();
+    ents.forEach(e => { const c = String(e.cluster || '').trim(); if (!c) return; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(e.id); });
+    ents = Array.from(grupos, ([c, ids]) => ({ id: c, nombre: c, entornos: ids })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     CTL.clusteres = ents;
     let g = ''; try { g = localStorage.getItem('pac_ctl_cluster') || ''; } catch (e) {}
     CTL.cluster = ents.some(e => e.id === g) ? g : '';
@@ -3709,7 +3712,11 @@
       else { sel.value = ''; try { localStorage.setItem('pac_ctl_proyecto', ''); } catch (e) {} ctlSinProyecto(); }
     });
   }
-  function ctlProyectosVista(){ return CTL.cluster ? CTL.proyectos.filter(p => (ENTORNOS_PROYECTO[p.slug] || []).includes(CTL.cluster)) : CTL.proyectos; }
+  function ctlProyectosVista(){
+    if (!CTL.cluster) return CTL.proyectos;
+    const ids = ((CTL.clusteres || []).find(x => x.id === CTL.cluster) || {}).entornos || [];
+    return CTL.proyectos.filter(p => (ENTORNOS_PROYECTO[p.slug] || []).some(e => ids.includes(e)));
+  }
   function ctlNombreCluster(){ const e = (CTL.clusteres || []).find(x => x.id === CTL.cluster); return e ? (e.nombre || e.id) : ''; }
   function ctlOpcionesProyecto(){
     const sel = document.getElementById('ctl-proyecto');
@@ -5131,21 +5138,24 @@
       abrirAdminModal(
         '<h2>Entornos</h2>' +
         '<p class="sub">Cada persona ve solo los proyectos de sus entornos (se asignan en "Gestionar accesos").</p>' +
-        '<table><tr><th>Nombre</th><th>Proyectos</th><th>Personas</th><th></th></tr>' +
+        '<datalist id="ent-clusteres">' + Array.from(new Set(entornos.map(e => String(e.cluster || '').trim()).filter(Boolean))).sort().map(c => '<option value="' + escapeHtml(c) + '">').join('') + '</datalist>' +
+        '<table><tr><th>Nombre</th><th title="Nivel superior: agrupa entornos en el tablero Control de actividades">Clúster</th><th>Proyectos</th><th>Personas</th><th></th></tr>' +
         entornos.map(e =>
           '<tr>' +
             '<td><input type="text" value="' + escapeHtml(e.nombre) + '" data-nombre="' + escapeHtml(e.id) + '"></td>' +
+            '<td><input type="text" list="ent-clusteres" placeholder="Sin clúster" value="' + escapeHtml(e.cluster || '') + '" data-cluster="' + escapeHtml(e.id) + '"></td>' +
             '<td align="center">' + cuenta(proyectos, e.id) + '</td>' +
             '<td align="center">' + accesos.filter(a => a.rol !== 'admin' && (a.entornos || []).includes(e.id)).length + '</td>' +
             '<td style="white-space:nowrap;">' +
-              '<button class="ghost-link-btn" data-renombrar="' + escapeHtml(e.id) + '" style="padding:5px 10px;">Guardar nombre</button> ' +
+              '<button class="ghost-link-btn" data-renombrar="' + escapeHtml(e.id) + '" style="padding:5px 10px;">Guardar</button> ' +
               '<button class="ghost-link-btn" data-abrir="' + escapeHtml(e.id) + '" style="padding:5px 10px;">Proyectos…</button>' +
             '</td>' +
           '</tr>'
         ).join('') + '</table>' +
         '<h3 style="margin-top:16px;font-size:13px;">Nuevo entorno</h3>' +
-        '<div style="display:grid; grid-template-columns:1fr auto; gap:6px; margin-top:8px;">' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-top:8px;">' +
           '<input type="text" id="ent-nombre" placeholder="Ej: Bogotá, Zona Norte…">' +
+          '<input type="text" id="ent-cluster" list="ent-clusteres" placeholder="Clúster (opcional)">' +
           '<button class="primary-btn" id="ent-crear" style="padding:8px 14px;">Crear</button>' +
         '</div>' +
         '<h3 style="margin-top:20px;font-size:13px;">Funciones y modelos BIM por proyecto</h3>' +
@@ -5178,7 +5188,7 @@
         if (entornos.some(e => e.nombre.toLowerCase() === n.toLowerCase())) { caja.querySelector('#ent-error').textContent = 'Ya existe un entorno con ese nombre.'; return; }
         try {
           const ref = dbFb.collection('entornos').doc();
-          await ref.set({ nombre: n, creadoPor: SESION.correo, fecha: new Date().toISOString() });
+          await ref.set({ nombre: n, cluster: caja.querySelector('#ent-cluster').value.trim(), creadoPor: SESION.correo, fecha: new Date().toISOString() });
           pintar('Entorno creado. Marca ahora sus proyectos.', ref.id);
         } catch (e) { fallo(e); }
       });
@@ -5187,7 +5197,8 @@
           const id = b.dataset.renombrar;
           const n = caja.querySelector('[data-nombre="' + CSS.escape(id) + '"]').value.trim();
           if (!n) { caja.querySelector('#ent-error').textContent = 'El nombre no puede quedar vacío.'; return; }
-          try { await dbFb.doc('entornos/' + id).update({ nombre: n }); pintar('Nombre guardado.', abierto); }
+          const cl = caja.querySelector('[data-cluster="' + CSS.escape(id) + '"]').value.trim();
+          try { await dbFb.doc('entornos/' + id).update({ nombre: n, cluster: cl }); pintar('Entorno guardado.', abierto); }
           catch (e) { fallo(e); }
         });
       });

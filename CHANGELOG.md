@@ -4,6 +4,11 @@
 > Los datos operativos (actas, calificaciones, PAC, restricciones, auditoría) viven
 > únicamente en Firestore, nunca en este repositorio.
 
+## 2026-12-29 (hora Colombia) - Clúster sobre los entornos
+
+- Gestionar entornos: cada entorno se asocia a un clúster (nivel superior; columna Clúster con sugerencias y en Nuevo entorno).
+- Control de actividades: el selector Clúster agrupa los entornos de ese clúster; los entornos sin clúster no aparecen en él.
+
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 - Control de actividades: selector de clúster (entornos) antes del proyecto; con "Todos los proyectos del clúster" se ve solo el histórico, a lo ancho. Los contratistas se pueden filtrar de a varios.
 - Control de actividades: en Programados, el panel se titula "Actividades programadas" y muestra la tarea y el día de terminación de la última programación. Con Ejecutados, Pendientes o Todos aparece debajo el histórico: evolución del PAC (promedio por semana o mes de planeación, una línea por contratista filtrado) o, con el interruptor junto a los estados, las causas de incumplimiento (gráfico radial de mayor a menor y detallado con causa, fecha, observación y actividad). Por defecto, la evolución del PAC.
