@@ -8,6 +8,7 @@
 
 - Gestionar entornos: cada entorno se asocia a un clúster (nivel superior; columna Clúster con sugerencias y en Nuevo entorno).
 - Control de actividades: el selector Clúster agrupa los entornos de ese clúster; los entornos sin clúster no aparecen en él.
+- Control de actividades: las aristas marcadas de los elementos del modelo se ven siempre (se quitó la opción del menú 🎨).
 
 ## 2026-12-16 (hora Colombia) - Pantalla completa y app embebida
 - Control de actividades: selector de clúster (entornos) antes del proyecto; con "Todos los proyectos del clúster" se ve solo el histórico, a lo ancho. Los contratistas se pueden filtrar de a varios.

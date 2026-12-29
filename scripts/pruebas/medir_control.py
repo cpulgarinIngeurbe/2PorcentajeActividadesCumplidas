@@ -103,6 +103,8 @@ prueba = "    HOJAS=" + repr(HOJAS[:4000]) + "\n" + r'''
       sel.value='Estructura'; sel.dispatchEvent(new Event('change')); r.est=tot(); r.esperado=C.modelo.filter(e=>e.wbsVinculado&&e.modelo==='Estructura').length;
       sel.value=''; sel.dispatchEvent(new Event('change')); r.otraVez=tot(); return r;})()""")
     ok(mo['visible'] and mo['ops']==['','Arquitectura','Estructura'] and mo['est']==mo['esperado'] and mo['otraVez']==mo['todos'] and mo['est']<mo['todos'],'filtro de modelo (todos por defecto; uno solo) '+str(mo))
+    ar=c.evaluate("(()=>{const B=__t.bim(); return {n:B.geoAristasProp?B.geoAristasProp.drawRange.count:0, menu:!!document.querySelector('[data-ctl-aristas]')};})()")
+    ok(ar['n']>0 and not ar['menu'],'aristas marcadas siempre visibles, sin opcion para apagarlas '+str(ar))
     ok(not errs,'sin errores: '+str(errs))
     if os.environ.get('CTL_FOTO'):
         c.evaluate("(()=>{__t.ctlSeleccionar(null); document.querySelector('[data-ctl-estado=\"amarillo\"]').click(); document.querySelector('[data-ctl-tb=\"color\"]').click();})()"); c.wait_for_timeout(600); c.screenshot(path=os.environ['CTL_FOTO'])
